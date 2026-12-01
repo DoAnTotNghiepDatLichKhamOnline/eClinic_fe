@@ -394,6 +394,100 @@
   flex: 0 0 auto;
 }
 
+.requestHistoryHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.requestHistoryHeader h2 {
+  margin: 0;
+}
+
+.requestHistoryHeader span {
+  color: var(--ink-soft);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.requestStatusFilter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.requestStatusFilter label {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.requestStatusSelect {
+  min-width: 190px;
+  padding: 7px 34px 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.requestHistoryTableWrapper {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.requestHistoryTable {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  font-size: 12px;
+}
+
+.requestHistoryTable th,
+.requestHistoryTable td {
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 10px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.requestHistoryTable th:last-child,
+.requestHistoryTable td:last-child {
+  border-right: 0;
+}
+
+.requestHistoryTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.requestHistoryTable th {
+  background: #f8fafc;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.requestRecipient {
+  display: block;
+  margin-top: 3px;
+  color: #0369a1;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.requestNoAction {
+  color: var(--ink-soft);
+}
+
 .emptyNote {
   padding: 24px;
   color: var(--ink-soft);
