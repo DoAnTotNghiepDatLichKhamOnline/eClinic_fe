@@ -394,6 +394,146 @@
   flex: 0 0 auto;
 }
 
+.shiftRequestsColumn {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.transferredPanel {
+  border-top: 3px solid var(--navy);
+}
+
+.requestPanelHeader,
+.requestPanelTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.requestPanelHeader {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.requestPanelTitle {
+  min-width: 0;
+  color: var(--navy);
+}
+
+.requestPanelTitle h2 {
+  margin: 0;
+}
+
+.requestPanelTitle svg {
+  flex: 0 0 auto;
+}
+
+.requestCount {
+  color: var(--ink-soft);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.requestItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.requestItemContent {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.requestItemHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--navy);
+  font-size: 13px;
+}
+
+.requestDetails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.requestDetails span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.requestReason,
+.requestNote {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.requestNote {
+  margin-top: 5px;
+}
+
+.requestActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.requestActions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.acceptButton {
+  background: #176c54;
+  color: var(--surface);
+}
+
+.acceptButton:hover {
+  background: #105b45;
+}
+
+.requestState,
+.requestStateError {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.requestStateError {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.requestStateError button {
+  margin-left: auto;
+}
+
 .requestHistoryHeader {
   display: flex;
   align-items: center;
@@ -436,6 +576,14 @@
   font-weight: 600;
 }
 
+.requestStatusSelect:focus-visible,
+.shiftSelectionCard:focus-within,
+.requestActions button:focus-visible,
+.requestPagination button:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
 .requestHistoryTableWrapper {
   width: 100%;
   overflow-x: auto;
@@ -445,6 +593,7 @@
 
 .requestHistoryTable {
   width: 100%;
+  min-width: 850px;
   border-collapse: collapse;
   background: #fff;
   font-size: 12px;
@@ -484,6 +633,29 @@
   font-weight: 600;
 }
 
+.requestDateSent {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.requestShiftInfo {
+  display: grid;
+  gap: 3px;
+  min-width: 120px;
+}
+
+.requestShiftInfo strong {
+  color: var(--navy);
+}
+
+.requestShiftInfo span,
+.requestShiftInfo small {
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
 .requestNoAction {
   color: var(--ink-soft);
 }
@@ -492,6 +664,129 @@
   padding: 24px;
   color: var(--ink-soft);
   text-align: center;
+}
+
+.requestPagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.requestPagination button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.requestPagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.requestPaginationLabel {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.selectedShiftSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.selectedShiftSummary > div {
+  display: grid;
+  gap: 3px;
+}
+
+.selectedShiftSummary strong {
+  color: var(--navy);
+  font-size: 12px;
+}
+
+.selectedShiftSummary span {
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.shiftBookingCount {
+  flex: 0 0 auto;
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.shiftSelectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  color: var(--navy);
+  font-size: 12px;
+}
+
+.shiftSelectionHeader span {
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.shiftSelectionList {
+  display: grid;
+  max-height: 260px;
+  gap: 8px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.shiftSelectionCard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.shiftSelectionCardSelected {
+  border-color: var(--navy);
+  background: var(--teal-soft);
+}
+
+.shiftSelectionCard input {
+  accent-color: var(--navy);
+}
+
+.shiftSelectionDetails {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.shiftSelectionDetails strong {
+  color: var(--navy);
+  font-size: 12px;
+}
+
+.formLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
 }
 
 .pendingCount {
@@ -580,8 +875,7 @@
   color: #b91c1c;
 }
 
-.status_cho_dong_y,
-.status_cho_dong_nghiep_duyet {
+.status_cho_dong_y {
   background: #e0f2fe;
   color: #0369a1;
 }
@@ -995,6 +1289,55 @@
   background: #0d9488 !important;
   color: #ffffff !important;
   border-color: #0d9488 !important;
+}
+
+@media (max-width: 640px) {
+  .shiftRequestsColumn {
+    gap: 14px;
+  }
+
+  .stickyFormWrapper {
+    position: static;
+  }
+
+  .requestItem {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .requestActions {
+    width: 100%;
+  }
+
+  .requestActions button {
+    flex: 1 1 120px;
+  }
+
+  .requestPanelHeader,
+  .requestHistoryHeader {
+    align-items: flex-start;
+  }
+
+  .requestStatusFilter {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .requestStatusSelect {
+    width: 100%;
+  }
+
+  .requestDetails {
+    display: grid;
+  }
+
+  .requestPagination {
+    justify-content: space-between;
+  }
+
+  .selectedShiftSummary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
 }
 
 /* ================== DRAWER ================== */
