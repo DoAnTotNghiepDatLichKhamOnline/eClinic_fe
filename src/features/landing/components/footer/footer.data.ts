@@ -2,6 +2,7 @@ import type { Bilingual } from "@/types/i18n";
 
 export interface PortalLink extends Bilingual {
   id: string;
+  href?: string;
 }
 
 export const footerContent = {
@@ -24,9 +25,15 @@ export const footerContent = {
     vi: "Cổng bệnh nhân",
   } satisfies Bilingual,
   portalLinks: [
-    { id: "signin", en: "Sign in", vi: "Đăng nhập" },
+    { id: "register", href: "/register", en: "Register", vi: "Đăng ký" },
+    { id: "signin", href: "/login", en: "Sign in", vi: "Đăng nhập" },
     { id: "lab", en: "View lab results", vi: "Xem kết quả xét nghiệm" },
-    { id: "appointments", en: "Manage appointments", vi: "Quản lý lịch hẹn" },
+    {
+      id: "appointments",
+      href: "/my-appointments",
+      en: "Manage appointments",
+      vi: "Quản lý lịch hẹn",
+    },
     {
       id: "insurance",
       en: "Insurance & direct billing",
