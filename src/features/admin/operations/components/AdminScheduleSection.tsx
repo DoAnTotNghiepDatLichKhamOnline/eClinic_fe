@@ -148,10 +148,16 @@ export function AdminScheduleSection() {
   );
 
   const shiftPatientsQuery = useQuery({
-    queryKey: ["booking", "admin-shift-patients", selectedShiftForPatients?.id],
+    queryKey: [
+      "booking",
+      "admin-shift-patients",
+      selectedShiftForPatients?.idLichLamViec,
+    ],
     queryFn: () => {
       if (!selectedShiftForPatients) return null;
-      return bookingService.getLichHenTheoCa(selectedShiftForPatients.id);
+      return bookingService.getLichHenTheoCa(
+        selectedShiftForPatients.idLichLamViec,
+      );
     },
     enabled: Boolean(selectedShiftForPatients),
   });
@@ -249,9 +255,10 @@ export function AdminScheduleSection() {
 
     setIsCancelling(true);
     try {
-      const result = await bookingService.huyCaLamViec(cancellingShift.id, {
-        lyDo: trimmedReason,
-      });
+      const result = await bookingService.huyCaLamViec(
+        cancellingShift.idLichLamViec,
+        { lyDo: trimmedReason },
+      );
       if (!result.thanhCong) throw new Error(result.thongDiep);
       await finish(
         result.thongDiep ||
@@ -272,13 +279,16 @@ export function AdminScheduleSection() {
     if (!editingShift) return;
     const values = new FormData(event.currentTarget);
     try {
-      const response = await bookingService.suaCaLamViec(editingShift.id, {
-        idPhongKham: Number(values.get("idPhongKham")),
-        gioBatDau: String(values.get("gioBatDau")),
-        gioKetThuc: String(values.get("gioKetThuc")),
-        soLuotToiDaMoiGio: Number(values.get("soLuotToiDaMoiGio")),
-        thoiLuongLuotPhut: Number(values.get("thoiLuongLuotPhut")),
-      });
+      const response = await bookingService.suaCaLamViec(
+        editingShift.idLichLamViec,
+        {
+          idPhongKham: Number(values.get("idPhongKham")),
+          gioBatDau: String(values.get("gioBatDau")),
+          gioKetThuc: String(values.get("gioKetThuc")),
+          soLuotToiDaMoiGio: Number(values.get("soLuotToiDaMoiGio")),
+          thoiLuongLuotPhut: Number(values.get("thoiLuongLuotPhut")),
+        },
+      );
       if (!response.thanhCong) throw new Error(response.thongDiep);
       await finish(response.thongDiep, ["booking|admin-shifts"]);
       setEditingShift(null);
@@ -539,7 +549,7 @@ export function AdminScheduleSection() {
                   </tr>
                 ) : (
                   paginatedShifts.map((shift) => (
-                    <tr key={shift.id}>
+                    <tr key={shift.idLichLamViec}>
                       {/* Cột 1: THỜI GIAN (Gộp Ngày + Ca) */}
                       <td>
                         <div className="font-bold text-slate-800">
@@ -555,7 +565,7 @@ export function AdminScheduleSection() {
                       <td>
                         <div className="font-bold text-slate-800">
                           {shift.bacSi?.hocVi ? `${shift.bacSi.hocVi} ` : ""}
-                          {shift.bacSi?.hoTen ?? shift.hoTenBacSi ?? "—"}
+                          {shift.bacSi.hoTen}
                         </div>
                         <div className="text-[11px] text-slate-500 font-normal">
                           {shift.tenChuyenKhoa ??
@@ -567,15 +577,15 @@ export function AdminScheduleSection() {
 
                       {/* Cột 3: Phòng */}
                       <td>
-                        {shift.phongKham?.tenPhong ?? shift.tenPhongKham ?? "—"}
+                        {shift.phongKham.tenPhong}
                       </td>
 
                       {/* Cột 4: Đã đặt */}
                       <td>
                         <span className="font-semibold text-slate-700">
-                          {shift.soLuotDaDat ?? shift.soChoDaDat ?? 0}
+                          {shift.soLuotDaDat}
                         </span>{" "}
-                        / {shift.tongSoLuot ?? shift.tongSoCho ?? 0}
+                        / {shift.tongSoLuot}
                       </td>
 
                       {/* Cột 5: Trạng thái */}
@@ -702,15 +712,11 @@ export function AdminScheduleSection() {
                   {vi ? "Bệnh nhân trong ca khám" : "Patients in Shift"}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  {selectedShiftForPatients.bacSi?.hoTen ??
-                    selectedShiftForPatients.hoTenBacSi ??
-                    "—"}{" "}
+                  {selectedShiftForPatients.bacSi.hoTen}{" "}
                   · {selectedShiftForPatients.ngay} (
                   {selectedShiftForPatients.gioBatDau?.slice(0, 5)} -{" "}
                   {selectedShiftForPatients.gioKetThuc?.slice(0, 5)}) ·{" "}
-                  {selectedShiftForPatients.phongKham?.tenPhong ??
-                    selectedShiftForPatients.tenPhongKham ??
-                    "—"}
+                  {selectedShiftForPatients.phongKham.tenPhong}
                 </p>
               </div>
               <button
@@ -891,7 +897,7 @@ export function AdminScheduleSection() {
               </button>
             </div>
             <p className="text-xs text-slate-500 mb-4">
-              {editingShift.hoTenBacSi} · {editingShift.ngay}
+              {editingShift.bacSi.hoTen} · {editingShift.ngay}
             </p>
             <form
               onSubmit={handleSaveEditShift}
@@ -901,7 +907,7 @@ export function AdminScheduleSection() {
                 {vi ? "Phòng khám" : "Clinic Room"}
                 <select
                   name="idPhongKham"
-                  defaultValue={editingShift.idPhongKham}
+                  defaultValue={editingShift.phongKham.id}
                   required
                 >
                   {(clinicsQuery.data?.duLieu?.noiDung ?? [])
@@ -993,7 +999,8 @@ export function AdminScheduleSection() {
 
             <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 mb-3 text-xs space-y-1">
               <p className="font-semibold text-slate-800">
-                {cancellingShift.hoTenBacSi} · {cancellingShift.tenPhongKham}
+                {cancellingShift.bacSi.hoTen} ·{" "}
+                {cancellingShift.phongKham.tenPhong}
               </p>
               <p className="text-slate-600">
                 {vi ? "Ngày khám" : "Date"}:{" "}
@@ -1003,11 +1010,9 @@ export function AdminScheduleSection() {
               <p className="text-slate-600">
                 {vi ? "Số lượt đã đặt" : "Booked slots"}:{" "}
                 <strong>
-                  {cancellingShift.soLuotDaDat ??
-                    cancellingShift.soChoDaDat ??
-                    0}
+                  {cancellingShift.soLuotDaDat}
                 </strong>
-                /{cancellingShift.tongSoLuot ?? cancellingShift.tongSoCho ?? 0}
+                /{cancellingShift.tongSoLuot}
               </p>
             </div>
 
@@ -1085,7 +1090,9 @@ export function AdminScheduleSection() {
       {bookingShift && (
         <AdminBookOnBehalfModal
           isOpen={Boolean(bookingShift)}
-          initialShift={bookingShift.id ? bookingShift : null}
+          initialShift={
+            bookingShift.idLichLamViec ? bookingShift : null
+          }
           onClose={() => setBookingShift(null)}
           onSuccess={() => {
             void client.invalidateQueries({
