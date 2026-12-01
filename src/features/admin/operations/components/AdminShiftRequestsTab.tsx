@@ -76,11 +76,11 @@ export function AdminShiftRequestsTab({
 
   // Client-side filter by doctor & type
   const filteredRequests = requests.filter((r) => {
-    if (doctorFilter && r.ca?.idBacSi !== doctorFilter) {
+    if (doctorFilter && r.bacSi.id !== doctorFilter) {
       return false;
     }
     if (typeFilter !== "ALL") {
-      const rType = r.loaiYeuCau ?? "DOI_CA";
+      const rType = r.loaiYeuCau;
       if (rType !== typeFilter) return false;
     }
     return true;
@@ -252,12 +252,10 @@ export function AdminShiftRequestsTab({
                 filteredRequests.map((r) => {
                   const isHighlighted = highlightId === r.id;
                   const isLeave = r.loaiYeuCau === "XIN_NGHI";
-                  const affectedPatients =
-                    r.ca?.soChoDaDat ?? r.ca?.soLuotDaDat ?? 0;
-                  const docInfo = r.ca?.bacSi;
-                  const docName =
-                    docInfo?.hoTen ?? r.ca?.hoTenBacSi ?? "Bác sĩ eClinic";
-                  const specialty = r.ca?.tenChuyenKhoa ?? "Chuyên khoa";
+                  const affectedPatients = r.ca.soLuotDaDat;
+                  const docInfo = r.bacSi;
+                  const docName = docInfo.hoTen;
+                  const specialty = r.ca.tenChuyenKhoa;
 
                   return (
                     <tr
@@ -317,19 +315,15 @@ export function AdminShiftRequestsTab({
                       <td className="py-3 px-3.5 text-slate-700">
                         <div className="flex items-center gap-1 font-semibold">
                           <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                          {r.ca?.ngay ?? r.ngay}
+                          {r.ca.ngay}
                         </div>
                         <div className="flex items-center gap-1 text-[11px] text-slate-500 mt-0.5">
                           <Clock className="w-3 h-3 text-slate-400" />
-                          {r.ca?.gioBatDau?.slice(0, 5) ??
-                            r.gioBatDau?.slice(0, 5)}
+                          {r.ca.gioBatDau.slice(0, 5)}
                           {" - "}
-                          {r.ca?.gioKetThuc?.slice(0, 5) ??
-                            r.gioKetThuc?.slice(0, 5)}
+                          {r.ca.gioKetThuc.slice(0, 5)}
                           {" · "}
-                          {r.ca?.tenPhongKham ??
-                            r.tenPhongHienTai ??
-                            "Phòng khám"}
+                          {r.ca.phongKham.tenPhong}
                         </div>
                       </td>
 
@@ -343,9 +337,8 @@ export function AdminShiftRequestsTab({
                             <div className="text-[11px] text-slate-500">
                               {r.gioBatDauMongMuon?.slice(0, 5)} -{" "}
                               {r.gioKetThucMongMuon?.slice(0, 5)}
-                              {r.tenPhongMongMuon ||
-                              r.phongKhamMongMuon?.tenPhong
-                                ? ` · ${r.tenPhongMongMuon || r.phongKhamMongMuon?.tenPhong}`
+                              {r.phongKhamMongMuon?.tenPhong
+                                ? ` · ${r.phongKhamMongMuon.tenPhong}`
                                 : ""}
                             </div>
                           </div>
@@ -436,7 +429,7 @@ export function AdminShiftRequestsTab({
                           ) : (
                             <span
                               className="inline-block px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-rose-50 text-rose-700 border border-rose-200"
-                              title={r.ghiChuXuLy || r.phanHoi || undefined}
+                              title={r.ghiChuXuLy || undefined}
                             >
                               {vi ? "Đã từ chối" : "Rejected"}
                             </span>
@@ -481,9 +474,7 @@ export function AdminShiftRequestsTab({
                   {vi ? "Bác sĩ gửi đơn:" : "Requesting Doctor:"}
                 </span>
                 <p className="font-bold text-sm text-slate-800 mt-0.5">
-                  {selectedRequestForDetail.ca?.bacSi?.hoTen ??
-                    selectedRequestForDetail.ca?.hoTenBacSi ??
-                    "Bác sĩ eClinic"}
+                  {selectedRequestForDetail.bacSi.hoTen}
                 </p>
               </div>
 
@@ -517,17 +508,13 @@ export function AdminShiftRequestsTab({
                   {vi ? "Ca làm việc liên quan:" : "Target Shift:"}
                 </span>
                 <p className="font-semibold text-slate-800 mt-0.5">
-                  {selectedRequestForDetail.ca?.ngay ??
-                    selectedRequestForDetail.ngay}{" "}
+                  {selectedRequestForDetail.ca.ngay}{" "}
                   (
-                  {selectedRequestForDetail.ca?.gioBatDau?.slice(0, 5) ??
-                    selectedRequestForDetail.gioBatDau?.slice(0, 5)}{" "}
+                  {selectedRequestForDetail.ca.gioBatDau.slice(0, 5)}{" "}
                   -{" "}
-                  {selectedRequestForDetail.ca?.gioKetThuc?.slice(0, 5) ??
-                    selectedRequestForDetail.gioKetThuc?.slice(0, 5)}
+                  {selectedRequestForDetail.ca.gioKetThuc.slice(0, 5)}
                   ) ·{" "}
-                  {selectedRequestForDetail.ca?.tenPhongKham ??
-                    selectedRequestForDetail.tenPhongHienTai}
+                  {selectedRequestForDetail.ca.phongKham.tenPhong}
                 </p>
               </div>
 
@@ -543,8 +530,7 @@ export function AdminShiftRequestsTab({
                     {selectedRequestForDetail.gioBatDauMongMuon?.slice(0, 5)} -{" "}
                     {selectedRequestForDetail.gioKetThucMongMuon?.slice(0, 5)} ·
                     Phòng:{" "}
-                    {selectedRequestForDetail.tenPhongMongMuon ||
-                      selectedRequestForDetail.phongKhamMongMuon?.tenPhong ||
+                    {selectedRequestForDetail.phongKhamMongMuon?.tenPhong ||
                       "—"}
                   </p>
                 </div>
