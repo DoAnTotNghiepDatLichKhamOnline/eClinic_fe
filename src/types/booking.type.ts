@@ -334,28 +334,19 @@ export interface TrangCaNhanResponse {
 // ==========================================
 
 export interface CaLamViecResponse {
-	id: number;
-	buoi?: string;
+	idLichLamViec: number;
 	ngay: string;
 	gioBatDau: string;
 	gioKetThuc: string;
 	soLuotToiDaMoiGio: number;
 	thoiLuongLuotPhut: number;
-	idBacSi: number;
-	hoTenBacSi: string;
-	idPhongKham: number;
-	tenPhongKham: string;
 	trangThai: TrangThaiLichLamViec;
-	tongSoCho: number;
-	soChoDaDat: number;
-	soChoConLai: number;
-	soLuotDaDat?: number;
-	tongSoLuot?: number;
-	soLuotConTrong?: number;
-	bacSi?: BacSiTomTatResponse;
-	phongKham?: PhongKhamTomTatResponse;
-	idChuyenKhoa?: number;
-	tenChuyenKhoa?: string;
+	bacSi: BacSiTomTatResponse;
+	tenChuyenKhoa: string;
+	phongKham: PhongKhamTomTatResponse;
+	tongSoLuot: number;
+	soLuotDaDat: number;
+	soLuotConTrong: number;
 }
 
 export interface LichHenTrongCaResponse {
@@ -390,26 +381,21 @@ export interface DanhGiaCuaBacSiResponse {
 
 export interface YeuCauDoiLichResponse {
 	id: number;
-	idLichLamViec?: number;
-	loaiYeuCau?: LoaiYeuCauDoiLich;
-	ca?: CaLamViecResponse;
-	idCaLamViec: number;
-	ngay: string;
-	gioBatDau: string;
-	gioKetThuc: string;
-	tenPhongHienTai: string;
-	tenPhongMongMuon: string;
-	lyDo: string;
+	loaiYeuCau: LoaiYeuCauDoiLich;
 	trangThai: TrangThaiYeuCau;
-	ngayTao: string;
-	nguoiDuyet?: string | null;
-	phanHoi?: string | null;
+	lyDo: string;
+	bacSi: BacSiTomTatResponse;
+	ca: CaLamViecResponse;
 	ngayMongMuon?: string | null;
 	gioBatDauMongMuon?: string | null;
 	gioKetThucMongMuon?: string | null;
 	phongKhamMongMuon?: PhongKhamTomTatResponse | null;
+	bacSiNhan?: BacSiTomTatResponse | null;
+	ghiChuBacSiNhan?: string | null;
+	ngayBacSiNhanPhanHoi?: string | null;
+	maNhom?: string | null;
 	ghiChuXuLy?: string | null;
-	ngayGui?: string;
+	ngayGui: string;
 	ngayXuLy?: string | null;
 }
 
@@ -624,20 +610,17 @@ export interface HuyCaRequest {
 
 export interface GuiYeuCauDoiLichRequest {
 	idLichLamViec: number;
-	loaiYeuCau: 'XIN_NGHI' | 'DOI_CA' | 'NHUONG_CA';
+	loaiYeuCau: LoaiYeuCauDoiLich;
 	lyDo: string;
 	ngayMongMuon?: string;
 	gioBatDauMongMuon?: string;
 	gioKetThucMongMuon?: string;
 	idPhongKhamMongMuon?: number;
-	idCaHienTai?: number;
 	idBacSiNhan?: number;
 }
 
 export interface XuLyYeuCauRequest {
-	ghiChu?: string;
-	chapNhan?: boolean;
-	lyDoTuChoi?: string | null;
+	ghiChu?: string | null;
 }
 
 export interface GhiKetQuaKhamRequest {
@@ -786,20 +769,11 @@ export interface GetLichHenCalendarParams {
 }
 
 export interface XinNghiNhieuCaRequest {
-	danhSachCaId: number[];
+	cacIdLichLamViec: number[];
 	lyDo: string;
 }
 
-export interface YeuCauNhuongCaResponse {
-	id: number;
-	maYeuCau?: string;
-	bacSiNhuong: BacSiTomTatResponse;
-	ca: CaLamViecResponse;
-	lyDo: string;
-	trangThai: TrangThaiYeuCau;
-	ngayTao: string;
-	ghiChu?: string | null;
-}
+export type YeuCauNhuongCaResponse = YeuCauDoiLichResponse;
 
 // ==========================================
 // CÁC TYPES BỔ SUNG CHO QUẢN TRỊ VIÊN (QUAN_TRI_VIEN)
