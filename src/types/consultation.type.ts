@@ -78,6 +78,8 @@ export interface KetQuaKhamChiTiet {
   hanSua?: string;
   ngaySuaCuoi?: string | null;
   lyDoSua?: string | null;
+  maSoKham?: string | null;
+  linkSoKham?: string | null;
 }
 
 export interface DoiChieuThongTin {
@@ -105,7 +107,7 @@ export interface HoSoBenhNhanEMR {
 export interface LichHenEMR {
   id: number;
   maTraCuu: string;
-  maPhieuKham: string;
+  maPhieuKham?: string;
   soThuTu: number;
   gioKhamDuKien: string;
   trangThai: TrangThaiLichHen;

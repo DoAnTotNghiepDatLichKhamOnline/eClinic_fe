@@ -22,11 +22,86 @@ import { doctorService } from "@/services/catalog/doctorService";
 import { notifyAuth } from "@/utils/authNotification";
 import { formatFullDateWithWeekday } from "@/utils/dateFormatting";
 import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
-import type { CaLamViecResponse } from "@/types/booking.type";
+import type {
+  CaLamViecResponse,
+  GuiYeuCauDoiLichRequest,
+  TrangThaiYeuCau,
+  YeuCauDoiLichResponse,
+} from "@/types/booking.type";
 import styles from "../../DoctorWorkspace.module.css";
 
 function formatDateKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function getShiftPeriod(startTime: string) {
+  const startHour = Number.parseInt(startTime.slice(0, 2), 10);
+  if (startHour < 12) return "MORNING";
+  if (startHour < 17) return "AFTERNOON";
+  return "EVENING";
+}
+
+function getApiErrorMessage(error: unknown, fallback: string) {
+  if (typeof error === "object" && error !== null && "response" in error) {
+    const response = error.response;
+    if (typeof response === "object" && response !== null && "data" in response) {
+      const data = response.data;
+      if (
+        typeof data === "object" &&
+        data !== null &&
+        "thongDiep" in data &&
+        typeof data.thongDiep === "string"
+      ) {
+        return data.thongDiep;
+      }
+    }
+  }
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
+function RequestPagination({
+  page,
+  totalPages,
+  lang,
+  onPageChange,
+}: {
+  page: number;
+  totalPages: number;
+  lang: string;
+  onPageChange: (page: number) => void;
+}) {
+  return (
+    <nav
+      className={styles.requestPagination}
+      aria-label={lang === "vi" ? "Phân trang yêu cầu" : "Request pagination"}
+    >
+      <button
+        type="button"
+        className={styles.secondaryButton}
+        disabled={page <= 0}
+        onClick={() => onPageChange(page - 1)}
+        aria-label={lang === "vi" ? "Trang trước" : "Previous page"}
+      >
+        <ChevronLeft size={14} />
+        <span>{lang === "vi" ? "Trước" : "Previous"}</span>
+      </button>
+      <span className={styles.requestPaginationLabel}>
+        {lang === "vi"
+          ? `Trang ${page + 1} / ${totalPages}`
+          : `Page ${page + 1} / ${totalPages}`}
+      </span>
+      <button
+        type="button"
+        className={styles.secondaryButton}
+        disabled={page + 1 >= totalPages}
+        onClick={() => onPageChange(page + 1)}
+        aria-label={lang === "vi" ? "Trang sau" : "Next page"}
+      >
+        <span>{lang === "vi" ? "Sau" : "Next"}</span>
+        <ChevronRight size={14} />
+      </button>
+    </nav>
+  );
 }
 
 export interface DoctorScheduleSectionProps {
@@ -34,9 +109,14 @@ export interface DoctorScheduleSectionProps {
 }
 
 const REQUEST_STATUS_CONFIG: Record<
-  string,
+  TrangThaiYeuCau,
   { labelVi: string; labelEn: string; className: string }
 > = {
+  CHO_DONG_Y: {
+    labelVi: "Chờ đồng nghiệp đồng ý",
+    labelEn: "Awaiting colleague approval",
+    className: styles.status_cho_dong_y,
+  },
   CHO_DUYET: {
     labelVi: "Chờ phê duyệt",
     labelEn: "Pending Approval",
@@ -59,20 +139,34 @@ const REQUEST_STATUS_CONFIG: Record<
   },
   DONG_NGHIEP_TU_CHOI: {
     labelVi: "Đồng nghiệp từ chối",
-    labelEn: "Colleague Declined",
+    labelEn: "Colleague declined",
     className: styles.status_dong_nghiep_tu_choi,
   },
-  CHO_DONG_Y: {
-    labelVi: "Chờ đồng nghiệp duyệt",
-    labelEn: "Pending Colleague",
-    className: styles.status_cho_dong_y,
-  },
-  CHO_DONG_NGHIEP_DUYET: {
-    labelVi: "Chờ đồng nghiệp duyệt",
-    labelEn: "Pending Colleague",
-    className: styles.status_cho_dong_y,
-  },
 };
+
+const REQUEST_STATUS_OPTIONS: Array<{
+  value: TrangThaiYeuCau | "ALL";
+  labelVi: string;
+  labelEn: string;
+}> = [
+  { value: "ALL", labelVi: "Tất cả", labelEn: "All" },
+  { value: "CHO_DUYET", labelVi: "Chờ phê duyệt", labelEn: "Pending approval" },
+  {
+    value: "CHO_DONG_Y",
+    labelVi: "Chờ đồng nghiệp đồng ý",
+    labelEn: "Awaiting colleague approval",
+  },
+  { value: "DA_DUYET", labelVi: "Đã duyệt", labelEn: "Approved" },
+  { value: "TU_CHOI", labelVi: "Bị từ chối", labelEn: "Rejected" },
+  { value: "DA_RUT", labelVi: "Đã rút", labelEn: "Withdrawn" },
+  {
+    value: "DONG_NGHIEP_TU_CHOI",
+    labelVi: "Đồng nghiệp từ chối",
+    labelEn: "Colleague declined",
+  },
+];
+
+const REQUESTS_PAGE_SIZE = 10;
 
 export function DoctorScheduleSection({
   viewMode,
@@ -97,16 +191,24 @@ export function DoctorScheduleSection({
   });
   const [selectedColleagueId, setSelectedColleagueId] = useState<number | "">("");
   const [selectedMultiShifts, setSelectedMultiShifts] = useState<number[]>([]);
-  const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [statusFilter, setStatusFilter] = useState<TrangThaiYeuCau | "ALL">(
+    "ALL",
+  );
+  const [submittedRequestsPage, setSubmittedRequestsPage] = useState(0);
+  const [transferredRequestsPage, setTransferredRequestsPage] = useState(0);
   const [isSubmittingRequest, setIsSubmittingRequest] = useState(false);
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
-  const [confirmWithdrawId, setConfirmWithdrawId] = useState<number | null>(null);
+  const [confirmWithdrawAction, setConfirmWithdrawAction] = useState<
+    | { type: "SINGLE"; id: number }
+    | { type: "GROUP"; maNhom: string }
+    | null
+  >(null);
   const [isWithdrawing, setIsWithdrawing] = useState(false);
 
   const [confirmTransferAction, setConfirmTransferAction] = useState<{
-    id: number | string;
+    id: number;
     type: "ACCEPT" | "DECLINE";
   } | null>(null);
   const [isProcessingTransfer, setIsProcessingTransfer] = useState(false);
@@ -149,34 +251,130 @@ export function DoctorScheduleSection({
     enabled: viewMode !== "shift-requests",
   });
 
-  const { data: ownShiftRequestsResponse } = useQuery({
-    queryKey: ["booking", "doctor-shift-requests"],
-    queryFn: () =>
-      doctorBookingService.getYeuCauDoiLichBacSi({ trang: 0, kichThuoc: 100 }),
+  const ownShiftRequestsQuery = useQuery({
+    queryKey: [
+      "booking",
+      "doctor-shift-requests",
+      statusFilter,
+      submittedRequestsPage,
+    ],
+    queryFn: async () => {
+      const response = await doctorBookingService.getYeuCauDoiLichBacSi({
+        ...(statusFilter === "ALL" ? {} : { trangThai: statusFilter }),
+        trang: submittedRequestsPage,
+        kichThuoc: REQUESTS_PAGE_SIZE,
+      });
+      if (!response.thanhCong || !response.duLieu) {
+        throw new Error(response.thongDiep || "Unable to load shift requests.");
+      }
+      return response.duLieu;
+    },
     enabled: viewMode !== "schedule",
   });
 
-  const { data: transferredShiftsResponse } = useQuery({
-    queryKey: ["booking", "doctor-transferred-shifts"],
-    queryFn: () =>
-      doctorBookingService.getYeuCauNhuongCaBacSi().catch(() => ({
-        duLieu: { noiDung: [] },
-      })),
+  const transferredShiftsQuery = useQuery({
+    queryKey: ["booking", "doctor-transferred-shifts", transferredRequestsPage],
+    queryFn: async () => {
+      const response = await doctorBookingService.getYeuCauNhuongCaBacSi({
+        trangThai: "CHO_DONG_Y",
+        trang: transferredRequestsPage,
+        kichThuoc: REQUESTS_PAGE_SIZE,
+      });
+      if (!response.thanhCong || !response.duLieu) {
+        throw new Error(
+          response.thongDiep || "Unable to load transferred shifts.",
+        );
+      }
+      return response.duLieu;
+    },
     enabled: viewMode !== "schedule",
   });
 
-  const { data: doctorsResponse } = useQuery({
-    queryKey: ["catalog", "doctors-selection"],
-    queryFn: () => doctorService.getDanhSachBacSi({ kichThuoc: 100 }),
+  const doctorProfileQuery = useQuery({
+    queryKey: ["catalog", "doctor-self-profile"],
+    queryFn: async () => {
+      const response = await doctorService.getHoSoBacSiToi();
+      if (!response.thanhCong || !response.duLieu) {
+        throw new Error(response.thongDiep || "Unable to load doctor profile.");
+      }
+      return response.duLieu;
+    },
     enabled: viewMode !== "schedule",
+  });
+
+  const doctorSpecialtyId = doctorProfileQuery.data?.idChuyenKhoa;
+  const currentDoctorId = doctorProfileQuery.data?.id;
+  const doctorsQuery = useQuery({
+    queryKey: ["catalog", "doctors-selection", doctorSpecialtyId],
+    queryFn: async () => {
+      if (doctorSpecialtyId === undefined) {
+        throw new Error("Doctor specialty is not available.");
+      }
+      const response = await doctorService.getDanhSachBacSi({
+        idChuyenKhoa: doctorSpecialtyId,
+        trang: 0,
+        kichThuoc: 100,
+      });
+      if (!response.thanhCong || !response.duLieu) {
+        throw new Error(response.thongDiep || "Unable to load doctors.");
+      }
+      return response.duLieu;
+    },
+    enabled: viewMode !== "schedule" && doctorSpecialtyId !== undefined,
   });
 
   const shifts = shiftsResponse?.duLieu ?? [];
   const calendarAppointments = calendarAppointmentsResponse?.duLieu ?? [];
-  const ownShiftRequests = ownShiftRequestsResponse?.duLieu?.noiDung ?? [];
-  const transferredShifts =
-    (transferredShiftsResponse?.duLieu as any)?.noiDung ?? [];
-  const doctors = doctorsResponse?.duLieu?.noiDung ?? [];
+  const ownShiftRequests = ownShiftRequestsQuery.data?.noiDung ?? [];
+  const transferredShifts = transferredShiftsQuery.data?.noiDung ?? [];
+  const doctors = (doctorsQuery.data?.noiDung ?? []).filter(
+    (doctor) =>
+      doctor.idChuyenKhoa === doctorSpecialtyId &&
+      doctor.id !== currentDoctorId,
+  );
+  const selectedShiftForRequest =
+    typeof selectedShiftId === "number"
+      ? shifts.find((shift) => shift.idLichLamViec === selectedShiftId) ?? null
+      : null;
+  const colleagueSelectionPlaceholder = doctorProfileQuery.isLoading
+    ? lang === "vi"
+      ? "Đang tải chuyên khoa..."
+      : "Loading specialty..."
+    : doctorProfileQuery.isError
+      ? lang === "vi"
+        ? "Không thể tải chuyên khoa bác sĩ"
+        : "Could not load your specialty"
+      : doctorsQuery.isLoading
+        ? lang === "vi"
+          ? "Đang tải bác sĩ cùng chuyên khoa..."
+          : "Loading same-specialty doctors..."
+        : doctorsQuery.isError
+          ? lang === "vi"
+            ? "Không thể tải danh sách bác sĩ"
+            : "Could not load doctors"
+          : doctors.length === 0
+            ? lang === "vi"
+              ? "Không có bác sĩ khác cùng chuyên khoa"
+              : "No other doctors in your specialty"
+            : lang === "vi"
+              ? "-- Chọn bác sĩ nhận ca --"
+              : "-- Select recipient doctor --";
+  const submittedRequestsTotalPages =
+    ownShiftRequestsQuery.data?.tongSoTrang ?? 0;
+  const transferredRequestsTotalPages =
+    transferredShiftsQuery.data?.tongSoTrang ?? 0;
+
+  useEffect(() => {
+    if (submittedRequestsPage >= submittedRequestsTotalPages) {
+      setSubmittedRequestsPage(Math.max(0, submittedRequestsTotalPages - 1));
+    }
+  }, [submittedRequestsPage, submittedRequestsTotalPages]);
+
+  useEffect(() => {
+    if (transferredRequestsPage >= transferredRequestsTotalPages) {
+      setTransferredRequestsPage(Math.max(0, transferredRequestsTotalPages - 1));
+    }
+  }, [transferredRequestsPage, transferredRequestsTotalPages]);
 
   const handleExportPdf = async () => {
     try {
@@ -219,29 +417,49 @@ export function DoctorScheduleSection({
   };
 
   const executeWithdraw = async () => {
-    if (!confirmWithdrawId) return;
+    if (!confirmWithdrawAction) return;
     try {
       setIsWithdrawing(true);
-      await doctorBookingService.rutYeuCauDoiLichBacSi(confirmWithdrawId);
+      const response =
+        confirmWithdrawAction.type === "GROUP"
+          ? await doctorBookingService.rutNhomYeuCauDoiLichBacSi(
+              confirmWithdrawAction.maNhom,
+            )
+          : await doctorBookingService.rutYeuCauDoiLichBacSi(
+              confirmWithdrawAction.id,
+            );
+      if (!response.thanhCong || !response.duLieu) {
+        throw new Error(response.thongDiep || "Unable to withdraw request.");
+      }
       await queryClient.invalidateQueries({
         queryKey: ["booking", "doctor-shift-requests"],
       });
       notifyAuth(
         "info",
-        lang === "vi" ? "Đã rút yêu cầu" : "Request withdrawn",
-        lang === "vi"
-          ? "Yêu cầu đổi lịch đã được rút lại thành công."
-          : "Shift change request withdrawn.",
+        confirmWithdrawAction.type === "GROUP"
+          ? lang === "vi"
+            ? "Đã rút nhóm yêu cầu"
+            : "Request group withdrawn"
+          : lang === "vi"
+            ? "Đã rút yêu cầu"
+            : "Request withdrawn",
+        confirmWithdrawAction.type === "GROUP"
+          ? lang === "vi"
+            ? "Các yêu cầu nghỉ trong nhóm đã được rút."
+            : "The leave requests in this group were withdrawn."
+          : lang === "vi"
+            ? "Yêu cầu đổi lịch đã được rút lại thành công."
+            : "Shift change request withdrawn.",
       );
-    } catch (error: any) {
+    } catch (error: unknown) {
       notifyAuth(
         "error",
         lang === "vi" ? "Không thể rút yêu cầu" : "Could not withdraw request",
-        error?.response?.data?.thongDiep ?? "Request failed",
+        getApiErrorMessage(error, "Request failed"),
       );
     } finally {
       setIsWithdrawing(false);
-      setConfirmWithdrawId(null);
+      setConfirmWithdrawAction(null);
     }
   };
 
@@ -250,7 +468,12 @@ export function DoctorScheduleSection({
     try {
       setIsProcessingTransfer(true);
       if (confirmTransferAction.type === "ACCEPT") {
-        await doctorBookingService.dongYNhuongCaBacSi(confirmTransferAction.id);
+        const response = await doctorBookingService.dongYNhuongCaBacSi(
+          confirmTransferAction.id,
+        );
+        if (!response.thanhCong || !response.duLieu) {
+          throw new Error(response.thongDiep || "Unable to accept shift.");
+        }
         notifyAuth(
           "success",
           lang === "vi" ? "Đã nhận ca" : "Shift accepted",
@@ -259,9 +482,12 @@ export function DoctorScheduleSection({
             : "Transferred shift accepted.",
         );
       } else {
-        await doctorBookingService.tuChoiNhuongCaBacSi(
+        const response = await doctorBookingService.tuChoiNhuongCaBacSi(
           confirmTransferAction.id,
         );
+        if (!response.thanhCong || !response.duLieu) {
+          throw new Error(response.thongDiep || "Unable to decline shift.");
+        }
         notifyAuth(
           "info",
           lang === "vi" ? "Đã từ chối" : "Shift declined",
@@ -276,11 +502,11 @@ export function DoctorScheduleSection({
       await queryClient.invalidateQueries({
         queryKey: ["booking", "doctor-shifts"],
       });
-    } catch (err: any) {
+    } catch (err: unknown) {
       notifyAuth(
         "error",
         lang === "vi" ? "Thao tác thất bại" : "Action failed",
-        err?.response?.data?.thongDiep ?? "Failed to process transferred shift",
+        getApiErrorMessage(err, "Failed to process transferred shift"),
       );
     } finally {
       setIsProcessingTransfer(false);
@@ -366,6 +592,11 @@ export function DoctorScheduleSection({
           lang === "vi"
             ? "Vui lòng chọn ít nhất 1 ca để xin nghỉ."
             : "Please select at least one shift.";
+      } else if (selectedMultiShifts.length > 50) {
+        newErrors.multiShifts =
+          lang === "vi"
+            ? "Mỗi lần chỉ có thể xin nghỉ tối đa 50 ca."
+            : "You can request leave for up to 50 shifts at a time.";
       }
 
       if (Object.keys(newErrors).length > 0) {
@@ -375,55 +606,37 @@ export function DoctorScheduleSection({
 
       try {
         setIsSubmittingRequest(true);
-        const results = await Promise.allSettled(
-          selectedMultiShifts.map((sId) =>
-            doctorBookingService.guiYeuCauDoiLich({
-              idLichLamViec: sId,
-              loaiYeuCau: "XIN_NGHI",
-              lyDo: reason,
-            }),
-          ),
-        );
-
-        const succeeded = results.filter(
-          (r) => r.status === "fulfilled",
-        ).length;
-        const failed = results.filter((r) => r.status === "rejected").length;
+        const response = await doctorBookingService.xinNghiNhieuCaBacSi({
+          cacIdLichLamViec: selectedMultiShifts,
+          lyDo: reason,
+        });
+        if (!response.thanhCong || !response.duLieu) {
+          throw new Error(
+            response.thongDiep || "Unable to submit leave requests.",
+          );
+        }
+        const submittedCount = response.duLieu.length;
 
         form.reset();
         setSelectedMultiShifts([]);
         setFormErrors({});
+        setSubmittedRequestsPage(0);
         await queryClient.invalidateQueries({
           queryKey: ["booking", "doctor-shift-requests"],
         });
 
-        if (succeeded > 0) {
-          notifyAuth(
-            "success",
-            lang === "vi" ? "Đã gửi yêu cầu nghỉ" : "Leave request submitted",
-            lang === "vi"
-              ? `Đã gửi thành công yêu cầu xin nghỉ cho ${succeeded} ca.${failed > 0 ? ` (${failed} ca thất bại)` : ""}`
-              : `Successfully submitted leave request for ${succeeded} shifts.${failed > 0 ? ` (${failed} failed)` : ""}`,
-          );
-        } else {
-          notifyAuth(
-            "error",
-            lang === "vi"
-              ? "Gửi yêu cầu thất bại"
-              : "Request submission failed",
-            lang === "vi"
-              ? "Không thể gửi yêu cầu xin nghỉ cho các ca đã chọn."
-              : "Failed to submit leave request for selected shifts.",
-          );
-        }
-      } catch (error: any) {
-        const msg =
-          error?.response?.data?.thongDiep ||
-          (error instanceof Error ? error.message : "Request failed");
+        notifyAuth(
+          "success",
+          lang === "vi" ? "Đã gửi yêu cầu nghỉ" : "Leave request submitted",
+          lang === "vi"
+            ? `Đã gửi thành công yêu cầu xin nghỉ cho ${submittedCount} ca.`
+            : `Successfully submitted leave request for ${submittedCount} shifts.`,
+        );
+      } catch (error: unknown) {
         notifyAuth(
           "error",
           lang === "vi" ? "Gửi yêu cầu thất bại" : "Request submission failed",
-          msg,
+          getApiErrorMessage(error, "Request failed"),
         );
       } finally {
         setIsSubmittingRequest(false);
@@ -432,9 +645,7 @@ export function DoctorScheduleSection({
     }
 
     const shiftId = Number(formData.get("idLichLamViec") || selectedShiftId);
-    const currentShift = shifts.find(
-      (shift) => Number((shift as any).idLichLamViec ?? shift.id) === shiftId,
-    );
+    const currentShift = shifts.find((shift) => shift.idLichLamViec === shiftId);
 
     if (!shiftId || !currentShift) {
       newErrors.idLichLamViec =
@@ -455,22 +666,6 @@ export function DoctorScheduleSection({
           lang === "vi"
             ? "Ca làm việc này bắt đầu trong vòng 24 giờ tới, đã quá hạn gửi yêu cầu (theo quy định bệnh viện)."
             : "This shift starts within 24 hours. Request submission deadline has passed.";
-      }
-      const hasPending = ownShiftRequests.some(
-        (req: any) =>
-          ((req.lichLamViec &&
-            (req.lichLamViec.idLichLamViec === shiftId ||
-              req.lichLamViec.id === shiftId)) ||
-            (req.ca &&
-              (req.ca.idLichLamViec === shiftId || req.ca.id === shiftId)) ||
-            req.idLichLamViec === shiftId) &&
-          (req.trangThai === "CHO_DUYET" || req.trangThai === "CHO_DONG_Y"),
-      );
-      if (hasPending) {
-        newErrors.idLichLamViec =
-          lang === "vi"
-            ? "Ca làm việc này đã có yêu cầu đổi lịch đang chờ duyệt."
-            : "This shift already has a pending request.";
       }
     }
 
@@ -496,8 +691,6 @@ export function DoctorScheduleSection({
         : undefined;
       const phongVal = formData.get("idPhongKhamMongMuon");
       idPhongKhamMongMuon = phongVal ? Number(phongVal) : undefined;
-      const docVal = formData.get("idBacSiNhan");
-      idBacSiNhan = docVal ? Number(docVal) : undefined;
 
       if (!ngayMongMuon) {
         newErrors.ngayMongMuon =
@@ -548,10 +741,7 @@ export function DoctorScheduleSection({
         const sameEnd =
           gioKetThucMongMuon.slice(0, 5) ===
           currentShift.gioKetThuc.slice(0, 5);
-        const currentRoomId =
-          (currentShift.phongKham as any)?.id ??
-          (currentShift.phongKham as any)?.idPhongKham ??
-          (currentShift as any).idPhongKham;
+        const currentRoomId = currentShift.phongKham.id;
         const sameRoom =
           !idPhongKhamMongMuon || idPhongKhamMongMuon === currentRoomId;
 
@@ -564,12 +754,20 @@ export function DoctorScheduleSection({
       }
     } else if (requestType === "NHUONG_CA") {
       const docVal = formData.get("idBacSiNhan");
-      idBacSiNhan = docVal ? Number(docVal) : undefined;
-      if (!idBacSiNhan) {
+      const recipientDoctorId = docVal ? Number(docVal) : undefined;
+      const recipientDoctor = doctors.find(
+        (doctor) =>
+          doctor.id === recipientDoctorId &&
+          doctor.idChuyenKhoa === doctorSpecialtyId &&
+          doctor.id !== currentDoctorId,
+      );
+      if (!recipientDoctor) {
         newErrors.idBacSiNhan =
           lang === "vi"
-            ? "Vui lòng chọn bác sĩ đồng nghiệp để nhường ca."
-            : "Please select a colleague to transfer the shift.";
+            ? "Vui lòng chọn bác sĩ cùng chuyên khoa để nhận ca."
+            : "Please select a recipient doctor from the same specialty.";
+      } else {
+        idBacSiNhan = recipientDoctor.id;
       }
     }
 
@@ -580,7 +778,7 @@ export function DoctorScheduleSection({
 
     try {
       setIsSubmittingRequest(true);
-      const response = await doctorBookingService.guiYeuCauDoiLich({
+      const request: GuiYeuCauDoiLichRequest = {
         idLichLamViec: shiftId,
         loaiYeuCau: requestType,
         lyDo: reason,
@@ -590,17 +788,21 @@ export function DoctorScheduleSection({
               gioBatDauMongMuon,
               gioKetThucMongMuon,
               idPhongKhamMongMuon,
-              idBacSiNhan,
             }
           : {}),
         ...(requestType === "NHUONG_CA" ? { idBacSiNhan } : {}),
-      });
+      };
+      const response = await doctorBookingService.guiYeuCauDoiLich(request);
+      if (!response.thanhCong || !response.duLieu) {
+        throw new Error(response.thongDiep || "Unable to submit request.");
+      }
 
       form.reset();
       setFormErrors({});
       setSelectedShiftId("");
       setSelectedColleagueId("");
       setRequestType("XIN_NGHI");
+      setSubmittedRequestsPage(0);
       await queryClient.invalidateQueries({
         queryKey: ["booking", "doctor-shift-requests"],
       });
@@ -612,30 +814,18 @@ export function DoctorScheduleSection({
             ? "Yêu cầu đã được gửi đến ban quản trị."
             : "Request has been submitted for review."),
       );
-    } catch (error: any) {
-      const msg =
-        error?.response?.data?.thongDiep ||
-        (error instanceof Error ? error.message : "Request failed");
+    } catch (error: unknown) {
       notifyAuth(
         "error",
         lang === "vi" ? "Gửi yêu cầu thất bại" : "Request submission failed",
-        msg,
+        getApiErrorMessage(error, "Request failed"),
       );
     } finally {
       setIsSubmittingRequest(false);
     }
   };
 
-  const filteredRequests = ownShiftRequests.filter((req: any) => {
-    if (statusFilter === "ALL") return true;
-    if (statusFilter === "CHO_DONG_Y") {
-      return (
-        req.trangThai === "CHO_DONG_Y" ||
-        req.trangThai === "CHO_DONG_NGHIEP_DUYET"
-      );
-    }
-    return req.trangThai === statusFilter;
-  });
+  const filteredRequests = ownShiftRequests;
 
   return (
     <section className={styles.workspace}>
@@ -799,24 +989,15 @@ export function DoctorScheduleSection({
                   ) : dayShifts.length ? (
                     <div className={styles.calendarShiftsWrapper}>
                       {dayShifts.map((shift) => {
-                        const sid = Number(
-                          (shift as any).idLichLamViec ?? shift.id,
-                        );
+                        const sid = shift.idLichLamViec;
                         const isMorning =
-                          shift.buoi === "SANG" ||
-                          parseInt(shift.gioBatDau.slice(0, 2), 10) < 12;
+                          getShiftPeriod(shift.gioBatDau) === "MORNING";
                         const shiftCardClass = isMorning
                           ? styles.calendarShiftMorning
                           : styles.calendarShiftAfternoon;
-                        const roomName =
-                          shift.phongKham?.tenPhong ||
-                          (shift as any).tenPhongKham ||
-                          shift.tenChuyenKhoa ||
-                          (lang === "vi" ? "Phòng khám" : "Clinic");
-                        const booked =
-                          shift.soChoDaDat ?? shift.soLuotDaDat ?? 0;
-                        const total =
-                          shift.tongSoCho ?? shift.tongSoLuot ?? 0;
+                        const roomName = shift.phongKham.tenPhong;
+                        const booked = shift.soLuotDaDat;
+                        const total = shift.tongSoLuot;
                         const percent =
                           total > 0
                             ? Math.min(100, Math.round((booked / total) * 100))
@@ -898,240 +1079,416 @@ export function DoctorScheduleSection({
       {/* 2-Column Layout for Shift Requests */}
       {viewMode !== "schedule" && (
         <div className={styles.shiftRequests2Col}>
-          {/* Left Column (60%): Transferred Shifts + Submitted Requests History */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-            {/* Transferred shifts section */}
-            {transferredShifts.length > 0 && (
-              <section
-                className={styles.panel}
-                style={{
-                  borderLeft: "4px solid #10b981",
-                  background: "#f0fdf4",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    marginBottom: "12px",
-                  }}
-                >
-                  <ArrowRightLeft size={18} className="text-emerald-600" />
-                  <h2 style={{ margin: 0, color: "#065f46" }}>
+          <div className={styles.shiftRequestsColumn}>
+            <section className={`${styles.panel} ${styles.transferredPanel}`}>
+              <div className={styles.requestPanelHeader}>
+                <div className={styles.requestPanelTitle}>
+                  <ArrowRightLeft size={18} aria-hidden="true" />
+                  <h2>
                     {lang === "vi"
                       ? "Ca trực được nhường từ đồng nghiệp"
-                      : "Shifts Transferred From Colleagues"}
+                      : "Shifts transferred from colleagues"}
                   </h2>
                 </div>
-                <div className={styles.requestList}>
-                  {transferredShifts.map((req: any) => (
-                    <article className={styles.requestItem} key={req.id}>
-                      <div>
-                        <strong>
-                          {req.ca?.ngay} · {req.ca?.gioBatDau?.slice(0, 5)} -{" "}
-                          {req.ca?.gioKetThuc?.slice(0, 5)}
-                          {req.bacSiNhuong?.hoTen
-                            ? ` (${lang === "vi" ? "Từ BS" : "From Dr"}. ${req.bacSiNhuong.hoTen})`
-                            : ""}
-                        </strong>
-                        <p>
-                          {req.lyDo ||
-                            (lang === "vi"
-                              ? "Không có ghi chú thêm"
-                              : "No additional note")}
-                        </p>
-                      </div>
-                      <div className={styles.requestActions}>
-                        <button
-                          type="button"
-                          className={styles.primaryButton}
-                          style={{
-                            background: "#10b981",
-                            color: "#fff",
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "4px",
-                          }}
-                          onClick={() =>
-                            setConfirmTransferAction({
-                              id: req.id,
-                              type: "ACCEPT",
-                            })
-                          }
-                        >
-                          <Check size={14} />
-                          <span>{lang === "vi" ? "Nhận ca" : "Accept"}</span>
-                        </button>
-                        <button
-                          type="button"
-                          className={styles.secondaryButton}
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "4px",
-                          }}
-                          onClick={() =>
-                            setConfirmTransferAction({
-                              id: req.id,
-                              type: "DECLINE",
-                            })
-                          }
-                        >
-                          <X size={14} />
-                          <span>{lang === "vi" ? "Từ chối" : "Decline"}</span>
-                        </button>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              </section>
-            )}
-
-            {/* Submitted requests panel */}
-            <section className={styles.panel}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: "12px",
-                }}
-              >
-                <h2 style={{ margin: 0 }}>
-                  {lang === "vi" ? "Lịch sử đơn đã gửi" : "Submitted requests"}
-                </h2>
-                <span style={{ fontSize: "12px", color: "#64748b" }}>
-                  {filteredRequests.length}{" "}
+                <span className={styles.requestCount}>
+                  {transferredShiftsQuery.data?.tongSoPhanTu ??
+                    transferredShifts.length}{" "}
                   {lang === "vi" ? "yêu cầu" : "requests"}
                 </span>
               </div>
 
-              {/* Status Filter Tabs */}
-              <div className={styles.requestFilterTabs}>
-                {[
-                  { key: "ALL", labelVi: "Tất cả", labelEn: "All" },
-                  {
-                    key: "CHO_DUYET",
-                    labelVi: "Chờ phê duyệt",
-                    labelEn: "Pending Approval",
-                  },
-                  {
-                    key: "CHO_DONG_Y",
-                    labelVi: "Chờ đồng nghiệp",
-                    labelEn: "Pending Colleague",
-                  },
-                  {
-                    key: "DA_DUYET",
-                    labelVi: "Đã duyệt",
-                    labelEn: "Approved",
-                  },
-                  {
-                    key: "TU_CHOI",
-                    labelVi: "Từ chối",
-                    labelEn: "Declined",
-                  },
-                  {
-                    key: "DA_RUT",
-                    labelVi: "Đã rút",
-                    labelEn: "Withdrawn",
-                  },
-                  {
-                    key: "DONG_NGHIEP_TU_CHOI",
-                    labelVi: "Đồng nghiệp từ chối",
-                    labelEn: "Colleague Declined",
-                  },
-                ].map((tab) => (
+              {transferredShiftsQuery.isLoading ? (
+                <div className={styles.requestState} role="status">
+                  <Loader2 size={18} className="animate-spin" />
+                  <span>
+                    {lang === "vi"
+                      ? "Đang tải yêu cầu nhường ca..."
+                      : "Loading transfer requests..."}
+                  </span>
+                </div>
+              ) : transferredShiftsQuery.isError ? (
+                <div className={styles.requestStateError} role="alert">
+                  <AlertCircle size={18} />
+                  <span>
+                    {getApiErrorMessage(
+                      transferredShiftsQuery.error,
+                      lang === "vi"
+                        ? "Không thể tải yêu cầu nhường ca."
+                        : "Unable to load transfer requests.",
+                    )}
+                  </span>
                   <button
-                    key={tab.key}
                     type="button"
-                    className={`${styles.requestFilterTab} ${statusFilter === tab.key ? styles.requestFilterTabActive : ""}`}
-                    onClick={() => setStatusFilter(tab.key)}
+                    className={styles.textButton}
+                    onClick={() => void transferredShiftsQuery.refetch()}
                   >
-                    {lang === "vi" ? tab.labelVi : tab.labelEn}
+                    {lang === "vi" ? "Thử lại" : "Retry"}
                   </button>
-                ))}
-              </div>
-
-              <div className={styles.requestList}>
-                {filteredRequests.length ? (
-                  filteredRequests.map((request: any) => {
-                    const statusConfig =
-                      REQUEST_STATUS_CONFIG[request.trangThai] || {
-                        labelVi: request.trangThai,
-                        labelEn: request.trangThai,
-                        className: styles.status,
-                      };
-
-                    const canWithdraw =
-                      request.trangThai === "CHO_DUYET" ||
-                      request.trangThai === "CHO_DONG_Y" ||
-                      request.trangThai === "CHO_DONG_NGHIEP_DUYET";
-
-                    return (
-                      <article className={styles.requestItem} key={request.id}>
-                        <div>
-                          <strong>
-                            {request.loaiYeuCau === "DOI_CA"
-                              ? lang === "vi"
-                                ? "Đổi ca"
-                                : "Shift change"
-                              : request.loaiYeuCau === "NHUONG_CA"
-                                ? lang === "vi"
-                                  ? "Nhường ca"
-                                  : "Transfer shift"
-                                : lang === "vi"
-                                  ? "Xin nghỉ"
-                                  : "Leave"}{" "}
-                            · {request.ngayMongMuon ?? request.ngay}
-                            {request.bacSiNhan && (
+                </div>
+              ) : transferredShifts.length === 0 ? (
+                <p className={styles.emptyNotice}>
+                  {lang === "vi"
+                    ? "Không có yêu cầu nhường ca đang chờ bạn."
+                    : "No shift transfer requests are waiting for you."}
+                </p>
+              ) : (
+                <div className={styles.requestList}>
+                  {transferredShifts.map(
+                    (request: YeuCauDoiLichResponse) => {
+                      const statusConfig =
+                        REQUEST_STATUS_CONFIG[request.trangThai];
+                      return (
+                        <article
+                          className={styles.requestItem}
+                          key={request.id}
+                        >
+                          <div className={styles.requestItemContent}>
+                            <div className={styles.requestItemHeader}>
+                              <strong>
+                                {request.ca.ngay} ·{" "}
+                                {request.ca.gioBatDau.slice(0, 5)} -{" "}
+                                {request.ca.gioKetThuc.slice(0, 5)}
+                              </strong>
                               <span
-                                style={{
-                                  fontSize: "12px",
-                                  fontWeight: 500,
-                                  color: "#0369a1",
-                                  marginLeft: "6px",
-                                }}
+                                className={`${styles.status} ${statusConfig.className}`}
                               >
-                                (
                                 {lang === "vi"
-                                  ? `Đến BS. ${request.bacSiNhan.hoTen}`
-                                  : `To Dr. ${request.bacSiNhan.hoTen}`}
-                                )
+                                  ? statusConfig.labelVi
+                                  : statusConfig.labelEn}
                               </span>
+                            </div>
+                            <div className={styles.requestDetails}>
+                              <span>
+                                <Building size={14} aria-hidden="true" />
+                                {request.ca.phongKham.tenPhong}
+                              </span>
+                              <span>
+                                <Users size={14} aria-hidden="true" />
+                                {request.ca.soLuotDaDat}/
+                                {request.ca.tongSoLuot}{" "}
+                                {lang === "vi" ? "lượt đã đặt" : "booked"}
+                              </span>
+                              <span>
+                                {lang === "vi" ? "Từ BS." : "From Dr."}{" "}
+                                {request.bacSi.hoTen}
+                              </span>
+                            </div>
+                            <p>
+                              <strong>
+                                {lang === "vi" ? "Lý do:" : "Reason:"}
+                              </strong>{" "}
+                              {request.lyDo || "—"}
+                            </p>
+                            {request.ghiChuXuLy && (
+                              <p className={styles.requestNote}>
+                                <strong>
+                                  {lang === "vi"
+                                    ? "Ghi chú xử lý:"
+                                    : "Processing note:"}
+                                </strong>{" "}
+                                {request.ghiChuXuLy}
+                              </p>
                             )}
-                          </strong>
-                          <p>{request.lyDo}</p>
-                        </div>
-                        <div className={styles.requestActions}>
-                          <span
-                            className={`${styles.status} ${statusConfig.className}`}
-                          >
-                            {lang === "vi"
-                              ? statusConfig.labelVi
-                              : statusConfig.labelEn}
-                          </span>
-                          {canWithdraw && (
+                          </div>
+                          <div className={styles.requestActions}>
+                            <button
+                              type="button"
+                              className={`${styles.primaryButton} ${styles.acceptButton}`}
+                              onClick={() =>
+                                setConfirmTransferAction({
+                                  id: request.id,
+                                  type: "ACCEPT",
+                                })
+                              }
+                            >
+                              <Check size={14} />
+                              <span>
+                                {lang === "vi" ? "Nhận ca" : "Accept"}
+                              </span>
+                            </button>
                             <button
                               type="button"
                               className={styles.secondaryButton}
-                              onClick={() => setConfirmWithdrawId(request.id)}
+                              onClick={() =>
+                                setConfirmTransferAction({
+                                  id: request.id,
+                                  type: "DECLINE",
+                                })
+                              }
                             >
-                              {lang === "vi" ? "Rút yêu cầu" : "Withdraw"}
+                              <X size={14} />
+                              <span>
+                                {lang === "vi" ? "Từ chối" : "Decline"}
+                              </span>
                             </button>
-                          )}
-                        </div>
-                      </article>
-                    );
-                  })
-                ) : (
+                          </div>
+                        </article>
+                      );
+                    },
+                  )}
+                </div>
+              )}
+              {!transferredShiftsQuery.isLoading &&
+                !transferredShiftsQuery.isError &&
+                transferredRequestsTotalPages > 1 && (
+                  <RequestPagination
+                    page={transferredRequestsPage}
+                    totalPages={transferredRequestsTotalPages}
+                    lang={lang}
+                    onPageChange={setTransferredRequestsPage}
+                  />
+                )}
+            </section>
+
+            <section className={styles.panel}>
+              <div className={styles.requestHistoryHeader}>
+                <h2>
+                  {lang === "vi" ? "Lịch sử đơn đã gửi" : "Submitted requests"}
+                </h2>
+                <span className={styles.requestCount}>
+                  {ownShiftRequestsQuery.data?.tongSoPhanTu ??
+                    filteredRequests.length}{" "}
+                  {lang === "vi" ? "yêu cầu" : "requests"}
+                </span>
+              </div>
+
+              <div className={styles.requestStatusFilter}>
+                <label htmlFor="submitted-request-status">
+                  {lang === "vi" ? "Trạng thái" : "Status"}
+                </label>
+                <select
+                  id="submitted-request-status"
+                  value={statusFilter}
+                  onChange={(event) => {
+                    const selectedStatus = REQUEST_STATUS_OPTIONS.find(
+                      (option) => option.value === event.target.value,
+                    )?.value;
+                    setStatusFilter(selectedStatus ?? "ALL");
+                    setSubmittedRequestsPage(0);
+                  }}
+                  className={styles.requestStatusSelect}
+                >
+                  {REQUEST_STATUS_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {lang === "vi" ? option.labelVi : option.labelEn}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {ownShiftRequestsQuery.isLoading ? (
+                <div className={styles.requestState} role="status">
+                  <Loader2 size={18} className="animate-spin" />
+                  <span>
+                    {lang === "vi"
+                      ? "Đang tải lịch sử yêu cầu..."
+                      : "Loading request history..."}
+                  </span>
+                </div>
+              ) : ownShiftRequestsQuery.isError ? (
+                <div className={styles.requestStateError} role="alert">
+                  <AlertCircle size={18} />
+                  <span>
+                    {getApiErrorMessage(
+                      ownShiftRequestsQuery.error,
+                      lang === "vi"
+                        ? "Không thể tải lịch sử yêu cầu."
+                        : "Unable to load request history.",
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    className={styles.textButton}
+                    onClick={() => void ownShiftRequestsQuery.refetch()}
+                  >
+                    {lang === "vi" ? "Thử lại" : "Retry"}
+                  </button>
+                </div>
+              ) : filteredRequests.length ? (
+                  <div className={styles.requestHistoryTableWrapper}>
+                    <table className={styles.requestHistoryTable}>
+                      <thead>
+                        <tr>
+                          <th>{lang === "vi" ? "Yêu cầu" : "Request"}</th>
+                          <th>{lang === "vi" ? "Ca gốc" : "Original shift"}</th>
+                          <th>{lang === "vi" ? "Ca mong muốn" : "Requested shift"}</th>
+                          <th>{lang === "vi" ? "Lý do / ghi chú" : "Reason / notes"}</th>
+                          <th>{lang === "vi" ? "Trạng thái" : "Status"}</th>
+                          <th>{lang === "vi" ? "Thao tác" : "Action"}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredRequests.map((request) => {
+                          const statusConfig =
+                            REQUEST_STATUS_CONFIG[request.trangThai];
+                          const canWithdraw =
+                            request.trangThai === "CHO_DUYET" ||
+                            request.trangThai === "CHO_DONG_Y";
+                          const firstGroupActionId = request.maNhom
+                            ? filteredRequests.find(
+                                (candidate) =>
+                                  candidate.maNhom === request.maNhom &&
+                                  (candidate.trangThai === "CHO_DUYET" ||
+                                    candidate.trangThai === "CHO_DONG_Y"),
+                              )?.id
+                            : undefined;
+                          const showWithdrawAction =
+                            canWithdraw &&
+                            (!request.maNhom ||
+                              firstGroupActionId === request.id);
+
+                          return (
+                            <tr key={request.id}>
+                              <td>
+                                <strong>
+                                  {request.loaiYeuCau === "DOI_CA"
+                                    ? lang === "vi"
+                                      ? "Đổi ca"
+                                      : "Shift change"
+                                    : request.loaiYeuCau === "NHUONG_CA"
+                                      ? lang === "vi"
+                                        ? "Nhường ca"
+                                        : "Transfer shift"
+                                      : lang === "vi"
+                                        ? "Xin nghỉ"
+                                        : "Leave"}
+                                </strong>
+                                {request.bacSiNhan && (
+                                  <span className={styles.requestRecipient}>
+                                    {lang === "vi"
+                                      ? `Đến BS. ${request.bacSiNhan.hoTen}`
+                                      : `To Dr. ${request.bacSiNhan.hoTen}`}
+                                  </span>
+                                )}
+                                <small className={styles.requestDateSent}>
+                                  {lang === "vi" ? "Gửi:" : "Sent:"}{" "}
+                                  {request.ngayGui.slice(0, 10)}
+                                </small>
+                              </td>
+                              <td>
+                                <div className={styles.requestShiftInfo}>
+                                  <strong>{request.ca.ngay}</strong>
+                                  <span>
+                                    {request.ca.gioBatDau.slice(0, 5)} -{" "}
+                                    {request.ca.gioKetThuc.slice(0, 5)}
+                                  </span>
+                                  <span>{request.ca.phongKham.tenPhong}</span>
+                                  <small>
+                                    {lang === "vi" ? "Đã đặt:" : "Booked:"}{" "}
+                                    {request.ca.soLuotDaDat}/
+                                    {request.ca.tongSoLuot}
+                                  </small>
+                                </div>
+                              </td>
+                              <td>
+                                {request.loaiYeuCau === "DOI_CA" &&
+                                request.ngayMongMuon ? (
+                                  <div className={styles.requestShiftInfo}>
+                                    <strong>{request.ngayMongMuon}</strong>
+                                    <span>
+                                      {request.gioBatDauMongMuon?.slice(0, 5) ??
+                                        "—"}{" "}
+                                      -{" "}
+                                      {request.gioKetThucMongMuon?.slice(0, 5) ??
+                                        "—"}
+                                    </span>
+                                    <span>
+                                      {request.phongKhamMongMuon?.tenPhong ??
+                                        (lang === "vi"
+                                          ? "Phòng hiện tại"
+                                          : "Current clinic")}
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <span className={styles.requestNoAction}>
+                                    —
+                                  </span>
+                                )}
+                              </td>
+                              <td>
+                                <p className={styles.requestReason}>
+                                  {request.lyDo || "—"}
+                                </p>
+                                {request.ghiChuBacSiNhan && (
+                                  <p className={styles.requestNote}>
+                                    <strong>
+                                      {lang === "vi"
+                                        ? "Ghi chú đồng nghiệp:"
+                                        : "Colleague note:"}
+                                    </strong>{" "}
+                                    {request.ghiChuBacSiNhan}
+                                  </p>
+                                )}
+                                {request.ghiChuXuLy && (
+                                  <p className={styles.requestNote}>
+                                    <strong>
+                                      {lang === "vi"
+                                        ? "Ghi chú xử lý:"
+                                        : "Processing note:"}
+                                    </strong>{" "}
+                                    {request.ghiChuXuLy}
+                                  </p>
+                                )}
+                              </td>
+                              <td>
+                                <span className={`${styles.status} ${statusConfig.className}`}>
+                                  {lang === "vi" ? statusConfig.labelVi : statusConfig.labelEn}
+                                </span>
+                              </td>
+                              <td>
+                                {showWithdrawAction ? (
+                                  <button
+                                    type="button"
+                                    className={styles.secondaryButton}
+                                    onClick={() =>
+                                      setConfirmWithdrawAction(
+                                        request.maNhom
+                                          ? {
+                                              type: "GROUP",
+                                              maNhom: request.maNhom,
+                                            }
+                                          : {
+                                              type: "SINGLE",
+                                              id: request.id,
+                                            },
+                                      )
+                                    }
+                                  >
+                                    {request.maNhom
+                                      ? lang === "vi"
+                                        ? "Rút nhóm"
+                                        : "Withdraw group"
+                                      : lang === "vi"
+                                        ? "Rút yêu cầu"
+                                        : "Withdraw"}
+                                  </button>
+                                ) : (
+                                  <span className={styles.requestNoAction}>—</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+              ) : (
                   <p className={styles.emptyNotice}>
                     {lang === "vi"
                       ? "Không có yêu cầu nào phù hợp bộ lọc."
                       : "No shift requests match the selected filter."}
                   </p>
+              )}
+              {!ownShiftRequestsQuery.isLoading &&
+                !ownShiftRequestsQuery.isError &&
+                submittedRequestsTotalPages > 1 && (
+                  <RequestPagination
+                    page={submittedRequestsPage}
+                    totalPages={submittedRequestsTotalPages}
+                    lang={lang}
+                    onPageChange={setSubmittedRequestsPage}
+                  />
                 )}
-              </div>
             </section>
           </div>
 
@@ -1212,22 +1569,39 @@ export function DoctorScheduleSection({
                         {shifts
                           .filter((shift) => shift.trangThai === "HOAT_DONG")
                           .map((shift) => {
-                            const sid = Number(
-                              (shift as any).idLichLamViec ?? shift.id,
-                            );
-                            const roomName =
-                              shift.phongKham?.tenPhong ||
-                              (shift as any).tenPhongKham ||
-                              shift.tenChuyenKhoa ||
-                              (lang === "vi" ? "Phòng khám" : "Clinic");
                             return (
-                              <option key={sid} value={sid}>
+                              <option
+                                key={shift.idLichLamViec}
+                                value={shift.idLichLamViec}
+                              >
                                 {shift.ngay} · {shift.gioBatDau.slice(0, 5)}-
-                                {shift.gioKetThuc.slice(0, 5)} · {roomName}
+                                {shift.gioKetThuc.slice(0, 5)} ·{" "}
+                                {shift.phongKham.tenPhong} ·{" "}
+                                {lang === "vi" ? "Đã đặt" : "Booked"}{" "}
+                                {shift.soLuotDaDat}/{shift.tongSoLuot}
                               </option>
                             );
                           })}
                       </select>
+                      {selectedShiftForRequest && (
+                        <div className={styles.selectedShiftSummary}>
+                          <div>
+                            <strong>
+                              {selectedShiftForRequest.ngay} ·{" "}
+                              {selectedShiftForRequest.gioBatDau.slice(0, 5)} -{" "}
+                              {selectedShiftForRequest.gioKetThuc.slice(0, 5)}
+                            </strong>
+                            <span>
+                              {selectedShiftForRequest.phongKham.tenPhong}
+                            </span>
+                          </div>
+                          <span className={styles.shiftBookingCount}>
+                            {lang === "vi" ? "Đã đặt" : "Booked"}{" "}
+                            {selectedShiftForRequest.soLuotDaDat}/
+                            {selectedShiftForRequest.tongSoLuot}
+                          </span>
+                        </div>
+                      )}
                       {formErrors.idLichLamViec && (
                         <p className="text-xs text-rose-600 flex items-center gap-1 mt-1 font-medium">
                           <AlertCircle size={13} className="shrink-0" />
@@ -1360,32 +1734,6 @@ export function DoctorScheduleSection({
 
                         <label>
                           {lang === "vi"
-                            ? "Bác sĩ đồng nghiệp nhận đổi ca (tùy chọn)"
-                            : "Colleague to exchange with (optional)"}
-                          <select
-                            name="idBacSiNhan"
-                            value={selectedColleagueId}
-                            onChange={(e) =>
-                              setSelectedColleagueId(
-                                e.target.value ? Number(e.target.value) : "",
-                              )
-                            }
-                          >
-                            <option value="">
-                              {lang === "vi"
-                                ? "-- Chọn đồng nghiệp (tùy chọn) --"
-                                : "-- Choose colleague (optional) --"}
-                            </option>
-                            {doctors.map((doc) => (
-                              <option key={doc.id} value={doc.id}>
-                                {doc.hoTen} · {doc.tenChuyenKhoa || "Bác sĩ"}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-
-                        <label>
-                          {lang === "vi"
                             ? "Mã phòng mong muốn (tùy chọn)"
                             : "Requested clinic ID (optional)"}
                           <input
@@ -1403,13 +1751,20 @@ export function DoctorScheduleSection({
                     )}
 
                     {requestType === "NHUONG_CA" && (
-                      <label>
+                      <div className={styles.fullWidth}><label>
                         {lang === "vi"
                           ? "Bác sĩ nhận nhường ca (bắt buộc)"
                           : "Recipient colleague (required)"}
                         <select
                           name="idBacSiNhan"
                           required
+                          disabled={
+                            doctorProfileQuery.isLoading ||
+                            doctorProfileQuery.isError ||
+                            doctorsQuery.isLoading ||
+                            doctorsQuery.isError ||
+                            doctors.length === 0
+                          }
                           value={selectedColleagueId}
                           aria-invalid={Boolean(formErrors.idBacSiNhan)}
                           onChange={(e) => {
@@ -1424,24 +1779,52 @@ export function DoctorScheduleSection({
                             }
                           }}
                         >
-                          <option value="" disabled>
-                            {lang === "vi"
-                              ? "-- Chọn bác sĩ nhận ca --"
-                              : "-- Select recipient doctor --"}
+                          <option value="">
+                            {colleagueSelectionPlaceholder}
                           </option>
                           {doctors.map((doc) => (
                             <option key={doc.id} value={doc.id}>
-                              {doc.hoTen} · {doc.tenChuyenKhoa || "Bác sĩ"}
+                              {doc.hoTen} · {doc.tenChuyenKhoa}
                             </option>
                           ))}
                         </select>
-                        {formErrors.idBacSiNhan && (
-                          <p className="text-xs text-rose-600 flex items-center gap-1 mt-1 font-medium">
-                            <AlertCircle size={13} className="shrink-0" />
-                            <span>{formErrors.idBacSiNhan}</span>
-                          </p>
-                        )}
                       </label>
+                      {(doctorProfileQuery.isError ||
+                        doctorsQuery.isError) && (
+                        <div
+                          className={styles.requestStateError}
+                          role="alert"
+                        >
+                          <span>
+                            {getApiErrorMessage(
+                              doctorProfileQuery.isError
+                                ? doctorProfileQuery.error
+                                : doctorsQuery.error,
+                              lang === "vi"
+                                ? "Không thể tải danh sách bác sĩ cùng chuyên khoa."
+                                : "Unable to load doctors in your specialty.",
+                            )}
+                          </span>
+                          <button
+                            type="button"
+                            className={styles.textButton}
+                            onClick={() =>
+                              void (doctorProfileQuery.isError
+                                ? doctorProfileQuery.refetch()
+                                : doctorsQuery.refetch())
+                            }
+                          >
+                            {lang === "vi" ? "Thử lại" : "Retry"}
+                          </button>
+                        </div>
+                      )}
+                      {formErrors.idBacSiNhan && (
+                      <p className="text-xs text-rose-600 flex items-center gap-1 mt-1 font-medium">
+                          <AlertCircle size={13} className="shrink-0" />
+                          <span>{formErrors.idBacSiNhan}</span>
+                        </p>
+                      )}
+                      </div>
                     )}
 
                     <label>
@@ -1494,64 +1877,54 @@ export function DoctorScheduleSection({
                     </button>
                   </div>
                 ) : (
-                  <div style={{ display: "grid", gap: "14px" }}>
+                  <div className={`${styles.formGrid} ${styles.fullWidth}`}>
                     <div>
-                      <label
-                        style={{
-                          fontWeight: 600,
-                          display: "block",
-                          marginBottom: "8px",
-                        }}
-                      >
-                        {lang === "vi"
-                          ? "Chọn danh sách các ca xin nghỉ:"
-                          : "Select shifts to request leave:"}
-                      </label>
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "1fr",
-                          gap: "8px",
-                          maxHeight: "240px",
-                          overflowY: "auto",
-                          paddingRight: "4px",
-                        }}
-                      >
+                      <div className={styles.shiftSelectionHeader}>
+                        <strong>
+                          {lang === "vi"
+                            ? "Chọn ca xin nghỉ"
+                            : "Select shifts for leave"}
+                        </strong>
+                        <span>
+                          {selectedMultiShifts.length}/50{" "}
+                          {lang === "vi" ? "ca đã chọn" : "selected"}
+                        </span>
+                      </div>
+                      <div className={styles.shiftSelectionList}>
                         {shifts
                           .filter((shift) => shift.trangThai === "HOAT_DONG")
                           .map((shift) => {
-                            const sid = Number(
-                              (shift as any).idLichLamViec ?? shift.id,
-                            );
+                            const sid = shift.idLichLamViec;
                             const isChecked = selectedMultiShifts.includes(sid);
-                            const roomName =
-                              shift.phongKham?.tenPhong ||
-                              (shift as any).tenPhongKham ||
-                              shift.tenChuyenKhoa ||
-                              (lang === "vi" ? "Phòng khám" : "Clinic");
                             return (
                               <label
                                 key={sid}
-                                style={{
-                                  display: "flex",
-                                  alignItems: "center",
-                                  gap: "10px",
-                                  padding: "8px 12px",
-                                  border: `1px solid ${isChecked ? "#10b981" : "#e2e8f0"}`,
-                                  borderRadius: "8px",
-                                  background: isChecked ? "#f0fdf4" : "#fff",
-                                  cursor: "pointer",
-                                }}
+                                className={`${styles.shiftSelectionCard} ${
+                                  isChecked
+                                    ? styles.shiftSelectionCardSelected
+                                    : ""
+                                }`}
                               >
                                 <input
                                   type="checkbox"
                                   checked={isChecked}
                                   onChange={(e) => {
                                     if (e.target.checked) {
-                                      setSelectedMultiShifts((prev) => [
-                                        ...prev,
-                                        sid,
-                                      ]);
+                                      if (selectedMultiShifts.length >= 50) {
+                                        setFormErrors((prev) => ({
+                                          ...prev,
+                                          multiShifts:
+                                            lang === "vi"
+                                              ? "Mỗi lần chỉ có thể chọn tối đa 50 ca."
+                                              : "You can select up to 50 shifts at a time.",
+                                        }));
+                                        return;
+                                      }
+                                      setSelectedMultiShifts((prev) =>
+                                        prev.includes(sid)
+                                          ? prev
+                                          : [...prev, sid],
+                                      );
                                     } else {
                                       setSelectedMultiShifts((prev) =>
                                         prev.filter((id) => id !== sid),
@@ -1565,28 +1938,29 @@ export function DoctorScheduleSection({
                                     }
                                   }}
                                 />
-                                <div>
-                                  <div
-                                    style={{
-                                      fontWeight: 600,
-                                      fontSize: "12px",
-                                    }}
-                                  >
+                                <span className={styles.shiftSelectionDetails}>
+                                  <strong>
                                     {shift.ngay} · {shift.gioBatDau.slice(0, 5)}{" "}
                                     - {shift.gioKetThuc.slice(0, 5)}
-                                  </div>
-                                  <div
-                                    style={{
-                                      fontSize: "11px",
-                                      color: "#64748b",
-                                    }}
-                                  >
-                                    {roomName}
-                                  </div>
-                                </div>
+                                  </strong>
+                                  <span>{shift.phongKham.tenPhong}</span>
+                                  <span className={styles.shiftBookingCount}>
+                                    {lang === "vi" ? "Đã đặt" : "Booked"}{" "}
+                                    {shift.soLuotDaDat}/{shift.tongSoLuot}
+                                  </span>
+                                </span>
                               </label>
                             );
                           })}
+                        {shifts.filter(
+                          (shift) => shift.trangThai === "HOAT_DONG",
+                        ).length === 0 && (
+                          <p className={styles.emptyNotice}>
+                            {lang === "vi"
+                              ? "Không có ca đang hoạt động để chọn."
+                              : "No active shifts are available to select."}
+                          </p>
+                        )}
                       </div>
                       {formErrors.multiShifts && (
                         <p className="text-xs text-rose-600 flex items-center gap-1 mt-2 font-medium">
@@ -1597,13 +1971,7 @@ export function DoctorScheduleSection({
                     </div>
 
                     <label>
-                      <span
-                        style={{
-                          fontWeight: 600,
-                          display: "block",
-                          marginBottom: "6px",
-                        }}
-                      >
+                      <span className={styles.formLabel}>
                         {lang === "vi"
                           ? "Lý do xin nghỉ nhiều ca (bắt buộc):"
                           : "Reason for multi-shift leave (required):"}
@@ -1623,12 +1991,6 @@ export function DoctorScheduleSection({
                           if (formErrors.reason) {
                             setFormErrors((prev) => ({ ...prev, reason: "" }));
                           }
-                        }}
-                        style={{
-                          width: "100%",
-                          padding: "10px",
-                          border: "1px solid #cbd5e1",
-                          borderRadius: "8px",
                         }}
                       />
                       {formErrors.reason && (
@@ -1710,13 +2072,13 @@ export function DoctorScheduleSection({
                   padding: "14px",
                   borderRadius: "8px",
                   background:
-                    selectedShiftForDrawer.buoi === "SANG" ||
-                    parseInt(selectedShiftForDrawer.gioBatDau.slice(0, 2), 10) < 12
+                    getShiftPeriod(selectedShiftForDrawer.gioBatDau) ===
+                    "MORNING"
                       ? "#f0fdfa"
                       : "#fffbeb",
                   border: `1px solid ${
-                    selectedShiftForDrawer.buoi === "SANG" ||
-                    parseInt(selectedShiftForDrawer.gioBatDau.slice(0, 2), 10) < 12
+                    getShiftPeriod(selectedShiftForDrawer.gioBatDau) ===
+                    "MORNING"
                       ? "#ccfbf1"
                       : "#fef3c7"
                   }`,
@@ -1746,24 +2108,26 @@ export function DoctorScheduleSection({
                       padding: "2px 8px",
                       borderRadius: "6px",
                       background:
-                        selectedShiftForDrawer.buoi === "SANG" ||
-                        parseInt(
-                          selectedShiftForDrawer.gioBatDau.slice(0, 2),
-                          10,
-                        ) < 12
+                        getShiftPeriod(selectedShiftForDrawer.gioBatDau) ===
+                        "MORNING"
                           ? "#0d9488"
                           : "#f59e0b",
                       color: "#ffffff",
                     }}
                   >
-                    {selectedShiftForDrawer.buoi === "SANG" ||
-                    parseInt(selectedShiftForDrawer.gioBatDau.slice(0, 2), 10) < 12
+                    {getShiftPeriod(selectedShiftForDrawer.gioBatDau) ===
+                    "MORNING"
                       ? lang === "vi"
                         ? "Ca sáng"
                         : "Morning"
-                      : lang === "vi"
-                        ? "Ca chiều"
-                        : "Afternoon"}
+                      : getShiftPeriod(selectedShiftForDrawer.gioBatDau) ===
+                          "AFTERNOON"
+                        ? lang === "vi"
+                          ? "Ca chiều"
+                          : "Afternoon"
+                        : lang === "vi"
+                          ? "Ca tối"
+                          : "Evening"}
                   </span>
                 </div>
                 <div
@@ -1797,10 +2161,7 @@ export function DoctorScheduleSection({
                   >
                     <Building size={14} className="text-slate-500" />
                     <span>
-                      {selectedShiftForDrawer.phongKham?.tenPhong ||
-                        (selectedShiftForDrawer as any).tenPhongKham ||
-                        selectedShiftForDrawer.tenChuyenKhoa ||
-                        (lang === "vi" ? "Phòng khám" : "Clinic")}
+                      {selectedShiftForDrawer.phongKham.tenPhong}
                     </span>
                   </div>
                 </div>
@@ -1820,13 +2181,9 @@ export function DoctorScheduleSection({
                       {lang === "vi" ? "Tỷ lệ đặt lịch:" : "Booking progress:"}
                     </span>
                     <span>
-                      {selectedShiftForDrawer.soChoDaDat ??
-                        selectedShiftForDrawer.soLuotDaDat ??
-                        0}{" "}
+                      {selectedShiftForDrawer.soLuotDaDat}{" "}
                       /{" "}
-                      {selectedShiftForDrawer.tongSoCho ??
-                        selectedShiftForDrawer.tongSoLuot ??
-                        0}{" "}
+                      {selectedShiftForDrawer.tongSoLuot}{" "}
                       {lang === "vi" ? "bệnh nhân" : "patients"}
                     </span>
                   </div>
@@ -1844,18 +2201,12 @@ export function DoctorScheduleSection({
                         height: "100%",
                         background: "#0d9488",
                         width: `${
-                          (selectedShiftForDrawer.tongSoCho ??
-                            selectedShiftForDrawer.tongSoLuot ??
-                            0) > 0
+                          selectedShiftForDrawer.tongSoLuot > 0
                             ? Math.min(
                                 100,
                                 Math.round(
-                                  ((selectedShiftForDrawer.soChoDaDat ??
-                                    selectedShiftForDrawer.soLuotDaDat ??
-                                    0) /
-                                    (selectedShiftForDrawer.tongSoCho ??
-                                      selectedShiftForDrawer.tongSoLuot ??
-                                      1)) *
+                                  (selectedShiftForDrawer.soLuotDaDat /
+                                    selectedShiftForDrawer.tongSoLuot) *
                                     100,
                                 ),
                               )
@@ -1983,10 +2334,7 @@ export function DoctorScheduleSection({
                 className={styles.secondaryButton}
                 style={{ flex: 1 }}
                 onClick={() => {
-                  const sid = Number(
-                    (selectedShiftForDrawer as any).idLichLamViec ??
-                      selectedShiftForDrawer.id,
-                  );
+                  const sid = selectedShiftForDrawer.idLichLamViec;
                   setSelectedShiftForDrawer(null);
                   if (viewMode === "shift-requests") {
                     setSelectedShiftId(sid);
@@ -2025,23 +2373,39 @@ export function DoctorScheduleSection({
 
       {/* Confirm Dialog for Withdrawing Request */}
       <ConfirmDialog
-        isOpen={confirmWithdrawId !== null}
+        isOpen={confirmWithdrawAction !== null}
         title={
-          lang === "vi"
-            ? "Xác nhận rút yêu cầu đổi lịch"
-            : "Confirm withdraw request"
+          confirmWithdrawAction?.type === "GROUP"
+            ? lang === "vi"
+              ? "Xác nhận rút nhóm yêu cầu"
+              : "Confirm withdraw request group"
+            : lang === "vi"
+              ? "Xác nhận rút yêu cầu đổi lịch"
+              : "Confirm withdraw request"
         }
         message={
-          lang === "vi"
-            ? "Bạn có chắc chắn muốn rút lại yêu cầu đổi ca / xin nghỉ này? Hành động này sẽ hủy yêu cầu đang chờ phê duyệt."
-            : "Are you sure you want to withdraw this request? This action will cancel your pending submission."
+          confirmWithdrawAction?.type === "GROUP"
+            ? lang === "vi"
+              ? "Bạn có chắc chắn muốn rút tất cả yêu cầu xin nghỉ trong nhóm này không?"
+              : "Are you sure you want to withdraw all leave requests in this group?"
+            : lang === "vi"
+              ? "Bạn có chắc chắn muốn rút lại yêu cầu đổi ca / xin nghỉ này? Hành động này sẽ hủy yêu cầu đang chờ phê duyệt."
+              : "Are you sure you want to withdraw this request? This action will cancel your pending submission."
         }
-        confirmLabel={lang === "vi" ? "Rút yêu cầu" : "Withdraw"}
+        confirmLabel={
+          confirmWithdrawAction?.type === "GROUP"
+            ? lang === "vi"
+              ? "Rút nhóm"
+              : "Withdraw group"
+            : lang === "vi"
+              ? "Rút yêu cầu"
+              : "Withdraw"
+        }
         cancelLabel={lang === "vi" ? "Hủy" : "Cancel"}
         variant="danger"
         isLoading={isWithdrawing}
         onConfirm={() => void executeWithdraw()}
-        onCancel={() => setConfirmWithdrawId(null)}
+        onCancel={() => setConfirmWithdrawAction(null)}
       />
 
       {/* Confirm Dialog for Transferred Shift (Accept / Decline) */}

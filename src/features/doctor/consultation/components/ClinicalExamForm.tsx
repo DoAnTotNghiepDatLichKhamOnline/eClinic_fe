@@ -23,6 +23,9 @@ import type {
   ThuocGoiYItem,
 } from "@/types/consultation.type";
 
+type PrescriptionFilter = "ALL" | "BHYT" | "NON_BHYT";
+type PrescriptionSort = "DEFAULT" | "BHYT_FIRST" | "NAME_ASC";
+
 interface ClinicalExamFormProps {
   hoSoKham: HoSoKhamResponse;
   onSaveExamResult: (
@@ -96,27 +99,48 @@ export function ClinicalExamForm({
   );
   const [medicineKeyword, setMedicineKeyword] = useState("");
   const [showMedicineDropdown, setShowMedicineDropdown] = useState(false);
-  const [prescriptionFilter, setPrescriptionFilter] = useState<"ALL" | "BHYT" | "NON_BHYT">("ALL");
-  const [prescriptionSort, setPrescriptionSort] = useState<"DEFAULT" | "BHYT_FIRST" | "NAME_ASC">("DEFAULT");
+  const [prescriptionFilter, setPrescriptionFilter] =
+    useState<PrescriptionFilter>("ALL");
+  const [prescriptionSort, setPrescriptionSort] =
+    useState<PrescriptionSort>("DEFAULT");
 
-  const countBhyt = prescriptionRows.filter((r) => r.coBaoHiem).length;
-  const countNonBhyt = prescriptionRows.length - countBhyt;
+  const countBhyt = prescriptionRows.filter(
+    (row) => row.coBaoHiem === true,
+  ).length;
+  const countNonBhyt = prescriptionRows.filter(
+    (row) => row.coBaoHiem === false,
+  ).length;
+  const formatVnd = useMemo(
+    () =>
+      new Intl.NumberFormat(lang === "vi" ? "vi-VN" : "en-US", {
+        style: "currency",
+        currency: "VND",
+        maximumFractionDigits: 0,
+      }),
+    [lang],
+  );
 
   const displayPrescriptionRows = useMemo(() => {
     let list = [...prescriptionRows];
     if (prescriptionFilter === "BHYT") {
-      list = list.filter((r) => r.coBaoHiem);
+      list = list.filter((row) => row.coBaoHiem === true);
     } else if (prescriptionFilter === "NON_BHYT") {
-      list = list.filter((r) => !r.coBaoHiem);
+      list = list.filter((row) => row.coBaoHiem === false);
     }
 
     if (prescriptionSort === "BHYT_FIRST") {
-      list.sort((a, b) => (b.coBaoHiem ? 1 : 0) - (a.coBaoHiem ? 1 : 0));
+      const coverageRank = (covered: boolean | undefined) =>
+        covered === true ? 0 : covered === false ? 1 : 2;
+      list.sort(
+        (a, b) => coverageRank(a.coBaoHiem) - coverageRank(b.coBaoHiem),
+      );
     } else if (prescriptionSort === "NAME_ASC") {
-      list.sort((a, b) => a.tenThuoc.localeCompare(b.tenThuoc));
+      list.sort((a, b) =>
+        a.tenThuoc.localeCompare(b.tenThuoc, lang === "vi" ? "vi" : "en"),
+      );
     }
     return list;
-  }, [prescriptionRows, prescriptionFilter, prescriptionSort]);
+  }, [prescriptionRows, prescriptionFilter, prescriptionSort, lang]);
 
   // Sync when hoSoKham changes
   useEffect(() => {
@@ -748,7 +772,7 @@ export function ClinicalExamForm({
               <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2">
                 <FileCheck2 className="w-4 h-4 text-teal-600" />
                 {lang === "vi"
-                  ? "Đơn thuốc (chọn từ danh mục chuẩn Bộ Y tế)"
+                  ? "Đơn thuốc (chuẩn Bộ Y tế)"
                   : "Prescription"}
               </h3>
               <span className="text-[11px] font-semibold text-slate-500">
@@ -763,45 +787,58 @@ export function ClinicalExamForm({
               <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5 text-[11px]">
                 <button
                   type="button"
+                  aria-pressed={prescriptionFilter === "ALL"}
                   onClick={() => setPrescriptionFilter("ALL")}
                   className={`px-2 py-1 rounded font-semibold transition ${
                     prescriptionFilter === "ALL"
                       ? "bg-teal-600 text-white"
                       : "text-slate-600 hover:text-slate-900"
-                  }`}
+                  } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500`}
                 >
                   {lang === "vi" ? `Tất cả (${prescriptionRows.length})` : `All (${prescriptionRows.length})`}
                 </button>
                 <button
                   type="button"
+                  aria-pressed={prescriptionFilter === "BHYT"}
                   onClick={() => setPrescriptionFilter("BHYT")}
                   className={`px-2 py-1 rounded font-semibold transition ${
                     prescriptionFilter === "BHYT"
                       ? "bg-emerald-600 text-white"
                       : "text-slate-600 hover:text-slate-900"
-                  }`}
+                  } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500`}
                 >
                   {lang === "vi" ? `BHYT (${countBhyt})` : `Covered (${countBhyt})`}
                 </button>
                 <button
                   type="button"
+                  aria-pressed={prescriptionFilter === "NON_BHYT"}
                   onClick={() => setPrescriptionFilter("NON_BHYT")}
                   className={`px-2 py-1 rounded font-semibold transition ${
                     prescriptionFilter === "NON_BHYT"
                       ? "bg-slate-700 text-white"
                       : "text-slate-600 hover:text-slate-900"
-                  }`}
+                  } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500`}
                 >
-                  {lang === "vi" ? `Ngoài BHYT (${countNonBhyt})` : `Non-covered (${countNonBhyt})`}
+                  {lang === "vi" ? `Khác (${countNonBhyt})` : `Non-covered (${countNonBhyt})`}
                 </button>
               </div>
 
               <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px]">
                 <ArrowUpDown size={12} className="text-slate-400" />
                 <select
+                  aria-label={lang === "vi" ? "Sắp xếp thuốc" : "Sort medications"}
                   value={prescriptionSort}
-                  onChange={(e) => setPrescriptionSort(e.target.value as any)}
-                  className="bg-transparent text-slate-700 font-semibold outline-none cursor-pointer"
+                  onChange={(e) => {
+                    const sort = e.currentTarget.value;
+                    if (
+                      sort === "DEFAULT" ||
+                      sort === "BHYT_FIRST" ||
+                      sort === "NAME_ASC"
+                    ) {
+                      setPrescriptionSort(sort);
+                    }
+                  }}
+                  className="bg-transparent text-slate-700 font-semibold outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-teal-500"
                 >
                   <option value="DEFAULT">{lang === "vi" ? "Sắp xếp: Mặc định" : "Sort: Default"}</option>
                   <option value="BHYT_FIRST">{lang === "vi" ? "Ưu tiên BHYT trước" : "Insurance first"}</option>
@@ -894,6 +931,7 @@ export function ClinicalExamForm({
                     <th className="py-2 px-3 w-20">Lần/ngày</th>
                     <th className="py-2 px-3 w-24">Số ngày</th>
                     <th className="py-2 px-3 w-28">Tổng SL</th>
+                    <th className="py-2 px-3 w-28">Đơn giá</th>
                     <th className="py-2 px-3">Ghi chú</th>
                     {!isLocked && canRecord && (
                       <th className="py-2 px-3 w-12 text-center">Xóa</th>
@@ -916,12 +954,16 @@ export function ClinicalExamForm({
                       <td className="py-2 px-3">
                         <span
                           className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                            row.coBaoHiem
+                            row.coBaoHiem === true
                               ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
                               : "bg-slate-100 text-slate-600 border border-slate-200"
                           }`}
                         >
-                          {row.coBaoHiem ? "Có BHYT" : (lang === "vi" ? "Tự túc" : "Self-pay")}
+                          {row.coBaoHiem === true
+                            ? "Có BHYT"
+                            : row.coBaoHiem === false
+                              ? lang === "vi" ? "Tự túc" : "Self-pay"
+                              : lang === "vi" ? "Chưa rõ BHYT" : "Coverage unknown"}
                         </span>
                       </td>
 
@@ -946,6 +988,8 @@ export function ClinicalExamForm({
                         <input
                           type="number"
                           min="1"
+                          max="9999"
+                          step="1"
                           disabled={isLocked || !canRecord}
                           value={row.soLanMoiNgay || 1}
                           onChange={(e) => {
@@ -953,11 +997,7 @@ export function ClinicalExamForm({
                             setPrescriptionRows((prev) =>
                               prev.map((r) =>
                                 r.idThuoc === row.idThuoc
-                                  ? {
-                                      ...r,
-                                      soLanMoiNgay: times,
-                                      soLuong: times * (r.soNgayDung || 1),
-                                    }
+                                  ? { ...r, soLanMoiNgay: times }
                                   : r,
                               ),
                             );
@@ -978,11 +1018,7 @@ export function ClinicalExamForm({
                             setPrescriptionRows((prev) =>
                               prev.map((r) =>
                                 r.idThuoc === row.idThuoc
-                                  ? {
-                                      ...r,
-                                      soNgayDung: days,
-                                      soLuong: days * (r.soLanMoiNgay || 1),
-                                    }
+                                  ? { ...r, soNgayDung: days }
                                   : r,
                               ),
                             );
@@ -1012,6 +1048,13 @@ export function ClinicalExamForm({
                             {row.donVi || "Viên"}
                           </span>
                         </div>
+                      </td>
+                      <td className="py-2 px-3">
+                        <span className="text-[11px] text-slate-700 font-semibold">
+                          {row.donGia == null
+                            ? "—"
+                            : formatVnd.format(row.donGia)}
+                        </span>
                       </td>
 
                       <td className="py-2 px-3">

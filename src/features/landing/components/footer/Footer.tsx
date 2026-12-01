@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Container } from "@/shared/components/layout/Container";
 import { ButtonLink } from "@/shared/components/ui/Button";
 import { IconLogo } from "@/shared/components/icons";
@@ -36,7 +37,11 @@ export function Footer() {
           <ul>
             {footerContent.portalLinks.map((link) => (
               <li key={link.id}>
-                <a href="#">{t(link)}</a>
+                {link.href ? (
+                  <Link to={link.href}>{t(link)}</Link>
+                ) : (
+                  <a href="#">{t(link)}</a>
+                )}
               </li>
             ))}
           </ul>

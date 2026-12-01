@@ -34,16 +34,16 @@ export type TrangThaiLichHen =
   | "DA_KHAM";
 export type TrangThaiLichLamViec = "HOAT_DONG" | "DANG_HOAT_DONG" | "DA_HUY";
 export type TrangThaiYeuCau =
+  | "CHO_DONG_Y"
   | "CHO_DUYET"
   | "DA_DUYET"
   | "TU_CHOI"
   | "DA_RUT"
-  | "BI_TU_CHOI";
+  | "DONG_NGHIEP_TU_CHOI";
 export type LoaiYeuCauDoiLich =
   | "XIN_NGHI"
   | "DOI_CA"
-  | "BAC_SI_YEU_CAU"
-  | "BENH_VIEN_YEU_CAU";
+  | "NHUONG_CA";
 export type LocLichHen = "TAT_CA" | "SAP_TOI" | "LICH_SU";
 export type PhamViLichHen = "TAT_CA" | "BAN_THAN" | "NGUOI_KHAC";
 export type NguoiDatLich = "TOI" | "KHACH" | "TAI_KHOAN_KHAC";

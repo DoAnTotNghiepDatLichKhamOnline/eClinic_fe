@@ -59,7 +59,7 @@ export function AdminBookOnBehalfModal({
   const [shifts, setShifts] = useState<CaLamViecResponse[]>([]);
   const [isLoadingShifts, setIsLoadingShifts] = useState(false);
   const [selectedShiftId, setSelectedShiftId] = useState<number | null>(
-    initialShift?.id || null,
+    initialShift?.idLichLamViec || null,
   );
 
   // Form patient fields
@@ -89,7 +89,7 @@ export function AdminBookOnBehalfModal({
   // When initialShift changes
   useEffect(() => {
     if (initialShift) {
-      setSelectedShiftId(initialShift.id);
+      setSelectedShiftId(initialShift.idLichLamViec);
       setSelectedDate(initialShift.ngay);
     }
   }, [initialShift]);
@@ -108,7 +108,7 @@ export function AdminBookOnBehalfModal({
         if (isMounted && res.thanhCong && res.duLieu) {
           setShifts(res.duLieu);
           if (res.duLieu.length > 0 && !selectedShiftId) {
-            setSelectedShiftId(res.duLieu[0].id);
+            setSelectedShiftId(res.duLieu[0].idLichLamViec);
           }
         }
       } catch {
@@ -124,7 +124,9 @@ export function AdminBookOnBehalfModal({
   }, [isOpen, selectedDate, initialShift]);
 
   const activeShift =
-    initialShift || shifts.find((s) => s.id === selectedShiftId) || null;
+    initialShift ||
+    shifts.find((shift) => shift.idLichLamViec === selectedShiftId) ||
+    null;
 
   const resetForm = () => {
     setHoTen("");
@@ -159,7 +161,9 @@ export function AdminBookOnBehalfModal({
     e.preventDefault();
     setApiError(null);
 
-    const shiftIdToUse = initialShift ? initialShift.id : selectedShiftId;
+    const shiftIdToUse = initialShift
+      ? initialShift.idLichLamViec
+      : selectedShiftId;
     const nameErr = validateFullName(hoTen, lang);
     const phoneErr = validatePhoneNumber(soDienThoai, lang);
     const cccdErr = validateCCCD(soCccd, lang, true);
@@ -273,7 +277,7 @@ export function AdminBookOnBehalfModal({
             {initialShift ? (
               <div className="rounded-lg bg-white p-3 border border-teal-200 text-xs text-slate-700 space-y-1">
                 <p className="font-bold text-slate-900 text-sm">
-                  {initialShift.bacSi?.hoTen || initialShift.hoTenBacSi || "—"}
+                  {initialShift.bacSi.hoTen}
                 </p>
                 <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-600">
                   <span className="flex items-center gap-1">
@@ -287,9 +291,7 @@ export function AdminBookOnBehalfModal({
                   </span>
                   <span className="flex items-center gap-1">
                     <Building2 className="w-3 h-3 text-teal-600" />
-                    {initialShift.phongKham?.tenPhong ||
-                      initialShift.tenPhongKham ||
-                      "—"}
+                    {initialShift.phongKham.tenPhong}
                   </span>
                 </div>
               </div>
@@ -335,12 +337,13 @@ export function AdminBookOnBehalfModal({
                         {vi ? "-- Chọn ca khám --" : "-- Select a shift --"}
                       </option>
                       {shifts.map((s) => (
-                        <option key={s.id} value={s.id}>
+                        <option
+                          key={s.idLichLamViec}
+                          value={s.idLichLamViec}
+                        >
                           {s.gioBatDau?.slice(0, 5)} - {s.gioKetThuc?.slice(0, 5)}{" "}
-                          · {s.bacSi?.hoTen || s.hoTenBacSi} ·{" "}
-                          {s.phongKham?.tenPhong || s.tenPhongKham} (
-                          {vi ? "Còn: " : "Slots: "}
-                          {s.soChoConLai ?? s.soLuotConTrong ?? "—"})
+                          · {s.bacSi.hoTen} · {s.phongKham.tenPhong} (
+                          {vi ? "Còn: " : "Slots: "} {s.soLuotConTrong})
                         </option>
                       ))}
                     </select>

@@ -17,6 +17,7 @@ import type {
   LichSuSuaBenhAnResponse,
   XinNghiNhieuCaRequest,
   YeuCauNhuongCaResponse,
+  XuLyYeuCauRequest,
 } from "@/types/booking.type";
 
 export const doctorBookingService = {
@@ -191,7 +192,7 @@ export const doctorBookingService = {
 
   /** Cancel pending shift change request */
   rutYeuCauDoiLichBacSi: async (id: number) => {
-    const response = await axiosClient.post<ApiResponse<void>>(
+    const response = await axiosClient.post<ApiResponse<YeuCauDoiLichResponse>>(
       `/api/booking/bac-si/toi/yeu-cau-doi-lich/${id}/rut`,
     );
     return response.data;
@@ -362,21 +363,27 @@ export const doctorBookingService = {
   /** Request leave for multiple shifts at once */
   xinNghiNhieuCaBacSi: async (data: XinNghiNhieuCaRequest) => {
     const response = await axiosClient.post<
-      ApiResponse<{ maNhom?: string; soCaNghi: number }>
+      ApiResponse<YeuCauDoiLichResponse[]>
     >("/api/booking/bac-si/toi/yeu-cau-doi-lich/xin-nghi-nhieu-ca", data);
     return response.data;
   },
 
   /** Withdraw an entire group of leave requests */
   rutNhomYeuCauDoiLichBacSi: async (maNhom: string) => {
-    const response = await axiosClient.post<ApiResponse<void>>(
+    const response = await axiosClient.post<
+      ApiResponse<YeuCauDoiLichResponse[]>
+    >(
       `/api/booking/bac-si/toi/yeu-cau-doi-lich/nhom/${maNhom}/rut`,
     );
     return response.data;
   },
 
   /** View shifts transferred from colleagues to current doctor */
-  getYeuCauNhuongCaBacSi: async (params?: { trang?: number; kichThuoc?: number }) => {
+  getYeuCauNhuongCaBacSi: async (params?: {
+    trangThai?: TrangThaiYeuCau;
+    trang?: number;
+    kichThuoc?: number;
+  }) => {
     const response = await axiosClient.get<
       ApiResponse<PageResponse<YeuCauNhuongCaResponse>>
     >("/api/booking/bac-si/toi/yeu-cau-nhuong-ca", { params });
@@ -384,18 +391,21 @@ export const doctorBookingService = {
   },
 
   /** Accept a shift transferred from colleague */
-  dongYNhuongCaBacSi: async (id: number | string) => {
-    const response = await axiosClient.post<ApiResponse<void>>(
+  dongYNhuongCaBacSi: async (id: number) => {
+    const response = await axiosClient.post<ApiResponse<YeuCauDoiLichResponse>>(
       `/api/booking/bac-si/toi/yeu-cau-nhuong-ca/${id}/dong-y`,
     );
     return response.data;
   },
 
   /** Decline a shift transferred from colleague */
-  tuChoiNhuongCaBacSi: async (id: number | string, lyDo?: string) => {
-    const response = await axiosClient.post<ApiResponse<void>>(
+  tuChoiNhuongCaBacSi: async (
+    id: number,
+    data?: XuLyYeuCauRequest,
+  ) => {
+    const response = await axiosClient.post<ApiResponse<YeuCauDoiLichResponse>>(
       `/api/booking/bac-si/toi/yeu-cau-nhuong-ca/${id}/tu-choi`,
-      { lyDo },
+      data,
     );
     return response.data;
   },
