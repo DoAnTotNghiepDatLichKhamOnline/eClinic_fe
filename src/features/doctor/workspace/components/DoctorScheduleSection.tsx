@@ -990,26 +990,27 @@ export function DoctorScheduleSection({
 
             {/* Submitted requests panel */}
             <section className={styles.panel}>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: "12px",
-                }}
-              >
-                <h2 style={{ margin: 0 }}>
+              <div className={styles.requestHistoryHeader}>
+                <h2>
                   {lang === "vi" ? "Lịch sử đơn đã gửi" : "Submitted requests"}
                 </h2>
-                <span style={{ fontSize: "12px", color: "#64748b" }}>
+                <span>
                   {filteredRequests.length}{" "}
                   {lang === "vi" ? "yêu cầu" : "requests"}
                 </span>
               </div>
 
-              {/* Status Filter Tabs */}
-              <div className={styles.requestFilterTabs}>
-                {[
+              <div className={styles.requestStatusFilter}>
+                <label htmlFor="submitted-request-status">
+                  {lang === "vi" ? "Trạng thái" : "Status"}
+                </label>
+                <select
+                  id="submitted-request-status"
+                  value={statusFilter}
+                  onChange={(event) => setStatusFilter(event.target.value)}
+                  className={styles.requestStatusSelect}
+                >
+                  {[
                   { key: "ALL", labelVi: "Tất cả", labelEn: "All" },
                   {
                     key: "CHO_DUYET",
@@ -1041,89 +1042,84 @@ export function DoctorScheduleSection({
                     labelVi: "Đồng nghiệp từ chối",
                     labelEn: "Colleague Declined",
                   },
-                ].map((tab) => (
-                  <button
-                    key={tab.key}
-                    type="button"
-                    className={`${styles.requestFilterTab} ${statusFilter === tab.key ? styles.requestFilterTabActive : ""}`}
-                    onClick={() => setStatusFilter(tab.key)}
-                  >
-                    {lang === "vi" ? tab.labelVi : tab.labelEn}
-                  </button>
-                ))}
+                  ].map((tab) => (
+                    <option key={tab.key} value={tab.key}>
+                      {lang === "vi" ? tab.labelVi : tab.labelEn}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className={styles.requestList}>
                 {filteredRequests.length ? (
-                  filteredRequests.map((request: any) => {
-                    const statusConfig =
-                      REQUEST_STATUS_CONFIG[request.trangThai] || {
-                        labelVi: request.trangThai,
-                        labelEn: request.trangThai,
-                        className: styles.status,
-                      };
+                  <div className={styles.requestHistoryTableWrapper}>
+                    <table className={styles.requestHistoryTable}>
+                      <thead>
+                        <tr>
+                          <th>{lang === "vi" ? "Loại yêu cầu" : "Request"}</th>
+                          <th>{lang === "vi" ? "Ngày mong muốn" : "Requested date"}</th>
+                          <th>{lang === "vi" ? "Lý do" : "Reason"}</th>
+                          <th>{lang === "vi" ? "Trạng thái" : "Status"}</th>
+                          <th>{lang === "vi" ? "Thao tác" : "Action"}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {filteredRequests.map((request: any) => {
+                          const statusConfig =
+                            REQUEST_STATUS_CONFIG[request.trangThai] || {
+                              labelVi: request.trangThai,
+                              labelEn: request.trangThai,
+                              className: styles.status,
+                            };
+                          const canWithdraw =
+                            request.trangThai === "CHO_DUYET" ||
+                            request.trangThai === "CHO_DONG_Y" ||
+                            request.trangThai === "CHO_DONG_NGHIEP_DUYET";
 
-                    const canWithdraw =
-                      request.trangThai === "CHO_DUYET" ||
-                      request.trangThai === "CHO_DONG_Y" ||
-                      request.trangThai === "CHO_DONG_NGHIEP_DUYET";
-
-                    return (
-                      <article className={styles.requestItem} key={request.id}>
-                        <div>
-                          <strong>
-                            {request.loaiYeuCau === "DOI_CA"
-                              ? lang === "vi"
-                                ? "Đổi ca"
-                                : "Shift change"
-                              : request.loaiYeuCau === "NHUONG_CA"
-                                ? lang === "vi"
-                                  ? "Nhường ca"
-                                  : "Transfer shift"
-                                : lang === "vi"
-                                  ? "Xin nghỉ"
-                                  : "Leave"}{" "}
-                            · {request.ngayMongMuon ?? request.ngay}
-                            {request.bacSiNhan && (
-                              <span
-                                style={{
-                                  fontSize: "12px",
-                                  fontWeight: 500,
-                                  color: "#0369a1",
-                                  marginLeft: "6px",
-                                }}
-                              >
-                                (
-                                {lang === "vi"
-                                  ? `Đến BS. ${request.bacSiNhan.hoTen}`
-                                  : `To Dr. ${request.bacSiNhan.hoTen}`}
-                                )
-                              </span>
-                            )}
-                          </strong>
-                          <p>{request.lyDo}</p>
-                        </div>
-                        <div className={styles.requestActions}>
-                          <span
-                            className={`${styles.status} ${statusConfig.className}`}
-                          >
-                            {lang === "vi"
-                              ? statusConfig.labelVi
-                              : statusConfig.labelEn}
-                          </span>
-                          {canWithdraw && (
-                            <button
-                              type="button"
-                              className={styles.secondaryButton}
-                              onClick={() => setConfirmWithdrawId(request.id)}
-                            >
-                              {lang === "vi" ? "Rút yêu cầu" : "Withdraw"}
-                            </button>
-                          )}
-                        </div>
-                      </article>
-                    );
-                  })
+                          return (
+                            <tr key={request.id}>
+                              <td>
+                                <strong>
+                                  {request.loaiYeuCau === "DOI_CA"
+                                    ? lang === "vi" ? "Đổi ca" : "Shift change"
+                                    : request.loaiYeuCau === "NHUONG_CA"
+                                      ? lang === "vi" ? "Nhường ca" : "Transfer shift"
+                                      : lang === "vi" ? "Xin nghỉ" : "Leave"}
+                                </strong>
+                                {request.bacSiNhan && (
+                                  <span className={styles.requestRecipient}>
+                                    {lang === "vi"
+                                      ? `Đến BS. ${request.bacSiNhan.hoTen}`
+                                      : `To Dr. ${request.bacSiNhan.hoTen}`}
+                                  </span>
+                                )}
+                              </td>
+                              <td>{request.ngayMongMuon ?? request.ngay}</td>
+                              <td>{request.lyDo || "—"}</td>
+                              <td>
+                                <span className={`${styles.status} ${statusConfig.className}`}>
+                                  {lang === "vi" ? statusConfig.labelVi : statusConfig.labelEn}
+                                </span>
+                              </td>
+                              <td>
+                                {canWithdraw ? (
+                                  <button
+                                    type="button"
+                                    className={styles.secondaryButton}
+                                    onClick={() => setConfirmWithdrawId(request.id)}
+                                  >
+                                    {lang === "vi" ? "Rút yêu cầu" : "Withdraw"}
+                                  </button>
+                                ) : (
+                                  <span className={styles.requestNoAction}>—</span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 ) : (
                   <p className={styles.emptyNotice}>
                     {lang === "vi"
