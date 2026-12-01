@@ -819,7 +819,7 @@ export function ClinicalExamForm({
                       : "text-slate-600 hover:text-slate-900"
                   } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500`}
                 >
-                  {lang === "vi" ? `Ngoài BHYT (${countNonBhyt})` : `Non-covered (${countNonBhyt})`}
+                  {lang === "vi" ? `Khác (${countNonBhyt})` : `Non-covered (${countNonBhyt})`}
                 </button>
               </div>
 
