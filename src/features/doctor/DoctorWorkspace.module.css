@@ -586,14 +586,14 @@
 
 .requestHistoryTableWrapper {
   width: 100%;
-  overflow-x: auto;
+  overflow-x: hidden;
   border: 1px solid var(--line);
   border-radius: 10px;
 }
 
 .requestHistoryTable {
   width: 100%;
-  min-width: 850px;
+  min-width: 0;
   border-collapse: collapse;
   background: #fff;
   font-size: 12px;
@@ -603,7 +603,7 @@
 .requestHistoryTable td {
   border-right: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
-  padding: 10px;
+  padding: 9px 8px;
   text-align: left;
   vertical-align: middle;
 }
@@ -643,7 +643,7 @@
 .requestShiftInfo {
   display: grid;
   gap: 3px;
-  min-width: 120px;
+  min-width: 0;
 }
 
 .requestShiftInfo strong {
@@ -1245,12 +1245,12 @@
 /* ================== SHIFT REQUESTS 2-COLUMN LAYOUT ================== */
 .shiftRequests2Col {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
   align-items: start;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1120px) {
   .shiftRequests2Col {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -1259,6 +1259,28 @@
 .stickyFormWrapper {
   position: sticky;
   top: 16px;
+  min-width: 0;
+}
+
+.stickyFormWrapper .panel {
+  padding: 16px;
+  overflow: hidden;
+}
+
+.stickyFormWrapper h2,
+.stickyFormWrapper h3 {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.stickyFormWrapper select,
+.stickyFormWrapper input,
+.stickyFormWrapper textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  text-overflow: ellipsis;
 }
 
 @media (max-width: 640px) {
@@ -1268,6 +1290,14 @@
 
   .stickyFormWrapper {
     position: static;
+  }
+
+  .requestHistoryTableWrapper {
+    overflow-x: auto;
+  }
+
+  .requestHistoryTable {
+    min-width: 640px;
   }
 
   .requestItem {
@@ -1379,4 +1409,3 @@
   gap: 10px;
   background: #f8fafc;
 }
-
