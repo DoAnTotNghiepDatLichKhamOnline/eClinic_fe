@@ -9,6 +9,7 @@ import { patientBookingService, doctorBookingService } from "@/services/booking"
 import { useConsultation } from "@/hooks/useConsultation";
 import { ConsultationLookupCard } from "./components/ConsultationLookupCard";
 import { TodayPatientsTable } from "./components/TodayPatientsTable";
+import styles from "../DoctorWorkspace.module.css";
 
 export function DoctorConsultationPage() {
   const { lang } = useLanguage();
@@ -75,12 +76,15 @@ export function DoctorConsultationPage() {
             "info",
             lang === "vi" ? "Cảnh báo phân công" : "Assignment Warning",
             lang === "vi"
-              ? `Hồ sơ này không thuộc lịch phân công của bạn (BS phụ trách: ${assignedDoctor || "Khác"}). Đang mở hồ sơ...`
-              : `This record is assigned to ${assignedDoctor || "another doctor"}. Opening record...`,
+              ? `Hồ sơ này không thuộc lịch phân công của bạn (BS phụ trách: ${assignedDoctor || "Khác"}).`
+              : `This record is assigned to ${assignedDoctor || "another doctor"} and is not available in your consultation route.`,
           );
-          // Điều hướng trực tiếp không chặn luồng
-          navigate(`/doctor/consultation/${ticket.maTraCuu || ticket.maPhieuKham || cleanCode}`);
-          return true;
+          setSearchError(
+            lang === "vi"
+              ? "Hồ sơ không thuộc ca khám của bác sĩ đang đăng nhập."
+              : "This record is not assigned to the currently logged-in doctor.",
+          );
+          return false;
         }
       } catch (_fallbackErr) {
         // Cả 2 đều thất bại
@@ -173,19 +177,19 @@ export function DoctorConsultationPage() {
     <div className="min-h-screen bg-slate-50/60 pb-16">
       {/* Page Header */}
       <div className="bg-white border-b border-slate-200/80 px-6 py-4 mb-5 shadow-xs">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-black text-slate-800 tracking-tight flex items-center gap-2.5">
-              <Stethoscope className="w-6 h-6 text-teal-600" />
-              {lang === "vi"
-                ? "Khám bệnh"
-                : "Clinical Consultation"}
-            </h1>
-            <p className="text-xs text-slate-500 mt-0.5">
-              {lang === "vi"
-                ? "Điều phối hàng đợi, gọi bệnh nhân vào khám và mở nhanh hồ sơ bệnh án."
-                : "Coordinate queue, call patients into consultation, and examine records."}
-            </p>
+        <div className="max-w-7xl mx-auto">
+          <div className={styles.pageHeading}>
+            <div>
+              <h1 className="flex items-center gap-2.5">
+                <Stethoscope className="w-6 h-6 text-teal-600 shrink-0" />
+                {lang === "vi" ? "Khám bệnh" : "Clinical Consultation"}
+              </h1>
+              <p>
+                {lang === "vi"
+                  ? "Điều phối hàng đợi, gọi bệnh nhân vào khám và mở nhanh hồ sơ bệnh án."
+                  : "Coordinate queue, call patients into consultation, and examine records."}
+              </p>
+            </div>
           </div>
         </div>
       </div>
