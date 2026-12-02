@@ -37,6 +37,7 @@ export function Hero() {
             <Button
               variant="accent"
               size="lg"
+              data-tour="home-book-appointment"
               onClick={() => navigate("/appointment")}
             >
               {t(heroContent.primaryCta)}
