@@ -153,16 +153,6 @@
   color: #60716a;
   font-size: 13px;
 }
-.badge {
-  display: inline-flex;
-  margin-top: 14px;
-  padding: 5px 9px;
-  border: 1px solid #c4d8ce;
-  border-radius: 5px;
-  color: var(--navy);
-  font-size: 11px;
-  font-weight: 700;
-}
 .details {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -187,31 +177,11 @@
   font-size: 12px;
   font-weight: 650;
 }
-.bioTitle {
-  margin: 22px 0 8px;
-  color: var(--navy);
-  font-size: 15px;
-}
 .bio {
   max-width: 680px;
   color: #596a62;
   font-size: 12px;
   line-height: 1.7;
-}
-.schedule {
-  display: grid;
-  gap: 7px;
-  max-width: 460px;
-  margin: 12px 0 22px;
-}
-.scheduleRow {
-  display: flex;
-  justify-content: space-between;
-  gap: 10px;
-  padding-bottom: 7px;
-  border-bottom: 1px solid #dce5df;
-  color: #596a62;
-  font-size: 12px;
 }
 .bookButton {
   display: inline-flex;
