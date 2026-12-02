@@ -1,5 +1,3 @@
-import type { DoctorSection } from "../DoctorSidebar";
-
 export type AppointmentStatus =
   | "pending"
   | "accepted"
