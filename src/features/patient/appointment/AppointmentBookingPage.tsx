@@ -123,8 +123,7 @@ export function AppointmentBookingPage() {
     guardianRelationship: "CHA",
   });
   const [bookForSelf, setBookForSelf] = useState(true);
-  const [saveRelative, setSaveRelative] = useState(true);
-  const [selectedRelativeId, setSelectedRelativeId] = useState("");
+  const saveRelative = true;
   const { thongTin: bookingInfo } = useThongTinDatLich(
     user?.role === "patient",
   );
