@@ -103,6 +103,7 @@ export function Header() {
           <button
             type="button"
             className={styles.menuToggle}
+            data-tour="home-menu-toggle"
             aria-expanded={menuOpen}
             aria-controls="primary-nav"
             aria-label="Open menu"
