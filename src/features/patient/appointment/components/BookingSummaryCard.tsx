@@ -268,6 +268,7 @@ export function BookingSummaryCard({
           variant="accent"
           size="lg"
           className="w-full flex items-center justify-center gap-2 font-bold shadow-md hover:shadow-lg transition-all"
+          data-tour="appointment-confirm"
           onClick={onConfirm}
           disabled={isSubmitting || isStaffBlocked}
         >
