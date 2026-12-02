@@ -2,6 +2,9 @@ import tseslint from "typescript-eslint";
 
 export default [
   {
+    ignores: ["dist/**"],
+  },
+  {
     files: ["**/*.{js,mjs,cjs}"],
     rules: {
       "no-unused-vars": [
