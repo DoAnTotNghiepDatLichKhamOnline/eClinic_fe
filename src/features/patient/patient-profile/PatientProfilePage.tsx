@@ -12,16 +12,14 @@ import {
 } from "lucide-react";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { PatientPortal } from "@/features/patient/PatientPortal";
-import { useQueryClient } from "@tanstack/react-query";
-import { patientBookingService } from "@/services/booking";
 import { formatFullDate } from "@/utils/dateFormatting";
 import type { HoSoCuaToiResponse } from "@/types/booking.type";
 import type { GioiTinh } from "@/types/common.type";
 import {
   useHoSoBenhNhan,
   useBookingActions,
-  useThongTinDatLich,
 } from "@/hooks/useBooking";
+import { SavedFamilyMembersSection } from "./SavedFamilyMembersSection";
 import styles from "./PatientProfilePage.module.css";
 
 const initialForm: HoSoCuaToiResponse = {
@@ -41,8 +39,6 @@ export function PatientProfilePage() {
   const vi = lang === "vi";
 
   const { hoSo, isLoading } = useHoSoBenhNhan();
-  const { thongTin } = useThongTinDatLich();
-  const queryClient = useQueryClient();
   const { capNhatHoSo, isUpdatingHoSo } = useBookingActions();
 
   const [editing, setEditing] = useState(false);
@@ -52,9 +48,6 @@ export function PatientProfilePage() {
   const [draftMedicalHistory, setDraftMedicalHistory] = useState("");
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState("");
-  const [editingRelative, setEditingRelative] = useState<number | null>(null);
-  const [familyError, setFamilyError] = useState("");
-  const [relativeDobMap, setRelativeDobMap] = useState<Record<number, string>>({});
 
   const [form, setForm] = useState<HoSoCuaToiResponse>(initialForm);
   const [draft, setDraft] = useState<HoSoCuaToiResponse>(initialForm);
@@ -191,77 +184,6 @@ export function PatientProfilePage() {
             : vi
               ? "Không thể lưu tiền sử bệnh lý."
               : "Could not save medical history."),
-      );
-    }
-  };
-
-  const saveRelative = async (
-    event: React.FormEvent<HTMLFormElement>,
-    id: number,
-  ) => {
-    event.preventDefault();
-    const values = new FormData(event.currentTarget);
-    const relative = thongTin?.nguoiThan.find((item) => item.id === id);
-    try {
-      const response = await patientBookingService.capNhatNguoiThan(id, {
-        hoTen: String(values.get("hoTen") || "").trim(),
-        ngaySinh: String(values.get("ngaySinh") || ""),
-        gioiTinh: String(values.get("gioiTinh") || "NAM"),
-        soDienThoai: String(values.get("soDienThoai") || "").trim(),
-        email: String(values.get("email") || "") || null,
-        diaChi: String(values.get("diaChi") || "") || null,
-        soBaoHiemYTe: String(values.get("soBaoHiemYTe") || "") || null,
-        nguoiGiamHo: relative?.nguoiGiamHo ?? null,
-      });
-      if (!response.thanhCong) throw new Error(response.thongDiep);
-      setFamilyError("");
-      setEditingRelative(null);
-      await queryClient.invalidateQueries({
-        queryKey: ["booking", "thong-tin-dat-lich"],
-      });
-      await queryClient.invalidateQueries({
-        queryKey: ["booking", "trang-ca-nhan"],
-      });
-    } catch (error) {
-      setFamilyError(
-        (error as { response?: { data?: { thongDiep?: string } } }).response
-          ?.data?.thongDiep ??
-          (error instanceof Error
-            ? error.message
-            : vi
-              ? "Không thể cập nhật người thân."
-              : "Could not update family member."),
-      );
-    }
-  };
-
-  const removeRelative = async (id: number) => {
-    if (
-      !window.confirm(
-        vi
-          ? "Xóa người thân khỏi danh sách đã lưu?"
-          : "Remove this family member from saved details?",
-      )
-    )
-      return;
-    try {
-      const response = await patientBookingService.xoaNguoiThan(id);
-      if (!response.thanhCong) throw new Error(response.thongDiep);
-      await queryClient.invalidateQueries({
-        queryKey: ["booking", "thong-tin-dat-lich"],
-      });
-      await queryClient.invalidateQueries({
-        queryKey: ["booking", "trang-ca-nhan"],
-      });
-    } catch (error) {
-      setFamilyError(
-        (error as { response?: { data?: { thongDiep?: string } } }).response
-          ?.data?.thongDiep ??
-          (error instanceof Error
-            ? error.message
-            : vi
-              ? "Không thể xóa người thân."
-              : "Could not remove family member."),
       );
     }
   };
@@ -739,183 +661,7 @@ export function PatientProfilePage() {
           )}
         </div>
 
-        <div className={styles.card}>
-          <div className={styles.cardTitleRow}>
-            <h2 className={styles.cardTitle}>
-              {vi ? "Người thân đã lưu" : "Saved family members"}
-            </h2>
-          </div>
-          {familyError && (
-            <p role="alert" className="mb-3 text-sm text-rose-700">
-              {familyError}
-            </p>
-          )}
-          {!thongTin?.nguoiThan.length ? (
-            <p className={styles.viewItemEmpty}>
-              {vi
-                ? "Chưa có người thân đã lưu. Có thể lưu người thân khi đặt lịch."
-                : "No saved family members. Save a family member during booking."}
-            </p>
-          ) : (
-            <div className="grid gap-4">
-              {thongTin.nguoiThan.map((relative) => (
-                <article
-                  className="border-b border-slate-200 pb-4"
-                  key={relative.id}
-                >
-                  {editingRelative === relative.id ? (
-                    <form
-                      className={styles.fieldsGrid}
-                      onSubmit={(event) =>
-                        void saveRelative(event, relative.id)
-                      }
-                    >
-                      <div className={styles.fieldGroup}>
-                        <label className={styles.fieldLabel}>
-                          {vi ? "Họ tên người thân" : "Full name"}
-                        </label>
-                        <input
-                          name="hoTen"
-                          required
-                          maxLength={150}
-                          className={styles.input}
-                          defaultValue={relative.hoTen}
-                        />
-                      </div>
-                      <div className={styles.fieldGroup}>
-                        <label className={styles.fieldLabel}>
-                          {vi ? "Ngày sinh" : "Date of birth"}
-                        </label>
-                        <input
-                          type="hidden"
-                          name="ngaySinh"
-                          value={relativeDobMap[relative.id] ?? relative.ngaySinh}
-                        />
-                        <DatePicker
-                          format="DD/MM/YYYY"
-                          className={styles.input}
-                          value={dayjs(relativeDobMap[relative.id] ?? relative.ngaySinh, "YYYY-MM-DD")}
-                          disabledDate={(c) => c && c.isAfter(dayjs())}
-                          onChange={(date) =>
-                            setRelativeDobMap((prev) => ({
-                              ...prev,
-                              [relative.id]: date ? date.format("YYYY-MM-DD") : "",
-                            }))
-                          }
-                          placeholder={vi ? "DD/MM/YYYY" : "DD/MM/YYYY"}
-                        />
-                      </div>
-                      <div className={styles.fieldGroup}>
-                        <label className={styles.fieldLabel}>
-                          {vi ? "Giới tính" : "Gender"}
-                        </label>
-                        <select
-                          name="gioiTinh"
-                          className={styles.select}
-                          defaultValue={relative.gioiTinh}
-                        >
-                          <option value="NAM">{vi ? "Nam" : "Male"}</option>
-                          <option value="NU">{vi ? "Nữ" : "Female"}</option>
-                          <option value="KHAC">{vi ? "Khác" : "Other"}</option>
-                        </select>
-                      </div>
-                      <div className={styles.fieldGroup}>
-                        <label className={styles.fieldLabel}>
-                          {vi ? "Số điện thoại" : "Phone number"}
-                        </label>
-                        <input
-                          name="soDienThoai"
-                          required
-                          pattern="^0\d{9}$"
-                          className={styles.input}
-                          defaultValue={relative.soDienThoai}
-                          placeholder="0912345678"
-                        />
-                      </div>
-                      <div className={styles.fieldGroup}>
-                        <label className={styles.fieldLabel}>
-                          Email
-                        </label>
-                        <input
-                          name="email"
-                          type="email"
-                          className={styles.input}
-                          defaultValue={relative.email ?? ""}
-                          placeholder="email@example.com"
-                        />
-                      </div>
-                      <div className={styles.fieldGroup}>
-                        <label className={styles.fieldLabel}>
-                          {vi ? "Số thẻ BHYT" : "Health insurance"}
-                        </label>
-                        <input
-                          name="soBaoHiemYTe"
-                          maxLength={50}
-                          className={styles.input}
-                          defaultValue={relative.soBaoHiemYTe ?? ""}
-                          placeholder="DN4797912345601"
-                        />
-                      </div>
-                      <div className={`${styles.fieldGroup} ${styles.fullWidth}`}>
-                        <label className={styles.fieldLabel}>
-                          {vi ? "Địa chỉ" : "Address"}
-                        </label>
-                        <input
-                          name="diaChi"
-                          maxLength={500}
-                          className={styles.input}
-                          defaultValue={relative.diaChi ?? ""}
-                        />
-                      </div>
-                      <div className={`${styles.actionBar} ${styles.fullWidth}`} style={{ marginTop: "8px" }}>
-                        <button
-                          className={styles.btnOutline}
-                          type="button"
-                          onClick={() => setEditingRelative(null)}
-                        >
-                          <X size={14} />
-                          {vi ? "Hủy" : "Cancel"}
-                        </button>
-                        <button className={styles.btnPrimary} type="submit">
-                          <Save size={14} />
-                          {vi ? "Lưu người thân" : "Save Relative"}
-                        </button>
-                      </div>
-                    </form>
-                  ) : (
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div>
-                        <strong>{relative.hoTen}</strong>
-                        <p className="text-xs text-slate-500">
-                          {relative.ngaySinh} · {relative.soDienThoai}
-                          {relative.nguoiGiamHo
-                            ? ` · ${vi ? "Người giám hộ" : "Guardian"}: ${relative.nguoiGiamHo.hoTen}`
-                            : ""}
-                        </p>
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          className={styles.btnOutline}
-                          type="button"
-                          onClick={() => setEditingRelative(relative.id)}
-                        >
-                          {vi ? "Sửa" : "Edit"}
-                        </button>
-                        <button
-                          className={styles.btnOutline}
-                          type="button"
-                          onClick={() => void removeRelative(relative.id)}
-                        >
-                          {vi ? "Xóa" : "Remove"}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </article>
-              ))}
-            </div>
-          )}
-        </div>
+        <SavedFamilyMembersSection />
       </div>
     </PatientPortal>
   );
