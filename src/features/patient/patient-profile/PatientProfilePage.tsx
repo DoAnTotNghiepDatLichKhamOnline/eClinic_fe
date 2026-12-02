@@ -19,7 +19,6 @@ import {
   useHoSoBenhNhan,
   useBookingActions,
 } from "@/hooks/useBooking";
-import { SavedFamilyMembersSection } from "./SavedFamilyMembersSection";
 import styles from "./PatientProfilePage.module.css";
 
 const initialForm: HoSoCuaToiResponse = {
@@ -660,8 +659,6 @@ export function PatientProfilePage() {
             </span>
           )}
         </div>
-
-        <SavedFamilyMembersSection />
       </div>
     </PatientPortal>
   );
