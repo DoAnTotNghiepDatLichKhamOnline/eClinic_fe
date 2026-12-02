@@ -340,8 +340,8 @@ export function SavedFamilyMembersSection() {
       </div>
       <p className="text-sm text-slate-600">
         {vi
-          ? "Để thêm người thân, hãy đặt lịch cho họ và bật tùy chọn lưu thông tin; hồ sơ sẽ được lưu sau khi đặt lịch thành công."
-          : "To add a relative, book an appointment for them and enable saving their details; the profile is saved after the booking succeeds."}
+          ? "Để thêm người thân, vào trang đặt lịch, chọn “Người thân” và bật “Lưu người thân này để đặt lịch lần sau”. Hồ sơ được lưu sau khi đặt lịch thành công."
+          : "To add a relative, go to appointment booking, choose “Family member”, and enable “Save this family member for future bookings”. The profile is saved after the booking succeeds."}
       </p>
 
       {actionError && (
