@@ -289,7 +289,10 @@ export function ServiceTimeStep({
   return (
     <div className="space-y-8">
       {/* 1. CHUYÊN KHOA (BẮT BUỘC) */}
-      <section className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300">
+      <section
+        className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300"
+        data-tour="appointment-specialty"
+      >
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5">
             <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-[#0f4d3a] font-bold text-sm">
@@ -526,7 +529,10 @@ export function ServiceTimeStep({
       </section>
 
       {/* 2. BÁC SĨ (TÙY CHỌN) */}
-      <section className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300">
+      <section
+        className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300"
+        data-tour="appointment-doctors"
+      >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
             <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-bold text-sm">
@@ -674,7 +680,10 @@ export function ServiceTimeStep({
       </section>
 
       {/* 3. NGÀY KHÁM (BẮT BUỘC) */}
-      <section className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300">
+      <section
+        className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300"
+        data-tour="appointment-date"
+      >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
             <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-[#0f4d3a] font-bold text-sm">
