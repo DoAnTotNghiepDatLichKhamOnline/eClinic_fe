@@ -8,6 +8,7 @@ import {
   Sparkles,
   ShieldAlert,
   LogOut,
+  CircleHelp,
 } from "lucide-react";
 import { Header } from "@/features/landing/components/header/Header";
 import { Footer } from "@/features/landing/components/footer/Footer";
@@ -30,13 +31,20 @@ import { BookingSummaryCard } from "./components/BookingSummaryCard";
 import { BookingSuccessModal } from "./components/BookingSuccessModal";
 import { useDanhSachChuyenKhoa, useDanhSachBacSi } from "@/hooks/useCatalog";
 import { useThongTinDatLich } from "@/hooks/useBooking";
+import { useProductTour } from "@/hooks/useProductTour";
+import { appointmentBookingTourSteps } from "@/shared/tourSteps";
 
 export function AppointmentBookingPage() {
   const { lang } = useLanguage();
   const vi = lang === "vi";
-  const { user, logout } = useAuth();
+  const { user, logout, isLoadingSession } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const { startTour } = useProductTour({
+    pageKey: "appointment_guest",
+    steps: appointmentBookingTourSteps,
+    enabled: !isLoadingSession && !user,
+  });
 
   const isStaffRole = user?.role === "doctor" || user?.role === "admin";
   const staffRoleTitle =
@@ -640,6 +648,17 @@ export function AppointmentBookingPage() {
                   ? "Chủ động lựa chọn chuyên khoa, bác sĩ, ngày và khung giờ khám mong muốn. Hồ sơ sức khỏe được liên kết tự động qua số CCCD."
                   : "Choose your preferred specialty, doctor, date, and time slot. Your health records are securely linked via Citizen ID."}
               </p>
+
+              {!isLoadingSession && !user && (
+                <button
+                  type="button"
+                  onClick={startTour}
+                  className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/40 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <CircleHelp size={16} aria-hidden="true" />
+                  <span>{vi ? "Hướng dẫn" : "Guide"}</span>
+                </button>
+              )}
 
               {/* Badges */}
               <div className="flex flex-wrap items-center gap-4 sm:gap-6 mt-6 pt-4 border-t border-white/15 text-xs text-emerald-100">
