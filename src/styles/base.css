@@ -16,21 +16,30 @@
   --color-danger: #dc2626;
   --color-danger-soft: #fee2e2;
 
-  --font-display: 'Barlow Condensed', 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display:
+    "Barlow Condensed", "Plus Jakarta Sans", system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-body:
+    "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 @layer base {
-  * {
+  *,
+  *::before,
+  *::after {
     box-sizing: border-box;
   }
 
   html {
     scroll-behavior: smooth;
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   body {
     margin: 0;
+    max-width: 100%;
+    overflow-x: clip;
     font-family: var(--font-body);
     color: var(--ink);
     background: var(--paper);
@@ -41,6 +50,9 @@
     display: flex;
     flex-direction: column;
     min-height: 100vh;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
   }
 
   h1,
@@ -88,6 +100,7 @@
   select,
   input {
     font: inherit;
+    max-width: 100%;
   }
 
   svg {
@@ -105,25 +118,34 @@
       scroll-behavior: auto;
     }
 
-    * {
+    *,
+    *::before,
+    *::after {
       animation-duration: 0.001ms !important;
       transition-duration: 0.001ms !important;
     }
   }
 
   /* Consistent form controls across all pages, forms, and modals */
-  input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+  input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not(
+      [type="file"]
+    ):not([type="hidden"]),
   select,
   textarea {
     border-radius: var(--form-radius, 10px);
-    border: var(--form-border-w, 1.5px) solid var(--form-border-color, var(--line-strong));
+    border: var(--form-border-w, 1.5px) solid
+      var(--form-border-color, var(--line-strong));
     background-color: var(--form-bg, #ffffff);
     color: var(--form-text, var(--ink));
     font-family: inherit;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition:
+      border-color 0.15s ease,
+      box-shadow 0.15s ease;
   }
 
-  input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not([type="file"]):not([type="hidden"]),
+  input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not(
+      [type="file"]
+    ):not([type="hidden"]),
   select {
     min-height: 42px;
     padding: 8px 14px;
@@ -136,7 +158,9 @@
     line-height: 1.5;
   }
 
-  input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not([type="file"]):not([type="hidden"]):focus,
+  input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not(
+      [type="file"]
+    ):not([type="hidden"]):focus,
   select:focus,
   textarea:focus {
     outline: none;
@@ -144,7 +168,9 @@
     box-shadow: var(--form-ring-focus, 0 0 0 3px rgba(15, 77, 58, 0.12));
   }
 
-  input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not([type="file"]):not([type="hidden"]):disabled,
+  input:not([type="radio"]):not([type="checkbox"]):not([type="range"]):not(
+      [type="file"]
+    ):not([type="hidden"]):disabled,
   select:disabled,
   textarea:disabled {
     background-color: var(--form-bg-disabled, #f4f7f4);
@@ -161,6 +187,9 @@
   input[aria-invalid="true"]:focus,
   select[aria-invalid="true"]:focus,
   textarea[aria-invalid="true"]:focus {
-    box-shadow: var(--form-ring-error, 0 0 0 3px rgba(220, 38, 38, 0.12)) !important;
+    box-shadow: var(
+      --form-ring-error,
+      0 0 0 3px rgba(220, 38, 38, 0.12)
+    ) !important;
   }
 }
