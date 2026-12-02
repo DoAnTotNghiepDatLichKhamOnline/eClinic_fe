@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import { AlertTriangle, LoaderCircle, Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import {
+  AlertTriangle,
+  LoaderCircle,
+  Pencil,
+  Plus,
+  Save,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Link } from "react-router-dom";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { useThongTinDatLich } from "@/hooks/useBooking";
@@ -314,7 +322,7 @@ export function SavedFamilyMembersSection() {
 
   return (
     <section className={styles.card} aria-labelledby="saved-family-members-title">
-      <div className={styles.cardTitleRow}>
+      <div className={`${styles.cardTitleRow} flex-wrap`}>
         <div>
           <h2 id="saved-family-members-title" className={styles.cardTitle}>
             {vi ? "Người thân đã lưu" : "Saved family members"}
@@ -330,6 +338,11 @@ export function SavedFamilyMembersSection() {
           {vi ? "Thêm người thân" : "Add relative"}
         </Link>
       </div>
+      <p className="text-sm text-slate-600">
+        {vi
+          ? "Để thêm người thân, hãy đặt lịch cho họ và bật tùy chọn lưu thông tin; hồ sơ sẽ được lưu sau khi đặt lịch thành công."
+          : "To add a relative, book an appointment for them and enable saving their details; the profile is saved after the booking succeeds."}
+      </p>
 
       {actionError && (
         <p role="alert" className="text-sm text-rose-700">
@@ -372,16 +385,9 @@ export function SavedFamilyMembersSection() {
           </button>
         </div>
       ) : relatives.length === 0 ? (
-        <div className="space-y-2">
-          <p className={styles.viewItemEmpty}>
-            {vi
-              ? "Chưa có người thân đã lưu. Không thể tạo hồ sơ riêng tại đây; hãy đặt lịch cho người thân và bật tùy chọn lưu thông tin khi đặt lịch thành công."
-              : "No relatives saved yet. A profile cannot be created here; book an appointment for your relative and enable saving their details when booking."}
-          </p>
-          <Link className="text-sm font-semibold text-emerald-800 underline" to="/appointment">
-            {vi ? "Đi đến trang đặt lịch" : "Go to appointment booking"}
-          </Link>
-        </div>
+        <p className={styles.viewItemEmpty}>
+          {vi ? "Chưa có người thân đã lưu." : "No saved relatives yet."}
+        </p>
       ) : (
         <div className="grid gap-4">
           {relatives.map((relative) => (
