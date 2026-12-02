@@ -55,15 +55,6 @@
     5px 5px;
   background-repeat: no-repeat;
 }
-.searchButton {
-  background: var(--navy);
-  color: #fff;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-}
-.searchButton:hover {
-  background: var(--navy-2);
-}
 .grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -98,8 +89,5 @@
   }
   .filters {
     grid-template-columns: 1fr;
-  }
-  .searchButton {
-    min-height: 50px;
   }
 }

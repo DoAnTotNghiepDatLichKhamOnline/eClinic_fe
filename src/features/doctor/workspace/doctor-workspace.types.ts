@@ -1,5 +1,3 @@
-import type { DoctorSection } from "../DoctorSidebar";
-
 export type AppointmentStatus =
   | "pending"
   | "accepted"
@@ -69,6 +67,3 @@ export interface ConsultationLookup {
   } | null;
 }
 
-export interface DoctorWorkspaceProps {
-  activeSection: DoctorSection;
-}

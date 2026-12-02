@@ -289,10 +289,13 @@ export function ServiceTimeStep({
   return (
     <div className="space-y-8">
       {/* 1. CHUYÊN KHOA (BẮT BUỘC) */}
-      <section className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300">
+      <section
+        className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300"
+        data-tour="appointment-specialty"
+      >
         <div className="flex items-start justify-between gap-3 mb-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-[#0f4d3a] font-bold text-sm">
+            <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-navy font-bold text-sm">
               1
             </span>
             <div>
@@ -347,7 +350,7 @@ export function ServiceTimeStep({
 
         {loadingChuyenKhoa ? (
           <div className="flex items-center justify-center py-10 gap-2 text-sm text-slate-500">
-            <Loader2 className="w-5 h-5 animate-spin text-[#0f4d3a]" />
+            <Loader2 className="w-5 h-5 animate-spin text-navy" />
             <span>
               {lang === "vi"
                 ? "Đang tải danh sách chuyên khoa..."
@@ -377,7 +380,7 @@ export function ServiceTimeStep({
                     onClick={() => setSpecialtyTab(tab.key)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition cursor-pointer ${
                       isActive
-                        ? "bg-[#0f4d3a]! text-white! shadow-xs!"
+                        ? "bg-navy! text-white! shadow-xs!"
                         : "bg-slate-100! text-slate-600! hover:bg-slate-200/80! hover:text-slate-800!"
                     }`}
                   >
@@ -417,7 +420,7 @@ export function ServiceTimeStep({
                     }}
                     className={`relative flex items-center gap-3 p-3 text-left rounded-xl border transition-all cursor-pointer ${
                       isSelected
-                        ? "border-[#0f4d3a]! bg-[#ECFDF5]! ring-2 ring-[#0f4d3a]/20 shadow-sm"
+                        ? "border-navy! bg-[#ECFDF5]! ring-2 ring-navy/20 shadow-sm"
                         : "border-slate-200/90! bg-white! hover:border-emerald-300! hover:bg-slate-50/60!"
                     }`}
                   >
@@ -437,7 +440,7 @@ export function ServiceTimeStep({
                       <div
                         className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 transition-colors ${
                           isSelected
-                            ? "bg-[#0f4d3a] text-white"
+                            ? "bg-navy text-white"
                             : "bg-slate-100 text-slate-700"
                         }`}
                       >
@@ -469,7 +472,7 @@ export function ServiceTimeStep({
                 <button
                   type="button"
                   onClick={() => setSpecialtyTab("ALL")}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0f4d3a] hover:text-emerald-800 hover:underline cursor-pointer py-1 px-3.5 rounded-lg bg-emerald-50/80 border border-emerald-100 transition"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-navy hover:text-emerald-800 hover:underline cursor-pointer py-1 px-3.5 rounded-lg bg-emerald-50/80 border border-emerald-100 transition"
                 >
                   <span>
                     {lang === "vi"
@@ -503,7 +506,7 @@ export function ServiceTimeStep({
                 onChange("slotTime", "");
                 onChange("gioBatDauKhung", "");
               }}
-              className="font-bold text-[#0f4d3a] hover:text-[#0b382a] hover:underline cursor-pointer"
+              className="font-bold text-navy hover:text-[#0b382a] hover:underline cursor-pointer"
             >
               {lang === "vi" ? "[Chọn khám Nội tổng quát]" : "[Select General Internal Medicine]"}
             </button>
@@ -526,7 +529,10 @@ export function ServiceTimeStep({
       </section>
 
       {/* 2. BÁC SĨ (TÙY CHỌN) */}
-      <section className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300">
+      <section
+        className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300"
+        data-tour="appointment-doctors"
+      >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
             <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-slate-100 text-slate-700 font-bold text-sm">
@@ -570,7 +576,7 @@ export function ServiceTimeStep({
 
         {loadingBacSi ? (
           <div className="flex items-center justify-center py-8 gap-2 text-sm text-slate-500">
-            <Loader2 className="w-5 h-5 animate-spin text-[#0f4d3a]" />
+            <Loader2 className="w-5 h-5 animate-spin text-navy" />
             <span>
               {lang === "vi"
                 ? "Đang tải danh sách bác sĩ..."
@@ -597,14 +603,14 @@ export function ServiceTimeStep({
               }}
               className={`flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all ${
                 !formValues.doctorId
-                  ? "border-[#0f4d3a] bg-emerald-50/50 ring-2 ring-[#0f4d3a]/20 shadow-sm"
+                  ? "border-navy bg-emerald-50/50 ring-2 ring-navy/20 shadow-sm"
                   : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"
               }`}
             >
               <div
                 className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-colors ${
                   !formValues.doctorId
-                    ? "bg-[#0f4d3a] text-white"
+                    ? "bg-navy text-white"
                     : "bg-slate-100 text-slate-600"
                 }`}
               >
@@ -638,7 +644,7 @@ export function ServiceTimeStep({
                   }}
                   className={`flex items-start gap-3 p-3.5 rounded-xl border text-left transition-all ${
                     isSelected
-                      ? "border-[#0f4d3a] bg-emerald-50/50 ring-2 ring-[#0f4d3a]/20 shadow-sm"
+                      ? "border-navy bg-emerald-50/50 ring-2 ring-navy/20 shadow-sm"
                       : "border-slate-200 bg-white hover:border-slate-300 hover:bg-slate-50/50"
                   }`}
                 >
@@ -674,10 +680,13 @@ export function ServiceTimeStep({
       </section>
 
       {/* 3. NGÀY KHÁM (BẮT BUỘC) */}
-      <section className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300">
+      <section
+        className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300"
+        data-tour="appointment-date"
+      >
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-[#0f4d3a] font-bold text-sm">
+            <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-navy font-bold text-sm">
               3
             </span>
             <div>
@@ -852,7 +861,7 @@ export function ServiceTimeStep({
               onChange("gioBatDauKhung", "");
             }}
             placeholder={lang === "vi" ? "Chọn hoặc nhập ngày (DD/MM/YYYY)" : "DD/MM/YYYY"}
-            className="text-sm font-semibold text-slate-800 border border-slate-300 rounded-lg px-3 py-1.5 bg-slate-50 focus:bg-white focus:border-[#0f4d3a] outline-none"
+            className="text-sm font-semibold text-slate-800 border border-slate-300 rounded-lg px-3 py-1.5 bg-slate-50 focus:bg-white focus:border-navy outline-none"
           />
         </div>
       </section>
@@ -861,7 +870,7 @@ export function ServiceTimeStep({
       <section className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
-            <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-[#0f4d3a] font-bold text-sm">
+            <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-navy font-bold text-sm">
               4
             </span>
             <div>
@@ -934,7 +943,7 @@ export function ServiceTimeStep({
           </div>
         ) : loadingSlots ? (
           <div className="flex items-center justify-center py-10 gap-2 text-sm text-slate-500">
-            <Loader2 className="w-5 h-5 animate-spin text-[#0f4d3a]" />
+            <Loader2 className="w-5 h-5 animate-spin text-navy" />
             <span>
               {lang === "vi"
                 ? "Đang tải khung giờ khám..."

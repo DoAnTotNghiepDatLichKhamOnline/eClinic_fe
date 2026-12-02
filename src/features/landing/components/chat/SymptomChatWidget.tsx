@@ -909,6 +909,7 @@ export function SymptomChatWidget() {
       <button
         type="button"
         className={styles.launcher}
+        data-tour="home-ai-chat"
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >

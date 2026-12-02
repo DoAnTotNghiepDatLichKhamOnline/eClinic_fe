@@ -21,9 +21,3 @@ export interface PendingVerificationItem {
   khopSoDienThoai?: boolean;
 }
 
-export interface PatientDetailModalProps {
-  patientId: number;
-  onClose: () => void;
-  onSaved?: (message: string) => void;
-  onError?: (cause: unknown) => void;
-}

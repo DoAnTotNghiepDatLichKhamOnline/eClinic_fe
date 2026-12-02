@@ -12,16 +12,6 @@
 .card:hover {
   background: #f5f8f6;
 }
-.featured {
-  padding: 24px 22px 28px;
-  border-color: var(--line);
-}
-.icon {
-  width: 28px;
-  height: 28px;
-  margin-bottom: 2px;
-  color: var(--teal);
-}
 .card h3 {
   font-size: 17px;
   text-transform: uppercase;
@@ -32,27 +22,6 @@
   font-size: 13px;
   line-height: 1.55;
   color: var(--ink-soft);
-}
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-top: auto;
-}
-.list li {
-  position: relative;
-  padding-left: 18px;
-  font-size: 12.5px;
-  color: #63746d;
-  line-height: 1.4;
-}
-.list li::before {
-  content: "+";
-  position: absolute;
-  left: 0;
-  top: -1px;
-  font-weight: 800;
-  color: var(--teal);
 }
 .link {
   margin-top: 4px;

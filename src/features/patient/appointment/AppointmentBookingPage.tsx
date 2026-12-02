@@ -8,6 +8,7 @@ import {
   Sparkles,
   ShieldAlert,
   LogOut,
+  CircleHelp,
 } from "lucide-react";
 import { Header } from "@/features/landing/components/header/Header";
 import { Footer } from "@/features/landing/components/footer/Footer";
@@ -30,13 +31,20 @@ import { BookingSummaryCard } from "./components/BookingSummaryCard";
 import { BookingSuccessModal } from "./components/BookingSuccessModal";
 import { useDanhSachChuyenKhoa, useDanhSachBacSi } from "@/hooks/useCatalog";
 import { useThongTinDatLich } from "@/hooks/useBooking";
+import { useProductTour } from "@/hooks/useProductTour";
+import { appointmentBookingTourSteps } from "@/shared/tourSteps";
 
 export function AppointmentBookingPage() {
   const { lang } = useLanguage();
   const vi = lang === "vi";
-  const { user, logout } = useAuth();
+  const { user, logout, isLoadingSession } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+  const { startTour } = useProductTour({
+    pageKey: "appointment_guest",
+    steps: appointmentBookingTourSteps,
+    enabled: !isLoadingSession && !user,
+  });
 
   const isStaffRole = user?.role === "doctor" || user?.role === "admin";
   const staffRoleTitle =
@@ -115,8 +123,7 @@ export function AppointmentBookingPage() {
     guardianRelationship: "CHA",
   });
   const [bookForSelf, setBookForSelf] = useState(true);
-  const [saveRelative, setSaveRelative] = useState(true);
-  const [selectedRelativeId, setSelectedRelativeId] = useState("");
+  const saveRelative = true;
   const { thongTin: bookingInfo } = useThongTinDatLich(
     user?.role === "patient",
   );
@@ -614,16 +621,16 @@ export function AppointmentBookingPage() {
     : undefined;
 
   return (
-    <div className="min-h-screen bg-[#f4f7f4] flex flex-col font-body">
+    <div className="min-h-screen bg-paper flex flex-col font-body">
       {!isSuccessModalOpen && <Header />}
 
       <main className="flex-1 py-8 sm:py-12">
         <Container>
           {/* Page Banner Header */}
-          <div className="bg-linear-to-r from-[#0f4d3a] to-[#173127] rounded-3xl p-6 sm:p-10 text-white shadow-xl mb-8 relative overflow-hidden">
+          <div className="bg-linear-to-r from-navy to-ink rounded-3xl p-6 sm:p-10 text-white shadow-xl mb-8 relative overflow-hidden">
             <div className="relative z-10 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-emerald-200 text-xs font-semibold mb-3 border border-white/10">
-                <Sparkles size={14} className="text-[#e8792b]" />
+                <Sparkles size={14} className="text-teal" />
                 <span>
                   {lang === "vi"
                     ? "Hệ thống đặt lịch khám trực tuyến 24/7"
@@ -641,10 +648,21 @@ export function AppointmentBookingPage() {
                   : "Choose your preferred specialty, doctor, date, and time slot. Your health records are securely linked via Citizen ID."}
               </p>
 
+              {!isLoadingSession && !user && (
+                <button
+                  type="button"
+                  onClick={startTour}
+                  className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/40 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-white"
+                >
+                  <CircleHelp size={16} aria-hidden="true" />
+                  <span>{vi ? "Hướng dẫn" : "Guide"}</span>
+                </button>
+              )}
+
               {/* Badges */}
               <div className="flex flex-wrap items-center gap-4 sm:gap-6 mt-6 pt-4 border-t border-white/15 text-xs text-emerald-100">
                 <div className="flex items-center gap-2">
-                  <Clock size={16} className="text-[#e8792b]" />
+                  <Clock size={16} className="text-teal" />
                   <span>
                     {lang === "vi"
                       ? "Xác nhận tức thì"
@@ -652,7 +670,7 @@ export function AppointmentBookingPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <ShieldCheck size={16} className="text-[#e8792b]" />
+                  <ShieldCheck size={16} className="text-teal" />
                   <span>
                     {lang === "vi"
                       ? "Bảo mật hồ sơ y tế"
@@ -660,7 +678,7 @@ export function AppointmentBookingPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <CalendarDays size={16} className="text-[#e8792b]" />
+                  <CalendarDays size={16} className="text-teal" />
                   <span>
                     {lang === "vi"
                       ? "Miễn phí đổi lịch hẹn"
@@ -739,125 +757,6 @@ export function AppointmentBookingPage() {
                 onChange={handleFieldChange}
                 errors={formErrors}
               />
-
-              {user?.role === "patient" && bookingInfo && (
-                <section className="grid gap-4 border-y border-slate-200 bg-white py-5">
-                  <h2 className="text-sm font-bold text-slate-900">
-                    {lang === "vi" ? "Đặt lịch cho" : "Booking for"}
-                  </h2>
-                  {bookingInfo.banThan?.trangThaiLienKet === "CHO_XAC_MINH" && (
-                    <p className="text-sm text-amber-800">
-                      {lang === "vi"
-                        ? "Hồ sơ của bạn đang chờ xác minh, hiện chưa thể đặt lịch cho bản thân."
-                        : "Your patient profile is awaiting verification, so self-booking is unavailable."}
-                    </p>
-                  )}
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={
-                        bookingInfo.banThan?.trangThaiLienKet === "CHO_XAC_MINH"
-                      }
-                      aria-pressed={bookForSelf}
-                      className={`border px-4 py-2 text-sm font-semibold disabled:opacity-50 ${bookForSelf ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-300"}`}
-                      onClick={() => {
-                        setBookForSelf(true);
-                        setSelectedRelativeId("");
-                        const profile = bookingInfo.banThan;
-                        if (profile)
-                          setFormValues((previous) => ({
-                            ...previous,
-                            patientName: profile.hoTen ?? "",
-                            patientDob: profile.ngaySinh ?? "",
-                            patientGender: profile.gioiTinh ?? "NAM",
-                            patientPhone: profile.soDienThoai ?? "",
-                            patientCccd: profile.cccd ?? "",
-                            patientAddress: profile.diaChi ?? "",
-                            patientEmail: bookingInfo.emailTaiKhoan ?? "",
-                            childDob: profile.ngaySinh ?? "",
-                            childGender: profile.gioiTinh ?? "",
-                            hasHealthInsurance: Boolean(profile.soBaoHiemYTe),
-                            healthInsuranceNumber: profile.soBaoHiemYTe ?? "",
-                          }));
-                      }}
-                    >
-                      {lang === "vi" ? "Bản thân" : "Myself"}
-                    </button>
-                    <button
-                      type="button"
-                      aria-pressed={!bookForSelf}
-                      className={`border px-4 py-2 text-sm font-semibold ${!bookForSelf ? "border-emerald-900 bg-emerald-900 text-white" : "border-slate-300"}`}
-                      onClick={() => setBookForSelf(false)}
-                    >
-                      {lang === "vi" ? "Người thân" : "Family member"}
-                    </button>
-                  </div>
-                  {!bookForSelf && (
-                    <>
-                      <label className="grid max-w-lg gap-1 text-xs font-semibold">
-                        {lang === "vi"
-                          ? "Chọn người thân đã lưu (không bắt buộc)"
-                          : "Choose a saved family member (optional)"}
-                        <select
-                          className="border border-slate-300 px-3 py-2 text-sm"
-                          value={selectedRelativeId}
-                          onChange={(event) => {
-                            const id = event.target.value;
-                            setSelectedRelativeId(id);
-                            const relative = bookingInfo.nguoiThan.find(
-                              (item) => String(item.id) === id,
-                            );
-                            if (relative)
-                              setFormValues((previous) => ({
-                                ...previous,
-                                patientName: relative.hoTen,
-                                patientDob: relative.ngaySinh,
-                                patientGender: relative.gioiTinh,
-                                patientPhone: relative.soDienThoai,
-                                patientCccd: relative.cccd ?? "",
-                                patientEmail: relative.email ?? "",
-                                patientAddress: relative.diaChi ?? "",
-                                childDob: relative.ngaySinh,
-                                childGender: relative.gioiTinh,
-                                guardianName: relative.nguoiGiamHo?.hoTen ?? "",
-                                guardianCccd: relative.nguoiGiamHo?.cccd ?? "",
-                                guardianPhone:
-                                  relative.nguoiGiamHo?.soDienThoai ?? "",
-                                guardianRelationship:
-                                  relative.nguoiGiamHo?.quanHe ?? "CHA",
-                                hasHealthInsurance: Boolean(relative.soBaoHiemYTe),
-                                healthInsuranceNumber: relative.soBaoHiemYTe ?? "",
-                              }));
-                          }}
-                        >
-                          <option value="">
-                            {lang === "vi"
-                              ? "Nhập thông tin người thân mới"
-                              : "Enter a new family member"}
-                          </option>
-                          {bookingInfo.nguoiThan.map((relative) => (
-                            <option value={relative.id} key={relative.id}>
-                              {relative.hoTen}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <label className="inline-flex items-center gap-2 text-sm">
-                        <input
-                          type="checkbox"
-                          checked={saveRelative}
-                          onChange={(event) =>
-                            setSaveRelative(event.target.checked)
-                          }
-                        />
-                        {lang === "vi"
-                          ? "Lưu người thân này để đặt lịch lần sau"
-                          : "Save this family member for future bookings"}
-                      </label>
-                    </>
-                  )}
-                </section>
-              )}
 
               {/* Step 2: Nhóm Thông tin Cá nhân Bệnh nhân (+ Người giám hộ nếu < 18 tuổi) */}
               <PatientInfoStep

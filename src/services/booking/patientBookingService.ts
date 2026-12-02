@@ -5,6 +5,7 @@ import type {
   HoSoCuaToiRequest,
   ThongTinDatLichResponse,
   NguoiThanDaLuuRequest,
+  NguoiThanDaLuuResponse,
   GetNgayConChoParams,
   NgayConChoResponse,
   NgaySomNhatResponse,
@@ -69,8 +70,13 @@ export const patientBookingService = {
   },
 
   /** Update a saved relative */
-  capNhatNguoiThan: async (id: number, data: NguoiThanDaLuuRequest | unknown) => {
-    const response = await axiosClient.put<ApiResponse<unknown>>(
+  capNhatNguoiThan: async (
+    id: number,
+    data: NguoiThanDaLuuRequest,
+  ) => {
+    const response = await axiosClient.put<
+      ApiResponse<NguoiThanDaLuuResponse>
+    >(
       `/api/booking/thong-tin-dat-lich/cua-toi/nguoi-than/${id}`,
       data,
     );

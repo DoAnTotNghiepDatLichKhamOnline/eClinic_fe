@@ -53,15 +53,36 @@ export function Header() {
             <Link
               key={link.href}
               to={link.href}
+              data-tour={
+                link.href === "/my-appointments"
+                  ? "home-my-appointments"
+                  : undefined
+              }
               onClick={() => setMenuOpen(false)}
             >
               {t(link.label)}
             </Link>
           ))}
+
+          {!user && (
+            <Button
+              variant="ghostDark"
+              size="sm"
+              className={styles.mobileLoginBtn}
+              onClick={() => {
+                setMenuOpen(false);
+                navigate("/entry");
+              }}
+            >
+              {lang === "vi" ? "Đăng nhập" : "Login"}
+            </Button>
+          )}
         </nav>
 
         <div className={styles.actions}>
-          <HeaderSearchBar />
+          <div className={styles.searchWrap}>
+            <HeaderSearchBar />
+          </div>
           <LanguageToggle />
 
           {user?.role === "patient" && <PatientNotificationCenter />}
@@ -82,6 +103,7 @@ export function Header() {
           <button
             type="button"
             className={styles.menuToggle}
+            data-tour="home-menu-toggle"
             aria-expanded={menuOpen}
             aria-controls="primary-nav"
             aria-label="Open menu"

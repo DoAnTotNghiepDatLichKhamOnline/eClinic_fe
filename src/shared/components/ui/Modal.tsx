@@ -68,10 +68,10 @@ export function Modal({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between px-6 py-4 border-b border-slate-100 bg-white/95 backdrop-blur-xs flex-shrink-0 sticky top-0 z-10">
+        <div className="flex items-start justify-between px-6 py-4 border-b border-slate-100 bg-white/95 backdrop-blur-xs shrink-0 sticky top-0 z-10">
           <div>
             {title && (
-              <h4 className="text-xl font-bold text-[#0f4d3a] font-display">
+              <h4 className="text-xl font-bold text-navy font-display">
                 {title}
               </h4>
             )}
@@ -94,7 +94,7 @@ export function Modal({
 
         {/* Footer */}
         {footer && (
-          <div className="flex items-center justify-end gap-3 px-6 py-3.5 border-t border-slate-100 bg-slate-50/90 backdrop-blur-xs flex-shrink-0 sticky bottom-0 z-10">
+          <div className="flex items-center justify-end gap-3 px-6 py-3.5 border-t border-slate-100 bg-slate-50/90 backdrop-blur-xs shrink-0 sticky bottom-0 z-10">
             {footer}
           </div>
         )}

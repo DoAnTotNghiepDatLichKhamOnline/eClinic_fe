@@ -90,11 +90,11 @@ export function PatientInfoStep({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-tour="appointment-patient-info">
       {/* NHÓM THÔNG TIN CÁ NHÂN BỆNH NHÂN / BỆNH NHI */}
       <section className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300">
         <div className="flex items-center gap-2.5 mb-4">
-          <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-[#0f4d3a] font-bold text-sm">
+          <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-navy font-bold text-sm">
             {isMinor ? <Baby size={18} /> : "5"}
           </span>
           <div>
@@ -160,7 +160,7 @@ export function PatientInfoStep({
               className={`w-full h-11 px-3.5 rounded-xl border text-sm text-slate-900 placeholder-slate-400 bg-white transition-all outline-none ${
                 errors.patientName
                   ? "border-rose-300 ring-2 ring-rose-100"
-                  : "border-slate-300 focus:border-[#0f4d3a] focus:ring-2 focus:ring-[#0f4d3a]/15"
+                  : "border-slate-300 focus:border-navy focus:ring-2 focus:ring-navy/15"
               }`}
             />
             {errors.patientName && (
@@ -193,7 +193,7 @@ export function PatientInfoStep({
               className={`w-full h-11 px-3.5 rounded-xl border bg-white flex items-center justify-between transition-all ${
                 errors.patientDob || (isPediatric && errors.childDob)
                   ? "border-rose-300 ring-2 ring-rose-100"
-                  : "border-slate-300 focus-within:border-[#0f4d3a] focus-within:ring-2 focus-within:ring-[#0f4d3a]/15"
+                  : "border-slate-300 focus-within:border-navy focus-within:ring-2 focus-within:ring-navy/15"
               }`}
             >
               <input
@@ -235,7 +235,7 @@ export function PatientInfoStep({
               </div>
             </div>
             {ageDisplay && (
-              <p className="text-[11px] text-[#0f4d3a] font-semibold flex items-center gap-1">
+              <p className="text-[11px] text-navy font-semibold flex items-center gap-1">
                 <Sparkles size={12} />
                 <span>
                   {lang === "vi" ? "Độ tuổi:" : "Age:"} {ageDisplay}
@@ -322,7 +322,7 @@ export function PatientInfoStep({
               className={`w-full h-11 px-3.5 rounded-xl border text-sm text-slate-900 placeholder-slate-400 bg-white transition-all outline-none ${
                 errors.patientPhone
                   ? "border-rose-300 ring-2 ring-rose-100"
-                  : "border-slate-300 focus:border-[#0f4d3a] focus:ring-2 focus:ring-[#0f4d3a]/15"
+                  : "border-slate-300 focus:border-navy focus:ring-2 focus:ring-navy/15"
               }`}
             />
             {errors.patientPhone && (
@@ -350,7 +350,7 @@ export function PatientInfoStep({
               value={formValues.patientEmail || ""}
               onChange={(event) => onChange("patientEmail", event.target.value)}
               placeholder="email@example.com"
-              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#0f4d3a] focus:ring-2 focus:ring-[#0f4d3a]/15"
+              className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm outline-none focus:border-navy focus:ring-2 focus:ring-navy/15"
             />
             <p className="text-xs text-slate-500">
               {lang === "vi"
@@ -397,7 +397,7 @@ export function PatientInfoStep({
               className={`w-full h-11 px-3.5 rounded-xl border text-sm text-slate-900 placeholder-slate-400 bg-white transition-all outline-none ${
                 errors.patientCccd
                   ? "border-rose-300 ring-2 ring-rose-100"
-                  : "border-slate-300 focus:border-[#0f4d3a] focus:ring-2 focus:ring-[#0f4d3a]/15"
+                  : "border-slate-300 focus:border-navy focus:ring-2 focus:ring-navy/15"
               }`}
             />
             {errors.patientCccd && (
@@ -551,7 +551,7 @@ export function PatientInfoStep({
               className={`w-full p-3 rounded-xl border text-sm text-slate-900 placeholder-slate-400 bg-white transition-all outline-none resize-none ${
                 errors.reason
                   ? "border-rose-300 ring-2 ring-rose-100"
-                  : "border-slate-300 focus:border-[#0f4d3a] focus:ring-2 focus:ring-[#0f4d3a]/15"
+                  : "border-slate-300 focus:border-navy focus:ring-2 focus:ring-navy/15"
               }`}
             />
             {errors.reason && (
