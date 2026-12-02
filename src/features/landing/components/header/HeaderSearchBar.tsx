@@ -80,7 +80,11 @@ export function HeaderSearchBar() {
   const isTyping = inputValue.trim().length > 0;
 
   return (
-    <div ref={containerRef} className={styles.searchContainer}>
+    <div
+      ref={containerRef}
+      className={styles.searchContainer}
+      data-tour="home-search"
+    >
       <form className={styles.searchForm} onSubmit={handleSubmit} role="search">
         <Search className={styles.searchIcon} size={16} aria-hidden="true" />
         <input
