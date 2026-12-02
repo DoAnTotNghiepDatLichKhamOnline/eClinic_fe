@@ -69,6 +69,3 @@ export interface ConsultationLookup {
   } | null;
 }
 
-export interface DoctorWorkspaceProps {
-  activeSection: DoctorSection;
-}
