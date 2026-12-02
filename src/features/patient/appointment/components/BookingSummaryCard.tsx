@@ -64,7 +64,7 @@ export function BookingSummaryCard({
       <div className="space-y-4 text-sm">
         {/* Dịch vụ & Chuyên khoa */}
         <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-          <div className="w-8 h-8 rounded-lg bg-[#0f4d3a] text-white flex items-center justify-center flex-shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-navy text-white flex items-center justify-center shrink-0">
             <Stethoscope size={16} />
           </div>
           <div className="min-w-0">
@@ -79,7 +79,7 @@ export function BookingSummaryCard({
 
         {/* Bác sĩ */}
         <div className="flex items-start gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-          <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center flex-shrink-0">
+          <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
             <User size={16} />
           </div>
           <div className="min-w-0">

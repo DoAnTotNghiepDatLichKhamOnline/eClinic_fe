@@ -621,16 +621,16 @@ export function AppointmentBookingPage() {
     : undefined;
 
   return (
-    <div className="min-h-screen bg-[#f4f7f4] flex flex-col font-body">
+    <div className="min-h-screen bg-paper flex flex-col font-body">
       {!isSuccessModalOpen && <Header />}
 
       <main className="flex-1 py-8 sm:py-12">
         <Container>
           {/* Page Banner Header */}
-          <div className="bg-linear-to-r from-[#0f4d3a] to-[#173127] rounded-3xl p-6 sm:p-10 text-white shadow-xl mb-8 relative overflow-hidden">
+          <div className="bg-linear-to-r from-navy to-ink rounded-3xl p-6 sm:p-10 text-white shadow-xl mb-8 relative overflow-hidden">
             <div className="relative z-10 max-w-2xl">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-emerald-200 text-xs font-semibold mb-3 border border-white/10">
-                <Sparkles size={14} className="text-[#e8792b]" />
+                <Sparkles size={14} className="text-teal" />
                 <span>
                   {lang === "vi"
                     ? "Hệ thống đặt lịch khám trực tuyến 24/7"
@@ -652,7 +652,7 @@ export function AppointmentBookingPage() {
                 <button
                   type="button"
                   onClick={startTour}
-                  className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/40 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-xl border border-white/40 bg-white/10 px-4 py-2 text-sm font-semibold text-white transition hover:bg-white/20 focus-visible:outline focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   <CircleHelp size={16} aria-hidden="true" />
                   <span>{vi ? "Hướng dẫn" : "Guide"}</span>
@@ -662,7 +662,7 @@ export function AppointmentBookingPage() {
               {/* Badges */}
               <div className="flex flex-wrap items-center gap-4 sm:gap-6 mt-6 pt-4 border-t border-white/15 text-xs text-emerald-100">
                 <div className="flex items-center gap-2">
-                  <Clock size={16} className="text-[#e8792b]" />
+                  <Clock size={16} className="text-teal" />
                   <span>
                     {lang === "vi"
                       ? "Xác nhận tức thì"
@@ -670,7 +670,7 @@ export function AppointmentBookingPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <ShieldCheck size={16} className="text-[#e8792b]" />
+                  <ShieldCheck size={16} className="text-teal" />
                   <span>
                     {lang === "vi"
                       ? "Bảo mật hồ sơ y tế"
@@ -678,7 +678,7 @@ export function AppointmentBookingPage() {
                   </span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <CalendarDays size={16} className="text-[#e8792b]" />
+                  <CalendarDays size={16} className="text-teal" />
                   <span>
                     {lang === "vi"
                       ? "Miễn phí đổi lịch hẹn"

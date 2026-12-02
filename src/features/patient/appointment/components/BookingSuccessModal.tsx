@@ -177,7 +177,7 @@ export function BookingSuccessModal({
             <CheckCircle2 size={24} />
           </div>
           <div>
-            <h3 className="text-xl font-bold text-[#0f4d3a] font-display">
+            <h3 className="text-xl font-bold text-navy font-display">
               {lang === "vi"
                 ? "Đặt lịch khám thành công!"
                 : "Appointment Confirmed!"}
@@ -208,7 +208,7 @@ export function BookingSuccessModal({
                 </span>
               ) : null}
             </div>
-            <p className="text-2xl sm:text-3xl font-black text-[#0f4d3a] tracking-tight font-display">
+            <p className="text-2xl sm:text-3xl font-black text-navy tracking-tight font-display">
               {displayCode}
             </p>
             <p className="text-xs text-emerald-800/80">
@@ -315,7 +315,7 @@ export function BookingSuccessModal({
           {/* Chuyên khoa */}
           <div className="p-3.5 rounded-xl border border-slate-200 bg-white">
             <div className="flex items-center gap-1.5 text-slate-400 font-semibold mb-1 uppercase text-[10px]">
-              <Stethoscope size={13} className="text-[#0f4d3a]" />
+              <Stethoscope size={13} className="text-navy" />
               <span>{lang === "vi" ? "Chuyên khoa" : "Specialty"}</span>
             </div>
             <p className="font-bold text-slate-900 text-sm">
@@ -336,7 +336,7 @@ export function BookingSuccessModal({
           <div className="p-3.5 rounded-xl border border-slate-200 bg-white sm:col-span-2">
             <div className="flex items-center justify-between text-slate-400 font-semibold mb-1 uppercase text-[10px]">
               <div className="flex items-center gap-1.5">
-                <Calendar size={13} className="text-[#0f4d3a]" />
+                <Calendar size={13} className="text-navy" />
                 <span>
                   {lang === "vi" ? "Thời gian khám" : "Appointment Time"}
                 </span>
@@ -356,7 +356,7 @@ export function BookingSuccessModal({
             <p className="font-bold text-slate-900 text-sm flex items-center gap-2">
               <span>{formValues.date}</span>
               <span className="text-slate-300">•</span>
-              <span className="text-[#0f4d3a] flex items-center gap-1">
+              <span className="text-navy flex items-center gap-1">
                 <Clock size={14} />
                 {formValues.slotTime}
               </span>
