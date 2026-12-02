@@ -1,5 +1,23 @@
 import type { DriveStep } from "driver.js";
 
+function getHomeAppointmentsTarget(): HTMLElement {
+  if (window.matchMedia("(max-width: 768px)").matches) {
+    const menuToggle = document.querySelector<HTMLElement>(
+      '[data-tour="home-menu-toggle"]',
+    );
+    if (menuToggle) return menuToggle;
+  }
+
+  const appointmentsLink = document.querySelector<HTMLElement>(
+    '[data-tour="home-my-appointments"]',
+  );
+  if (!appointmentsLink) {
+    throw new Error("The home appointments navigation target is missing.");
+  }
+
+  return appointmentsLink;
+}
+
 export const homeGuestTourSteps: DriveStep[] = [
   {
     element: '[data-tour="home-search"]',
@@ -25,11 +43,11 @@ export const homeGuestTourSteps: DriveStep[] = [
     },
   },
   {
-    element: '[data-tour="home-my-appointments"]',
+    element: getHomeAppointmentsTarget,
     popover: {
       title: "Lịch khám của tôi",
       description:
-        "Bấm vào đây để tra cứu và quản lý lịch khám đã đặt của bạn.",
+        "Truy cập mục Lịch khám của tôi trên thanh điều hướng để tra cứu và quản lý lịch khám đã đặt. Trên điện thoại, mở menu trước.",
     },
   },
   {
