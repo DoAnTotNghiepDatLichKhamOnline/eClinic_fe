@@ -60,7 +60,7 @@ export function ConsultationLookupCard({
         decodedText,
       );
       await onSearch(decodedText);
-    } catch (err: unknown) {
+    } catch {
       notifyAuth(
         "error",
         lang === "vi" ? "Không đọc được mã QR" : "QR Scan Failed",
