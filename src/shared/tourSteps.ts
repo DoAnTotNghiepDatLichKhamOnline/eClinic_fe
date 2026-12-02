@@ -87,15 +87,15 @@ export const appointmentBookingTourSteps: DriveStep[] = [
     element: '[data-tour="appointment-patient-info"]',
     popover: {
       title: "Thông tin người đến khám",
-      description: "Điền thông tin cá nhân của người đến khám bệnh.",
+      description:
+        "Điền thông tin cá nhân của người đến khám bệnh và triệu chứng nếu có.",
     },
   },
   {
     element: '[data-tour="appointment-confirm"]',
     popover: {
-      title: "Triệu chứng và xác nhận",
-      description:
-        "Nhập ngắn gọn tình trạng sức khỏe vào ô Triệu chứng / Ghi chú, sau đó bấm Xác nhận để hoàn tất đặt lịch.",
+      title: "Xác nhận đặt lịch",
+      description: "Xác nhận để hoàn tất đặt lịch.",
       doneBtnText: "Hoàn tất",
     },
   },
