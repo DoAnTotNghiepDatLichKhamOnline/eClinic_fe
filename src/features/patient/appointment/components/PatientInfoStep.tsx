@@ -90,7 +90,7 @@ export function PatientInfoStep({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-tour="appointment-patient-info">
       {/* NHÓM THÔNG TIN CÁ NHÂN BỆNH NHÂN / BỆNH NHI */}
       <section className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300">
         <div className="flex items-center gap-2.5 mb-4">
