@@ -53,6 +53,11 @@ export function Header() {
             <Link
               key={link.href}
               to={link.href}
+              data-tour={
+                link.href === "/my-appointments"
+                  ? "home-my-appointments"
+                  : undefined
+              }
               onClick={() => setMenuOpen(false)}
             >
               {t(link.label)}
