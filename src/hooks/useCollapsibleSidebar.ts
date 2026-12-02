@@ -1,11 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useMediaQuery } from "./useMediaQuery";
 
-export interface UseCollapsibleSidebarOptions {
-  storageKey: string;
-  breakpoint?: string;
-}
-
 /**
  * Custom hook to manage responsive sidebar collapse state with listener and session persistence.
  * - Automatically collapses when screen size is below the breakpoint (default: < 1200px).
