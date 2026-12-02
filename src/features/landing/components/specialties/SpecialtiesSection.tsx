@@ -18,7 +18,11 @@ export function SpecialtiesSection({
   });
 
   return (
-    <section className={styles.section} id="specialties">
+    <section
+      className={styles.section}
+      id="specialties"
+      data-tour="home-specialties"
+    >
       <Container>
         <SectionHead
           title={t(specialtiesContent.title)}
