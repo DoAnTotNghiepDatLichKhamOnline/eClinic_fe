@@ -41,7 +41,10 @@ import {
   useDanhSachLichHen,
   useLichSuKham,
 } from "@/hooks/useBooking";
-import { formatFullDate } from "@/utils/dateFormatting";
+import { formatDateTimeCompact, formatFullDate } from "@/utils/dateFormatting";
+import { formatSlotRange } from "@/features/patient/appointment/appointment.utils";
+import { matchesAppointmentSearch } from "@/features/patient/my-appointments/myAppointments.utils";
+import { TicketCodeBadge } from "@/features/patient/my-appointments/components/TicketCodeBadge";
 import { AppointmentReviewSection } from "./components/AppointmentReviewSection";
 import { TicketDetailModal } from "./TicketDetailModal";
 import styles from "./MyAppointmentsPage.module.css";
@@ -234,7 +237,6 @@ export function MyAppointmentsPage() {
   } = useDanhSachLichHen({
     loc: locParam,
     cuaAi: scope,
-    tuKhoa: debouncedSearch || undefined,
     kichThuoc: 100,
   });
   const {
@@ -246,19 +248,15 @@ export function MyAppointmentsPage() {
     { cuaAi: scope, trang: 0, kichThuoc: 100 },
     activeTab === "done",
   );
+  // The list API ignores tuKhoa, so search runs here, over what each tab has loaded.
   const appointments = useMemo(() => {
-    if (activeTab !== "done") return listedAppointments;
-
-    const query = debouncedSearch.toLocaleLowerCase();
-    return lichSu
-      .map((visit) => visit.lichHen)
-      .filter(
-        (appointment) =>
-          !query ||
-          appointment.hoTenBenhNhan.toLocaleLowerCase().includes(query) ||
-          appointment.bacSi.hoTen.toLocaleLowerCase().includes(query) ||
-          appointment.tenChuyenKhoa.toLocaleLowerCase().includes(query),
-      );
+    const source =
+      activeTab === "done"
+        ? lichSu.map((visit) => visit.lichHen)
+        : listedAppointments;
+    return source.filter((appointment) =>
+      matchesAppointmentSearch(appointment, debouncedSearch),
+    );
   }, [activeTab, debouncedSearch, lichSu, listedAppointments]);
   const {
     chiTiet,
@@ -495,7 +493,7 @@ export function MyAppointmentsPage() {
             </span>
             <span className={styles.appointmentMetaItem}>
               <Clock size={12} />
-              {appt.gioKhamDuKien}
+              {formatDateTimeCompact(appt.gioKhamDuKien)}
             </span>
             <span className={styles.appointmentMetaItem}>
               <MapPin size={12} />
@@ -503,6 +501,7 @@ export function MyAppointmentsPage() {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 mt-1">
+            {appt.maTraCuu && <TicketCodeBadge code={appt.maTraCuu} />}
             <div className={styles.patientTag}>
               <User size={10} />
               {appt.hoTenBenhNhan}
@@ -714,8 +713,8 @@ export function MyAppointmentsPage() {
               aria-label={vi ? "Tìm kiếm lịch hẹn" : "Search appointments"}
               placeholder={
                 vi
-                  ? "Tìm bác sĩ, chuyên khoa, bệnh nhân..."
-                  : "Search doctor, specialty, patient..."
+                  ? "Tìm mã phiếu khám, bác sĩ, chuyên khoa, bệnh nhân..."
+                  : "Search ticket code, doctor, specialty, patient..."
               }
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -907,7 +906,7 @@ export function MyAppointmentsPage() {
                               >
                                 <span className={styles.calendarApptTime}>
                                   <Clock3 size={11} aria-hidden="true" />
-                                  {appt.gioKhamDuKien}
+                                  {formatSlotRange(appt.gioKhamDuKien)}
                                 </span>
                                 <span className={styles.calendarApptDoctor}>
                                   {appt.bacSi.hoTen}
@@ -1131,7 +1130,7 @@ export function MyAppointmentsPage() {
                               {vi ? "Giờ khám dự kiến" : "Estimated Time"}
                             </span>
                             <strong className="text-slate-800 text-sm">
-                              {chiTiet.lichHen.gioKhamDuKien}
+                              {formatDateTimeCompact(chiTiet.lichHen.gioKhamDuKien)}
                             </strong>
                             {chiTiet.lichHen.phongKham && (
                               <span className="text-[11px] text-slate-600 block mt-0.5">
