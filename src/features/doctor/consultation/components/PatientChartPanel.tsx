@@ -1,15 +1,18 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ClipboardList, Clock, Phone, ShieldCheck } from "lucide-react";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { formatFullDate } from "@/utils/dateFormatting";
 import { nhanQuanHeGiamHo } from "@/utils/guardianRelationship";
-import type { HoSoKhamResponse } from "@/types/consultation.type";
+import type { HoSoKhamResponse, LanKhamTruocItem } from "@/types/consultation.type";
 import type { GioiTinh } from "@/types/common.type";
 import { RecurringDiagnosesSection } from "@/features/doctor/consultation/components/RecurringDiagnosesSection";
 import { LatestVitalsSection } from "@/features/doctor/consultation/components/LatestVitalsSection";
+import { PreviousVisitsTimeline } from "@/features/doctor/consultation/components/PreviousVisitsTimeline";
+import { PreviousVisitModal } from "@/features/doctor/consultation/components/PreviousVisitModal";
 
 interface PatientChartPanelProps {
   hoSoKham: HoSoKhamResponse;
+  onOpenHistory: (idLichHen: number) => void;
 }
 
 const SECTION_CLASS = "mt-4 border-t border-slate-100 pt-4";
@@ -22,13 +25,16 @@ const genderLabel = (gioiTinh: GioiTinh | undefined, vi: boolean) =>
       ? vi ? "Nữ" : "Female"
       : vi ? "Khác" : "Other";
 
-export function PatientChartPanel({ hoSoKham }: PatientChartPanelProps) {
+export function PatientChartPanel({ hoSoKham, onOpenHistory }: PatientChartPanelProps) {
   const { lang } = useLanguage();
   const vi = lang === "vi";
   const { lichHen, hoSoBenhNhan, cccdGiamHo, lanKhamTruoc } = hoSoKham;
   const nguoiGiamHo = lichHen.nguoiGiamHo;
   const tienSu = hoSoBenhNhan.tienSuBenhLy?.trim();
   const none = vi ? "(Chưa có)" : "(None)";
+  const [selectedVisit, setSelectedVisit] = useState<LanKhamTruocItem | null>(null);
+  // Đóng chỉ tắt `visitOpen`, giữ nội dung trong lúc modal chạy hiệu ứng đóng.
+  const [visitOpen, setVisitOpen] = useState(false);
 
   const identityLine = [
     genderLabel(hoSoBenhNhan.gioiTinh, vi),
@@ -156,7 +162,25 @@ export function PatientChartPanel({ hoSoKham }: PatientChartPanelProps) {
         <div className={SECTION_CLASS}>
           <LatestVitalsSection visits={lanKhamTruoc} />
         </div>
+
+        {/* 7. Các lần khám trước */}
+        <div className={SECTION_CLASS}>
+          <PreviousVisitsTimeline
+            visits={lanKhamTruoc}
+            onSelect={(visit) => {
+              setSelectedVisit(visit);
+              setVisitOpen(true);
+            }}
+          />
+        </div>
       </div>
+
+      <PreviousVisitModal
+        visit={selectedVisit}
+        open={visitOpen}
+        onClose={() => setVisitOpen(false)}
+        onOpenHistory={onOpenHistory}
+      />
     </aside>
   );
 }
