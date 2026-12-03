@@ -10,6 +10,7 @@ import {
   Sparkles,
   Activity,
 } from "lucide-react";
+import type { AppointmentFormValues } from "./appointment.types";
 
 /**
  * Phán đoán chuyên khoa có phải là Nhi khoa hay không
@@ -173,6 +174,45 @@ export function formatSlotRange(startIso: string, endIso?: string): string {
   } catch {
     return startIso;
   }
+}
+
+export type ServiceTimeParams = Pick<
+  AppointmentFormValues,
+  | "specialtyId"
+  | "doctorId"
+  | "slotId"
+  | "slotTime"
+  | "gioBatDauKhung"
+  | "idLichLamViec"
+> & { date?: string };
+
+/**
+ * Đọc chuyên khoa, bác sĩ, ngày và khung giờ từ query string (link gợi ý của chatbot).
+ * Trả về null khi URL không có idChuyenKhoa lẫn idBacSi.
+ */
+export function readServiceTimeParams(search: string): ServiceTimeParams | null {
+  const params = new URLSearchParams(search);
+  const specialtyId = params.get("idChuyenKhoa") || "";
+  const doctorId = params.get("idBacSi") || "";
+  if (!specialtyId && !doctorId) return null;
+
+  const shiftId = params.get("idLichLamViec");
+  const slotStart = params.get("gioBatDauKhung") || "";
+  const slotEnd = params.get("gioKetThucKhung") || "";
+
+  return {
+    specialtyId,
+    doctorId,
+    date: params.get("ngay") || undefined,
+    slotId: slotStart
+      ? shiftId
+        ? `${shiftId}-${slotStart}`
+        : `gop-${slotStart}`
+      : "",
+    slotTime: slotStart ? formatSlotRange(slotStart, slotEnd || undefined) : "",
+    gioBatDauKhung: slotStart,
+    idLichLamViec: slotStart && shiftId ? Number(shiftId) : undefined,
+  };
 }
 
 /**
