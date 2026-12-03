@@ -13,8 +13,11 @@ import {
 } from "lucide-react";
 import { Modal } from "@/shared/components/ui/Modal";
 import { useLanguage } from "@/shared/context/LanguageContext";
-import { validateCCCD } from "@/utils/formValidators";
 import { FieldError } from "@/utils/passwordMatchValidator";
+
+/** CCCD 12 số hoặc SĐT 10 số bắt đầu bằng 0 (của người khám / người giám hộ) */
+const CCCD_PATTERN = /^\d{12}$/;
+const PHONE_PATTERN = /^0\d{9}$/;
 
 export interface ReissuedData {
   idLichHen: number;
@@ -35,7 +38,7 @@ export interface ReissueTicketModalProps {
   onClose: () => void;
   onReissue: (
     id: number,
-    data: { cccd: string; cachGui: "EMAIL" | "MAN_HINH" },
+    data: { cccd?: string; soDienThoai?: string; cachGui: "EMAIL" | "MAN_HINH" },
   ) => Promise<ReissuedData>;
 }
 
@@ -50,8 +53,8 @@ export function ReissueTicketModal({
   const { lang } = useLanguage();
   const vi = lang === "vi";
 
-  const [cccd, setCccd] = useState("");
-  const [cccdError, setCccdError] = useState<string | null>(null);
+  const [identity, setIdentity] = useState("");
+  const [identityError, setIdentityError] = useState<string | null>(null);
   const [cachGui, setCachGui] = useState<"MAN_HINH" | "EMAIL">("MAN_HINH");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -59,8 +62,8 @@ export function ReissueTicketModal({
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   const resetForm = () => {
-    setCccd("");
-    setCccdError(null);
+    setIdentity("");
+    setIdentityError(null);
     setCachGui("MAN_HINH");
     setIsSubmitting(false);
     setApiError(null);
@@ -73,17 +76,33 @@ export function ReissueTicketModal({
     onClose();
   };
 
+  const isValidIdentity = CCCD_PATTERN.test(identity) || PHONE_PATTERN.test(identity);
+
+  const validateIdentity = (value: string): string | null => {
+    if (!value) {
+      return vi
+        ? "Vui lòng nhập số CCCD hoặc số điện thoại."
+        : "Please enter the National ID (CCCD) or phone number.";
+    }
+    if (!CCCD_PATTERN.test(value) && !PHONE_PATTERN.test(value)) {
+      return vi
+        ? "Nhập CCCD đúng 12 chữ số, hoặc số điện thoại 10 chữ số bắt đầu bằng 0."
+        : "Enter a 12-digit National ID, or a 10-digit phone number starting with 0.";
+    }
+    return null;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const err = validateCCCD(cccd, lang);
-    setCccdError(err);
+    const err = validateIdentity(identity);
+    setIdentityError(err);
     if (err) return;
 
     setIsSubmitting(true);
     setApiError(null);
     try {
       const res = await onReissue(Number(appointmentId), {
-        cccd: cccd.trim(),
+        ...(CCCD_PATTERN.test(identity) ? { cccd: identity } : { soDienThoai: identity }),
         cachGui,
       });
       setResult(res);
@@ -93,8 +112,8 @@ export function ReissueTicketModal({
         (err instanceof Error
           ? err.message
           : vi
-            ? "Không thể cấp lại liên kết. Vui lòng kiểm tra lại số CCCD."
-            : "Could not reissue ticket. Please verify National ID (CCCD).");
+            ? "Không thể cấp lại liên kết. Vui lòng kiểm tra lại số CCCD hoặc số điện thoại."
+            : "Could not reissue ticket. Please verify the National ID (CCCD) or phone number.");
       setApiError(msg);
     } finally {
       setIsSubmitting(false);
@@ -150,34 +169,39 @@ export function ReissueTicketModal({
           <div className="space-y-1">
             <label className="text-xs font-bold text-slate-700 block">
               {vi
-                ? "Số CCCD người khám / người giám hộ (12 số) *"
-                : "National ID (CCCD) of patient / guardian (12 digits) *"}
+                ? "CCCD (12 số) hoặc số điện thoại (10 số) của người khám / người giám hộ *"
+                : "National ID (12 digits) or phone number (10 digits) of patient / guardian *"}
             </label>
             <input
               type="text"
+              inputMode="numeric"
               maxLength={12}
-              value={cccd}
+              value={identity}
               onChange={(e) => {
                 const val = e.target.value.replace(/\D/g, "");
-                setCccd(val);
-                if (cccdError) setCccdError(null);
+                setIdentity(val);
+                if (identityError) setIdentityError(null);
                 if (apiError) setApiError(null);
               }}
               onBlur={() => {
-                if (cccd) setCccdError(validateCCCD(cccd, lang));
+                if (identity) setIdentityError(validateIdentity(identity));
               }}
-              placeholder={vi ? "Nhập chính xác 12 số CCCD trên giấy tờ xuất trình..." : "Enter 12 digits..."}
+              placeholder={
+                vi
+                  ? "Nhập 12 số CCCD trên giấy tờ hoặc số điện thoại đã đặt lịch..."
+                  : "Enter the 12-digit ID or the booking phone number..."
+              }
               className={`w-full px-3.5 py-2.5 text-sm rounded-lg border outline-none font-mono ${
-                cccdError
+                identityError
                   ? "border-rose-400 focus:border-rose-500 ring-1 ring-rose-200"
                   : "border-slate-200 bg-slate-50 focus:bg-white focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
               }`}
             />
-            <FieldError error={cccdError} id="reissue-cccd-error" />
+            <FieldError error={identityError} id="reissue-cccd-error" />
             <p className="text-[11px] text-slate-500 mt-0.5">
               {vi
-                ? "Hệ thống sẽ đối chiếu với số CCCD đã đăng ký khi đặt lịch để đảm bảo bảo mật."
-                : "System will verify CCCD matching the original booking for privacy."}
+                ? "Hệ thống đối chiếu với CCCD trên hồ sơ, hoặc số điện thoại liên hệ của lịch hẹn / của hồ sơ, để đảm bảo bảo mật."
+                : "The system checks the ID on the patient record, or the appointment's or record's phone number, for privacy."}
             </p>
           </div>
 
@@ -255,7 +279,7 @@ export function ReissueTicketModal({
             </button>
             <button
               type="submit"
-              disabled={isSubmitting || cccd.length !== 12}
+              disabled={isSubmitting || !isValidIdentity}
               className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white rounded-lg shadow-sm transition"
             >
               {isSubmitting ? (

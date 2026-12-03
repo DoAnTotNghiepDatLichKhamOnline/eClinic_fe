@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DatePicker } from "antd";
 import dayjs from "dayjs";
 import {
@@ -90,6 +90,22 @@ export function ServiceTimeStep({
     return danhSachChuyenKhoa.filter((s) => matchesTab(s.tenChuyenKhoa, specialtyTab));
   }, [danhSachChuyenKhoa, specialtyTab]);
 
+  // Chuyên khoa đã chọn (chọn sẵn từ link bác sĩ, chatbot...) nằm ngoài tab đang xem:
+  // mở tab "Tất cả" rồi cuộn tới thẻ đó, mỗi lần đổi chuyên khoa chỉ làm 1 lần.
+  const selectedCardRef = useRef<HTMLButtonElement | null>(null);
+  const shownSpecialtyRef = useRef("");
+  useEffect(() => {
+    const id = formValues.specialtyId;
+    if (!id || shownSpecialtyRef.current === id) return;
+    if (!danhSachChuyenKhoa.some((s) => String(s.id) === id)) return;
+    if (!displayedSpecialties.some((s) => String(s.id) === id)) {
+      setSpecialtyTab("ALL");
+      return;
+    }
+    shownSpecialtyRef.current = id;
+    selectedCardRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [formValues.specialtyId, danhSachChuyenKhoa, displayedSpecialties]);
+
   const generalInternal = useMemo(() => {
     return findGeneralInternal(danhSachChuyenKhoa);
   }, [danhSachChuyenKhoa]);
@@ -133,6 +149,7 @@ export function ServiceTimeStep({
   const {
     danhSachNgay: availableDays,
     isError: availabilityError,
+    isSuccess: availabilityLoaded,
   } = useNgayConCho(availabilityParams);
   const { quyTac, isError: policyError } = useQuyTacDatLich();
   const holidayRangeEnd = new Date(`${dateRange.tuNgay}T00:00:00`);
@@ -161,6 +178,19 @@ export function ServiceTimeStep({
   const holidays = new Map(
     danhSachNgayNghi.map((holiday) => [holiday.ngay, holiday.lyDo]),
   );
+  // API trả mọi ngày có ca (kể cả hết chỗ); ngày không có trong danh sách là không có ca.
+  // Chỉ ẩn khi đã tải được số chỗ, để lỗi API không làm mất cả hàng ngày.
+  const availabilityKnown = Boolean(availabilityParams) && availabilityLoaded;
+  // Đổi bác sĩ/chuyên khoa: chờ số chỗ mới thay vì hiện tạm cả 7 ngày rồi mới lọc (bị chớp)
+  const availabilityLoading =
+    Boolean(availabilityParams) && !availabilityLoaded && !availabilityError;
+  const hasOpenSlots = (dateStr: string) =>
+    !holidays.has(dateStr) && (availableDates.get(dateStr) ?? 0) > 0;
+  const quickDays = availabilityKnown
+    ? upcomingDays.filter(
+        (day) => day.dateStr === formValues.date || hasOpenSlots(day.dateStr),
+      )
+    : upcomingDays;
 
   const {
     danhSachCaKham: caKhamNhieuNgay,
@@ -314,9 +344,15 @@ export function ServiceTimeStep({
           </div>
 
           {formValues.specialtyId && (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200">
-              <CheckCircle2 size={13} />
-              {lang === "vi" ? "Đã chọn" : "Selected"}
+            <span
+              className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200 max-w-[55%]"
+              title={selectedSpecialty?.tenChuyenKhoa}
+            >
+              <CheckCircle2 size={13} className="shrink-0" />
+              <span className="truncate">
+                {lang === "vi" ? "Đã chọn" : "Selected"}
+                {selectedSpecialty ? `: ${selectedSpecialty.tenChuyenKhoa}` : ""}
+              </span>
             </span>
           )}
         </div>
@@ -409,7 +445,9 @@ export function ServiceTimeStep({
                 return (
                   <button
                     key={spec.id}
+                    ref={isSelected ? selectedCardRef : undefined}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => {
                       onChange("specialtyId", String(spec.id));
                       // Reset doctor khi đổi chuyên khoa
@@ -753,8 +791,22 @@ export function ServiceTimeStep({
         )}
 
         {/* Quick select pills */}
+        {availabilityLoading ? (
+          <div className="mb-4 flex h-[74px] items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 text-xs text-slate-500">
+            <Loader2 className="w-4 h-4 animate-spin text-navy" />
+            {lang === "vi" ? "Đang tải ngày còn chỗ..." : "Loading available dates..."}
+          </div>
+        ) : (
+        <>
+        {quickDays.length === 0 && (
+          <p className="mb-4 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            {lang === "vi"
+              ? "7 ngày tới đã hết chỗ. Vui lòng chọn ngày khác bên dưới."
+              : "No slots left in the next 7 days. Please choose another date below."}
+          </p>
+        )}
         <div className="grid grid-cols-3 sm:grid-cols-7 gap-2 mb-4">
-          {upcomingDays.map((item) => {
+          {quickDays.map((item) => {
             const isSelected = formValues.date === item.dateStr;
             const isHoliday = holidays.has(item.dateStr);
             const remaining = availableDates.get(item.dateStr);
@@ -811,6 +863,8 @@ export function ServiceTimeStep({
             );
           })}
         </div>
+        </>
+        )}
 
         {/* Custom date picker */}
         <div className="flex items-center gap-3 pt-2 border-t border-slate-100">
@@ -832,6 +886,15 @@ export function ServiceTimeStep({
               if (quyTac?.soNgayDatTruocToiDa) {
                 const maxDate = today.add(quyTac.soNgayDatTruocToiDa, "day");
                 if (current.isAfter(maxDate)) return true;
+              }
+              const key = current.format("YYYY-MM-DD");
+              if (
+                availabilityKnown &&
+                key >= dateRange.tuNgay &&
+                key <= dateRange.denNgay &&
+                !hasOpenSlots(key)
+              ) {
+                return true;
               }
               return false;
             }}

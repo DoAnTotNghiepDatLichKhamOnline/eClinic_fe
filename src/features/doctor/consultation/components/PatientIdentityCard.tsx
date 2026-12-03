@@ -6,13 +6,16 @@ import {
   CheckCircle2,
   FileBadge,
   Sparkles,
+  ShieldCheck,
 } from "lucide-react";
 import { useLanguage } from "@/shared/context/LanguageContext";
+import { nhanQuanHeGiamHo } from "@/utils/guardianRelationship";
 import type {
   HoSoKhamResponse,
   SuaHoSoBenhNhanEMRRequest,
 } from "@/types/consultation.type";
 import type { GioiTinh } from "@/types/common.type";
+import { IdentityRequirementBanner } from "./IdentityRequirementBanner";
 
 interface PatientIdentityCardProps {
   hoSoKham: HoSoKhamResponse;
@@ -30,8 +33,16 @@ export function PatientIdentityCard({
   isMarkingVerified = false,
 }: PatientIdentityCardProps) {
   const { lang } = useLanguage();
-  const { lichHen, hoSoBenhNhan } = hoSoKham;
+  const { lichHen, hoSoBenhNhan, cccdGiamHo } = hoSoKham;
   const doiChieu = lichHen.doiChieu;
+  const tuoi = hoSoBenhNhan.tuoi;
+  // Từ 14 tuổi (hoặc chưa rõ tuổi) bệnh nhân phải có CCCD của chính mình
+  const batBuocCccd = tuoi == null || tuoi >= 14;
+  // Trẻ dưới 14 tuổi chưa có CCCD, lượt khám có người giám hộ: ghi CCCD người giám hộ thay
+  const hienCccdGiamHo =
+    !hoSoBenhNhan.cccd && tuoi != null && tuoi < 14 && Boolean(lichHen.nguoiGiamHo);
+  // Trẻ dưới 14 mặc định chưa có CCCD: ô CCCD là của người giám hộ; bác sĩ bấm chuyển nếu trẻ có CCCD riêng
+  const [treCoCccdRieng, setTreCoCccdRieng] = useState(false);
 
   // Form state
   const [formData, setFormData] = useState<SuaHoSoBenhNhanEMRRequest>({
@@ -42,6 +53,7 @@ export function PatientIdentityCard({
     cccd: hoSoBenhNhan.cccd || "",
     soBaoHiemYTe: hoSoBenhNhan.soBaoHiemYTe || "",
     diaChi: hoSoBenhNhan.diaChi || "",
+    cccdGiamHo: cccdGiamHo || "",
   });
 
   useEffect(() => {
@@ -53,8 +65,9 @@ export function PatientIdentityCard({
       cccd: hoSoBenhNhan.cccd || "",
       soBaoHiemYTe: hoSoBenhNhan.soBaoHiemYTe || "",
       diaChi: hoSoBenhNhan.diaChi || "",
+      cccdGiamHo: cccdGiamHo || "",
     });
-  }, [hoSoBenhNhan]);
+  }, [hoSoBenhNhan, cccdGiamHo]);
 
   // Điền nhanh thông tin người đặt đã nhập vào form sửa
   const handleAutoFillFromBooking = () => {
@@ -68,11 +81,25 @@ export function PatientIdentityCard({
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    await onUpdatePatient(formData);
+    // CCCD người giám hộ chỉ gửi khi ô đó đang hiện (lịch hẹn không có người giám hộ thì backend trả 400)
+    // Đang nhập CCCD người giám hộ thì không gửi CCCD của trẻ, tránh ghi nhầm vào hồ sơ trẻ
+    const { cccdGiamHo: cccdGiamHoNhap, cccd, ...thongTin } = formData;
+    const dangNhapChoGiamHo = hienCccdGiamHo && !treCoCccdRieng;
+    await onUpdatePatient({
+      ...thongTin,
+      cccd: dangNhapChoGiamHo ? hoSoBenhNhan.cccd || "" : cccd,
+      ...(dangNhapChoGiamHo && cccdGiamHoNhap ? { cccdGiamHo: cccdGiamHoNhap } : {}),
+    });
   };
 
   return (
     <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-6 mb-6">
+      {/* Giấy tờ còn thiếu trước khi hoàn thành khám, yêu cầu gộp hồ sơ đang chờ duyệt */}
+      <IdentityRequirementBanner
+        dinhDanhConThieu={hoSoKham.dinhDanhConThieu ?? []}
+        choGopHoSo={hoSoKham.choGopHoSo}
+      />
+
       {/* Cảnh báo cần đối chiếu giấy tờ */}
       {doiChieu?.canDoiChieu && (
         <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 flex flex-col sm:flex-row items-start justify-between gap-4">
@@ -168,15 +195,38 @@ export function PatientIdentityCard({
                 {lichHen.lyDoKham || "—"}
               </span>
             </div>
-            {lichHen.nguoiGiamHo && (
-              <div className="flex justify-between">
-                <span className="text-slate-500">Người giám hộ:</span>
-                <span className="text-slate-700 font-medium">
-                  {lichHen.nguoiGiamHo.hoTen} ({lichHen.nguoiGiamHo.soDienThoai})
-                </span>
-              </div>
-            )}
           </div>
+
+          {lichHen.nguoiGiamHo && (
+            <>
+              <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2 mt-5 mb-3 pt-3 border-t border-slate-200">
+                <ShieldCheck className="w-4 h-4 text-amber-600" />
+                {lang === "vi" ? "Người giám hộ đi cùng" : "Accompanying Guardian"}
+              </h3>
+              <div className="space-y-2 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">{lang === "vi" ? "Họ và tên:" : "Full name:"}</span>
+                  <span className="font-bold text-slate-800">{lichHen.nguoiGiamHo.hoTen}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">{lang === "vi" ? "Quan hệ:" : "Relationship:"}</span>
+                  <span className="text-slate-700">
+                    {nhanQuanHeGiamHo(lichHen.nguoiGiamHo.quanHe, lang) || "—"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">{lang === "vi" ? "Số điện thoại:" : "Phone:"}</span>
+                  <span className="text-slate-700">{lichHen.nguoiGiamHo.soDienThoai || "—"}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">{lang === "vi" ? "CCCD người giám hộ:" : "Guardian ID:"}</span>
+                  <span className="font-mono text-slate-700">
+                    {cccdGiamHo || (lang === "vi" ? "(Chưa có)" : "(None)")}
+                  </span>
+                </div>
+              </div>
+            </>
+          )}
 
           <h3 className="text-sm font-bold text-slate-800 flex items-center gap-2 mt-5 mb-3 pt-3 border-t border-slate-200">
             <FileBadge className="w-4 h-4 text-blue-600" />
@@ -188,6 +238,11 @@ export function PatientIdentityCard({
               <span className="text-slate-500">Họ và tên:</span>
               <span className="font-bold text-slate-800">
                 {hoSoBenhNhan.hoTen}
+                {hoSoBenhNhan.maNguoiBenh && (
+                  <span className="ml-2 font-mono font-semibold text-slate-500">
+                    {hoSoBenhNhan.maNguoiBenh}
+                  </span>
+                )}
               </span>
             </div>
             <div className="flex justify-between">
@@ -345,9 +400,47 @@ export function PatientIdentityCard({
                 />
               </div>
 
+              {hienCccdGiamHo && !treCoCccdRieng ? (
+                <div>
+                  <label className="block text-xs font-semibold text-amber-800 mb-1">
+                    {lang === "vi" ? "CCCD người giám hộ *" : "Guardian's national ID *"}
+                    <span className="block font-normal text-[11px] text-slate-500">
+                      {lichHen.nguoiGiamHo?.hoTen}
+                      {nhanQuanHeGiamHo(lichHen.nguoiGiamHo?.quanHe, lang) &&
+                        ` (${nhanQuanHeGiamHo(lichHen.nguoiGiamHo?.quanHe, lang)})`}
+                    </span>
+                  </label>
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={12}
+                    pattern="[0-9]{12}"
+                    placeholder={lang === "vi" ? "12 chữ số của người giám hộ" : "Guardian's 12 digits"}
+                    value={formData.cccdGiamHo || ""}
+                    onChange={(e) =>
+                      setFormData({ ...formData, cccdGiamHo: e.target.value.replace(/\D/g, "") })
+                    }
+                    className="w-full px-3 py-1.5 text-xs rounded-lg border border-amber-300 bg-amber-50/40 focus:ring-2 focus:ring-amber-100 focus:border-amber-500 outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setTreCoCccdRieng(true)}
+                    className="mt-1 text-[11px] font-semibold text-teal-700 hover:underline"
+                  >
+                    {lang === "vi" ? "Trẻ đã có CCCD riêng?" : "Child has their own ID?"}
+                  </button>
+                </div>
+              ) : (
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  {lang === "vi" ? "Số CCCD / Định danh" : "National ID"}
+                  {hienCccdGiamHo
+                    ? lang === "vi"
+                      ? "CCCD của trẻ"
+                      : "Child's national ID"
+                    : lang === "vi"
+                      ? "Số CCCD / Định danh"
+                      : "National ID"}
+                  {batBuocCccd && " *"}
                 </label>
                 <input
                   type="text"
@@ -366,20 +459,38 @@ export function PatientIdentityCard({
                   }
                   className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-100 focus:border-teal-500 outline-none disabled:bg-slate-100 disabled:text-slate-400"
                 />
+                {hienCccdGiamHo && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTreCoCccdRieng(false);
+                      setFormData({ ...formData, cccd: "" });
+                    }}
+                    className="mt-1 text-[11px] font-semibold text-amber-700 hover:underline"
+                  >
+                    {lang === "vi" ? "Trẻ chưa có CCCD — nhập CCCD người giám hộ" : "No ID — enter the guardian's"}
+                  </button>
+                )}
               </div>
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
                   {lang === "vi" ? "Số thẻ BHYT" : "Insurance Card No."}
+                  {hoSoKham.coBaoHiemYTe && " *"}
                 </label>
                 <input
                   type="text"
-                  maxLength={50}
+                  maxLength={15}
+                  placeholder="DN4797912345601"
                   value={formData.soBaoHiemYTe || ""}
                   onChange={(e) =>
-                    setFormData({ ...formData, soBaoHiemYTe: e.target.value })
+                    setFormData({
+                      ...formData,
+                      soBaoHiemYTe: e.target.value.replace(/\s+/g, "").toUpperCase(),
+                    })
                   }
                   className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-100 focus:border-teal-500 outline-none"
                 />

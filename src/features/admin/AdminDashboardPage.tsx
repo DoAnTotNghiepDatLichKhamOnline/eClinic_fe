@@ -298,8 +298,8 @@ export function AdminDashboardPage({
         "success",
         vi ? "Xóa tài khoản thành công" : "Deleted successfully",
         vi
-          ? `Đã xóa tài khoản đang chờ "${deletingPendingUser.email}".`
-          : `Pending account "${deletingPendingUser.email}" has been deleted.`,
+          ? `Đã xóa tài khoản đang chờ "${deletingPendingUser.email ?? deletingPendingUser.soDienThoai ?? "—"}".`
+          : `Pending account "${deletingPendingUser.email ?? deletingPendingUser.soDienThoai ?? "—"}" has been deleted.`,
       );
       setDeletingPendingUser(null);
     } catch (error: any) {
@@ -702,7 +702,7 @@ export function AdminDashboardPage({
                                 </div>
                               </div>
                             </td>
-                            <td>{u.email}</td>
+                            <td>{u.email ?? "—"}</td>
                             <td>{u.soDienThoai || "—"}</td>
                             <td>
                               <span style={{ fontWeight: 600 }}>
@@ -832,8 +832,8 @@ export function AdminDashboardPage({
         message={
           activatingUser
             ? vi
-              ? `Bạn có chắc chắn muốn kích hoạt lại tài khoản "${activatingUser.hoTen}" (${activatingUser.email})?`
-              : `Are you sure you want to reactivate account "${activatingUser.hoTen}" (${activatingUser.email})?`
+              ? `Bạn có chắc chắn muốn kích hoạt lại tài khoản "${activatingUser.hoTen}" (${activatingUser.email ?? activatingUser.soDienThoai ?? "—"})?`
+              : `Are you sure you want to reactivate account "${activatingUser.hoTen}" (${activatingUser.email ?? activatingUser.soDienThoai ?? "—"})?`
             : ""
         }
         confirmLabel={vi ? "Kích hoạt" : "Reactivate"}
@@ -851,8 +851,8 @@ export function AdminDashboardPage({
         message={
           deletingPendingUser
             ? vi
-              ? `Bạn có chắc chắn muốn xóa tài khoản đang chờ của "${deletingPendingUser.email}"? Thao tác này không thể hoàn tác.`
-              : `Are you sure you want to delete pending account "${deletingPendingUser.email}"? This action cannot be undone.`
+              ? `Bạn có chắc chắn muốn xóa tài khoản đang chờ của "${deletingPendingUser.email ?? deletingPendingUser.soDienThoai ?? "—"}"? Thao tác này không thể hoàn tác.`
+              : `Are you sure you want to delete pending account "${deletingPendingUser.email ?? deletingPendingUser.soDienThoai ?? "—"}"? This action cannot be undone.`
             : ""
         }
         confirmLabel={vi ? "Xóa tài khoản" : "Delete Account"}

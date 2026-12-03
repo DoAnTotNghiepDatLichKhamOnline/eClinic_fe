@@ -15,6 +15,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useLanguage } from "@/shared/context/LanguageContext";
+import { nhanQuanHeGiamHo } from "@/utils/guardianRelationship";
 import { notifyAuth } from "@/utils/authNotification";
 import { useConsultation } from "@/hooks/useConsultation";
 import { PatientIdentityCard } from "./components/PatientIdentityCard";
@@ -224,6 +225,8 @@ export function DoctorExaminePage({
   const isLocked =
     isEdit && ketQua?.hanSua ? new Date(ketQua.hanSua) < new Date() : false;
   const canRecord = isEdit || lichHen.trangThai === "DA_XAC_NHAN";
+  // Ghi mới kết quả khám cần đủ giấy tờ (backend chặn cùng quy tắc); sửa bệnh án đã có thì không
+  const thieuDinhDanh = !isEdit && (hoSoKham.dinhDanhConThieu?.length ?? 0) > 0;
 
   return (
     <div className="min-h-screen bg-slate-50/60 pb-28">
@@ -342,6 +345,18 @@ export function DoctorExaminePage({
                     {hoSoBenhNhan.ngaySinh || "—"}
                   </strong>
                 </span>
+                {lichHen.nguoiGiamHo && (
+                  <span className="flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-amber-800 border border-amber-200">
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    {lang === "vi" ? "Người giám hộ:" : "Guardian:"}{" "}
+                    <strong>
+                      {lichHen.nguoiGiamHo.hoTen}
+                      {nhanQuanHeGiamHo(lichHen.nguoiGiamHo.quanHe, lang) &&
+                        ` (${nhanQuanHeGiamHo(lichHen.nguoiGiamHo.quanHe, lang)})`}
+                      {lichHen.nguoiGiamHo.soDienThoai && ` · ${lichHen.nguoiGiamHo.soDienThoai}`}
+                    </strong>
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -435,7 +450,14 @@ export function DoctorExaminePage({
               <button
                 type="submit"
                 form="clinical-exam-form"
-                disabled={isSavingExamResult}
+                disabled={isSavingExamResult || thieuDinhDanh}
+                title={
+                  thieuDinhDanh
+                    ? lang === "vi"
+                      ? "Nhập đủ giấy tờ tuỳ thân còn thiếu (CCCD / số thẻ BHYT) và lưu hồ sơ bệnh nhân trước"
+                      : "Enter and save the missing identity documents (national ID / insurance card) first"
+                    : undefined
+                }
                 className="inline-flex items-center gap-2 px-5 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg transition shadow-md"
               >
                 {isSavingExamResult ? (

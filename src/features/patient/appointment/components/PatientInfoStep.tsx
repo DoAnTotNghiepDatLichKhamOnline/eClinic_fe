@@ -19,7 +19,6 @@ import {
   calculateAge,
   calculateAgeInYears,
   formatPhoneNumber,
-  formatCccdNumber,
   formatDobInput,
   parseDobToIso,
   formatIsoToDob,
@@ -331,6 +330,11 @@ export function PatientInfoStep({
                 {errors.patientPhone}
               </p>
             )}
+            <p className="text-xs text-slate-500">
+              {lang === "vi"
+                ? "Số điện thoại dùng để nhận diện hồ sơ khám của bạn ở các lần sau."
+                : "Your phone number identifies your patient record on later visits."}
+            </p>
           </div>
 
           {/* Email liên hệ */}
@@ -359,56 +363,7 @@ export function PatientInfoStep({
             </p>
           </div>
 
-          {/* Số CCCD (Bắt buộc nếu >= 18 tuổi, trẻ em bỏ trống, tự động tách khoảng trắng 0792 0100 1234) */}
-          <div className="space-y-1.5">
-            <label
-              htmlFor="patient-cccd"
-              className="text-xs font-bold text-slate-700 flex items-center gap-1.5"
-            >
-              <ShieldCheck size={14} className="text-slate-500" />
-              <span>
-                {lang === "vi"
-                  ? "Số Căn cước công dân (CCCD)"
-                  : "Citizen ID (CCCD)"}
-              </span>
-              {!isMinor && <span className="text-rose-500 font-bold">*</span>}
-              {isMinor && (
-                <span className="text-slate-400 font-normal">
-                  (
-                  {lang === "vi"
-                    ? "trẻ em chưa có CCCD bỏ trống"
-                    : "optional for minors"}
-                  )
-                </span>
-              )}
-            </label>
-            <input
-              id="patient-cccd"
-              type="text"
-              inputMode="numeric"
-              maxLength={14}
-              value={formatCccdNumber(formValues.patientCccd)}
-              onChange={(e) =>
-                onChange("patientCccd", formatCccdNumber(e.target.value))
-              }
-              placeholder={
-                lang === "vi" ? "0792 0100 xxxx (12 chữ số)" : "12-digit Citizen ID"
-              }
-              className={`w-full h-11 px-3.5 rounded-xl border text-sm text-slate-900 placeholder-slate-400 bg-white transition-all outline-none ${
-                errors.patientCccd
-                  ? "border-rose-300 ring-2 ring-rose-100"
-                  : "border-slate-300 focus:border-navy focus:ring-2 focus:ring-navy/15"
-              }`}
-            />
-            {errors.patientCccd && (
-              <p className="text-xs text-rose-600 flex items-center gap-1 mt-1">
-                <AlertCircle size={13} />
-                {errors.patientCccd}
-              </p>
-            )}
-          </div>
-
-          {/* Bảo hiểm y tế (BHYT) - Trượt mở mượt mà (Smooth Accordion Expand) */}
+          {/* Bảo hiểm y tế (BHYT): chỉ khai có / không, số thẻ do bác sĩ ghi lúc khám */}
           <div className="space-y-2 md:col-span-2 pt-2 border-t border-slate-100">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
@@ -422,10 +377,7 @@ export function PatientInfoStep({
               <div className="inline-flex rounded-xl p-1 bg-slate-100 border border-slate-200">
                 <button
                   type="button"
-                  onClick={() => {
-                    onChange("hasHealthInsurance", false);
-                    onChange("healthInsuranceNumber", "");
-                  }}
+                  onClick={() => onChange("hasHealthInsurance", false)}
                   className={`px-3 py-1 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
                     !formValues.hasHealthInsurance
                       ? "bg-white text-slate-800 shadow-xs"
@@ -445,48 +397,6 @@ export function PatientInfoStep({
                 >
                   {lang === "vi" ? "Có thẻ BHYT" : "Has Insurance"}
                 </button>
-              </div>
-            </div>
-
-            {/* Khung trượt mở êm dịu theo transition grid-rows */}
-            <div
-              className={`grid transition-all duration-300 ease-in-out ${
-                formValues.hasHealthInsurance
-                  ? "grid-rows-[1fr] opacity-100"
-                  : "grid-rows-[0fr] opacity-0 pointer-events-none"
-              }`}
-            >
-              <div className="overflow-hidden">
-                <div className="p-3.5 rounded-xl bg-emerald-50/60 border border-emerald-200/80 space-y-2 mt-2">
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="health-insurance-number"
-                      className="text-xs font-semibold text-emerald-950 flex items-center gap-1.5"
-                    >
-                      <span>{lang === "vi" ? "Số thẻ BHYT (15 ký tự)" : "Insurance Card Number"}</span>
-                      <span className="text-rose-500 font-bold">*</span>
-                    </label>
-                    <input
-                      id="health-insurance-number"
-                      type="text"
-                      maxLength={15}
-                      value={formValues.healthInsuranceNumber || ""}
-                      onChange={(e) =>
-                        onChange(
-                          "healthInsuranceNumber",
-                          e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, "")
-                        )
-                      }
-                      placeholder="VD: DN4797931800123"
-                      className="w-full h-10 px-3 rounded-lg border border-emerald-300 bg-white font-mono text-sm tracking-wider uppercase text-slate-900 outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-600/20"
-                    />
-                    <p className="text-[11px] text-emerald-800">
-                      {lang === "vi"
-                        ? "Mã thẻ BHYT hợp lệ gồm 15 ký tự (chữ in hoa và số) theo quy định của BHXH Việt Nam."
-                        : "Valid Vietnam health insurance code consists of 15 alphanumeric characters."}
-                    </p>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
@@ -627,48 +537,6 @@ export function PatientInfoStep({
                 <p className="text-xs text-rose-600 flex items-center gap-1 mt-1 font-semibold">
                   <AlertCircle size={13} />
                   {errors.guardianName}
-                </p>
-              )}
-            </div>
-
-            {/* Số CCCD người giám hộ (Tự động tách khoảng trắng 0792 0100 1234) */}
-            <div className="space-y-1.5">
-              <label
-                htmlFor="guardian-cccd"
-                className="text-xs font-bold text-amber-950 flex items-center gap-1.5"
-              >
-                <ShieldCheck size={14} className="text-amber-700" />
-                <span>
-                  {lang === "vi"
-                    ? "Số CCCD người giám hộ (12 chữ số)"
-                    : "Guardian Citizen ID (12 digits)"}
-                </span>
-                <span className="text-rose-500 font-bold">*</span>
-              </label>
-              <input
-                id="guardian-cccd"
-                type="text"
-                inputMode="numeric"
-                maxLength={14}
-                value={formatCccdNumber(formValues.guardianCccd)}
-                onChange={(e) =>
-                  onChange("guardianCccd", formatCccdNumber(e.target.value))
-                }
-                placeholder={
-                  lang === "vi"
-                    ? "0792 0100 xxxx (12 chữ số)"
-                    : "12-digit Citizen ID"
-                }
-                className={`w-full h-11 px-3.5 rounded-xl border text-sm text-slate-900 placeholder-slate-400 bg-white transition-all outline-none ${
-                  errors.guardianCccd
-                    ? "border-rose-400 ring-2 ring-rose-100"
-                    : "border-amber-300 focus:border-amber-600 focus:ring-2 focus:ring-amber-400/20"
-                }`}
-              />
-              {errors.guardianCccd && (
-                <p className="text-xs text-rose-600 flex items-center gap-1 mt-1 font-semibold">
-                  <AlertCircle size={13} />
-                  {errors.guardianCccd}
                 </p>
               )}
             </div>

@@ -25,7 +25,39 @@ import { validatePasswordMatch, FieldError } from "@/utils/passwordMatchValidato
 import { AvatarCropPreviewModal } from "@/shared/components/ui/AvatarCropPreviewModal";
 import styles from "./AccountInfoPage.module.css";
 
+/**
+ * Standalone account page, kept for the shared `/account` route (non-patient roles).
+ * Patients see the same cards inside `/patient/patient-profile`.
+ */
 export function AccountInfoPage() {
+  const { lang } = useLanguage();
+  const vi = lang === "vi";
+  return (
+    <PatientPortal>
+      <div className={styles.page}>
+        <div className={styles.pageHeader}>
+          <div className={styles.pageHeaderIcon}>
+            <User size={22} />
+          </div>
+          <div>
+            <h1 className={styles.pageTitle}>
+              {vi ? "Thông tin tài khoản" : "Account Information"}
+            </h1>
+            <p className={styles.pageSubtitle}>
+              {vi
+                ? "Quản lý thông tin tài khoản và bảo mật"
+                : "Manage your account details and security"}
+            </p>
+          </div>
+        </div>
+        <AccountInfoSections />
+      </div>
+    </PatientPortal>
+  );
+}
+
+/** Account cards (photo, login name/phone/email, password, Google); every call goes to identity-service. */
+export function AccountInfoSections() {
   const { lang } = useLanguage();
   const { user, setUser } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -271,27 +303,10 @@ export function AccountInfoPage() {
   };
 
   const vi = lang === "vi";
+  const hasEmail = Boolean(hoSo?.email || user?.email);
 
   return (
-    <PatientPortal>
-      <div className={styles.page}>
-        {/* ─── Page Header ─── */}
-        <div className={styles.pageHeader}>
-          <div className={styles.pageHeaderIcon}>
-            <User size={22} />
-          </div>
-          <div>
-            <h1 className={styles.pageTitle}>
-              {vi ? "Hồ sơ cá nhân" : "Account Information"}
-            </h1>
-            <p className={styles.pageSubtitle}>
-              {vi
-                ? "Quản lý thông tin tài khoản và bảo mật"
-                : "Manage your account details and security"}
-            </p>
-          </div>
-        </div>
-
+    <>
         {/* ─── Avatar Card ─── */}
         <div className={styles.card}>
           <h2 className={styles.cardTitle}>
@@ -531,23 +546,44 @@ export function AccountInfoPage() {
             </label>
             <div className={styles.fieldValueRow}>
               <span className={styles.fieldValue}>
-                {hoSo?.email || user?.email || (isLoadingHoSo ? "..." : "")}
+                {hoSo?.email ||
+                  user?.email ||
+                  (isLoadingHoSo ? "..." : vi ? "Chưa có email" : "No email yet")}
               </span>
               <button
                 className={styles.btnTextLink}
                 type="button"
                 onClick={() => setShowEmailRequest((v) => !v)}
               >
-                {vi ? "Yêu cầu đổi" : "Request change"}
+                {hasEmail
+                  ? vi
+                    ? "Yêu cầu đổi"
+                    : "Request change"
+                  : vi
+                    ? "Thêm email"
+                    : "Add email"}
               </button>
             </div>
+            {!hasEmail && !isLoadingHoSo && (
+              <p className={styles.subCardDesc}>
+                {vi
+                  ? "Thêm email để có thể đặt lại mật khẩu khi quên. Tài khoản chỉ có số điện thoại không nhận được liên kết đặt lại."
+                  : "Add an email so you can reset your password if you forget it. A phone-only account cannot receive a reset link."}
+              </p>
+            )}
           </div>
 
           {showEmailRequest && (
             <form className={styles.subCard} onSubmit={handleEmailRequest}>
               <div className={styles.subCardTitle}>
                 <AlertCircle size={14} />
-                {vi ? "Yêu cầu đổi địa chỉ email" : "Request email change"}
+                {hasEmail
+                  ? vi
+                    ? "Yêu cầu đổi địa chỉ email"
+                    : "Request email change"
+                  : vi
+                    ? "Thêm địa chỉ email"
+                    : "Add an email address"}
               </div>
               <p className={styles.subCardDesc}>
                 {vi
@@ -839,7 +875,6 @@ export function AccountInfoPage() {
           }}
           onConfirm={handleConfirmAvatarCrop}
         />
-      </div>
-    </PatientPortal>
+    </>
   );
 }

@@ -128,7 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser({
             id: String(tk.id),
             name: tk.hoTen,
-            email: tk.email,
+            email: tk.email ?? undefined,
             phone: tk.soDienThoai || undefined,
             role: mapVaiTroToRole(tk.vaiTro),
             vaiTro: tk.vaiTro,
@@ -200,7 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const mappedUser: User = {
       id: String(taiKhoan.id),
       name: taiKhoan.hoTen,
-      email: taiKhoan.email,
+      email: taiKhoan.email ?? undefined,
       phone: taiKhoan.soDienThoai || undefined,
       role: mapVaiTroToRole(taiKhoan.vaiTro),
       vaiTro: taiKhoan.vaiTro,
@@ -237,7 +237,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const mappedUser: User = {
       id: String(taiKhoan.id),
       name: taiKhoan.hoTen,
-      email: taiKhoan.email,
+      email: taiKhoan.email ?? undefined,
       phone: taiKhoan.soDienThoai || undefined,
       role: mapVaiTroToRole(taiKhoan.vaiTro),
       vaiTro: taiKhoan.vaiTro,

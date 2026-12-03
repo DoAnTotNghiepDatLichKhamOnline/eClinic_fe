@@ -4,6 +4,7 @@ import { ArrowUpDown, ArrowUp, ArrowDown, PhoneCall } from "lucide-react";
 import { adminBookingService as bookingService } from "@/services/booking";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { PatientDetailModal } from "./PatientDetailModal";
+import { MergeRequestsQueue } from "./MergeRequestsQueue";
 import { Pagination } from "@/shared/components/ui/Pagination";
 import { notifyAuth } from "@/utils/authNotification";
 import { ReissueTicketModal } from "@/shared/components/booking/ReissueTicketModal";
@@ -249,14 +250,16 @@ export function AdminPatientsSection() {
       {/* Tra cứu nhanh lịch hẹn theo mã */}
       <div className="mb-6 rounded-2xl border border-teal-100 bg-teal-50/40 p-4">
         <h3 className="text-xs font-bold text-teal-900 mb-2">
-          {vi ? "Tra cứu nhanh lịch hẹn (theo Mã tra cứu hoặc Mã phiếu khám)" : "Quick Appointment Lookup"}
+          {vi
+            ? "Tra cứu nhanh lịch hẹn (ECL-… / LK-… / BN… / token)"
+            : "Quick Appointment Lookup (ECL-… / LK-… / BN… / token)"}
         </h3>
         <form onSubmit={handleLookupAppointment} className="flex gap-2">
           <input
             className={styles.searchInput}
             value={appointmentLookupCode}
             onChange={(e) => setAppointmentLookupCode(e.target.value)}
-            placeholder="ECL-20261017-0001 / token..."
+            placeholder="ECL-… / LK-… / BN… / token"
           />
           <button
             type="submit"
@@ -277,6 +280,12 @@ export function AdminPatientsSection() {
               <div>
                 <span className="font-bold text-slate-800 text-sm">{lookupResult.hoTenBenhNhan}</span>
                 <span className="ml-2 text-slate-500">({lookupResult.maTraCuu})</span>
+                {lookupResult.maLuotKham && (
+                  <span className="ml-2 font-mono text-slate-600">
+                    {vi ? "Mã lượt khám: " : "Exam code: "}
+                    {lookupResult.maLuotKham}
+                  </span>
+                )}
               </div>
               <span className="rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-700">
                 {lookupResult.trangThai}
@@ -352,10 +361,12 @@ export function AdminPatientsSection() {
           <div>
             <strong>{item.hoSo?.hoTen ?? item.taiKhoan?.hoTen}</strong>
             <p className="text-xs text-slate-600">
-              {item.taiKhoan?.email} · {vi ? "Khớp tên" : "Name match"}:{" "}
+              {item.taiKhoan?.email ?? item.taiKhoan?.soDienThoai} · {vi ? "Khớp tên" : "Name match"}:{" "}
               {item.khopHoTen ? "✓" : "—"} ·{" "}
               {vi ? "Khớp điện thoại" : "Phone match"}:{" "}
-              {item.khopSoDienThoai ? "✓" : "—"}
+              {item.khopSoDienThoai ? "✓" : "—"} ·{" "}
+              {vi ? "Khớp ngày sinh" : "Date of birth match"}:{" "}
+              {item.khopNgaySinh ? "✓" : "—"}
             </p>
           </div>
           <div className="flex gap-2">
@@ -381,6 +392,7 @@ export function AdminPatientsSection() {
           </div>
         </article>
       ))}
+      <MergeRequestsQueue />
       <div className="my-5 flex gap-2">
         <input
           className={styles.searchInput}
@@ -391,8 +403,8 @@ export function AdminPatientsSection() {
           }}
           placeholder={
             vi
-              ? "Tìm tên, điện thoại, CCCD đủ 12 số..."
-              : "Search name, phone, full 12-digit ID..."
+              ? "Tìm tên, điện thoại, CCCD đủ 12 số, mã BN..."
+              : "Search name, phone, full 12-digit ID, BN code..."
           }
         />
       </div>
@@ -458,7 +470,14 @@ export function AdminPatientsSection() {
               pagedPatients.map((patient) => (
                 <tr key={patient.id}>
                   <td>{patient.id}</td>
-                  <td className="font-medium text-slate-800">{patient.hoTen}</td>
+                  <td className="font-medium text-slate-800">
+                    {patient.hoTen}
+                    {patient.maNguoiBenh && (
+                      <span className="block font-mono text-[11px] font-normal text-slate-500">
+                        {patient.maNguoiBenh}
+                      </span>
+                    )}
+                  </td>
                   <td>{patient.ngaySinh ?? "—"}</td>
                   <td>{patient.soDienThoai ?? "—"}</td>
                   <td>{patient.cccdChe ?? "—"}</td>
@@ -491,6 +510,7 @@ export function AdminPatientsSection() {
           onClose={() => setSelectedPatientId(null)}
           onSaved={(msg) => setMessage(msg)}
           onError={showFailure}
+          onMerged={(newId) => setSelectedPatientId(newId)}
         />
       )}
 

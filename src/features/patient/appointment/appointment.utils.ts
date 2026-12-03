@@ -187,6 +187,28 @@ export function formatPhoneNumber(value?: string | null): string {
 }
 
 /**
+ * Họ tên ở dạng so sánh: bỏ dấu tiếng Việt, đ -> d, chữ thường, gộp khoảng trắng (như ChuanHoaTen.khongDau ở backend)
+ */
+function normalizeName(value?: string | null): string {
+  return (value ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase();
+}
+
+/**
+ * Hai họ tên là một khi không xét dấu, hoa/thường và khoảng trắng thừa
+ */
+export function isSameName(a?: string | null, b?: string | null): boolean {
+  const left = normalizeName(a);
+  return left !== "" && left === normalizeName(b);
+}
+
+/**
  * Định dạng số CCCD tách khoảng trắng dễ đọc (0792 0100 1234)
  */
 export function formatCccdNumber(value?: string | null): string {

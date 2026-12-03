@@ -15,9 +15,15 @@ export interface PendingVerificationItem {
   };
   taiKhoan?: {
     hoTen: string;
-    email: string;
+    /** null: phone-only account */
+    email: string | null;
+    soDienThoai?: string | null;
+    /** Date of birth declared at registration (unverified) */
+    ngaySinh?: string | null;
   };
   khopHoTen?: boolean;
+  /** The account phone is one of the record's phones */
   khopSoDienThoai?: boolean;
+  khopNgaySinh?: boolean;
 }
 

@@ -343,7 +343,7 @@ export const doctorBookingService = {
   /** Re-issue appointment ticket link/code for front-desk patient */
   capLaiLienKetPhieuKhamBacSi: async (
     idLichHen: number | string,
-    data: { cccd: string; cachGui: "EMAIL" | "MAN_HINH" },
+    data: { cccd?: string; soDienThoai?: string; cachGui: "EMAIL" | "MAN_HINH" },
   ) => {
     const response = await axiosClient.post<
       ApiResponse<{

@@ -51,8 +51,11 @@ export function LoginPagePatient() {
       ? requestedPath
       : "/home";
 
-  // Form states
-  const [loginEmail, setLoginEmail] = useState("");
+  // Form states; registration hands over the phone it just used (state.tenDangNhap)
+  const prefilledIdentifier = (location.state as { tenDangNhap?: unknown } | null)?.tenDangNhap;
+  const [loginIdentifier, setLoginIdentifier] = useState(
+    typeof prefilledIdentifier === "string" ? prefilledIdentifier : "",
+  );
   const [isLoading, setIsLoading] = useState(false);
   const googleBtnContainerRef = useRef<HTMLDivElement>(null);
   const [gisLoaded, setGisLoaded] = useState(false);
@@ -117,12 +120,12 @@ export function LoginPagePatient() {
 
   const handleLoginSubmit = async (e: FormEvent, password: string) => {
     e.preventDefault();
-    if (!loginEmail.trim() || !password) return;
+    if (!loginIdentifier.trim() || !password) return;
 
     setIsLoading(true);
     try {
       await loginWithCredentials({
-        email: loginEmail.trim(),
+        tenDangNhap: loginIdentifier.trim(),
         matKhau: password,
       });
 
@@ -140,7 +143,7 @@ export function LoginPagePatient() {
         err?.response?.data?.thongDiep ||
         err?.message ||
         (lang === "vi"
-          ? "Đăng nhập thất bại. Vui lòng kiểm tra email và mật khẩu."
+          ? "Đăng nhập thất bại. Vui lòng kiểm tra số điện thoại/email và mật khẩu."
           : "Login failed. Please check your credentials.");
       notifyAuth(
         "error",
@@ -270,8 +273,8 @@ export function LoginPagePatient() {
                 </span>
                 <span>
                   {lang === "vi"
-                    ? "Quản lý hồ sơ y tế bảo mật, liên kết tự động qua CCCD"
-                    : "Secure medical records linked via Citizen ID"}
+                    ? "Quản lý hồ sơ y tế bảo mật, liên kết tự động qua số điện thoại"
+                    : "Secure medical records linked by phone number"}
                 </span>
               </div>
               <div className={styles.featureItem}>
@@ -303,8 +306,8 @@ export function LoginPagePatient() {
 
               <LoginForm
                 lang={lang}
-                email={loginEmail}
-                onEmailChange={setLoginEmail}
+                identifier={loginIdentifier}
+                onIdentifierChange={setLoginIdentifier}
                 onSubmit={handleLoginSubmit}
                 onForgotPassword={handleForgotPassword}
                 isLoading={isLoading}

@@ -29,6 +29,9 @@ import type {
   SoKhamTomTatResponse,
   XacMinhSoKhamRequest,
   SoKhamChiTietResponse,
+  HoSoNguoiBenhTomTatResponse,
+  HoSoNguoiBenhResponse,
+  XemHoSoNguoiBenhRequest,
   GetKhungGioNhieuNgayParams,
   GetNgayNghiParams,
   GetLichSuKhamParams,
@@ -329,6 +332,38 @@ export const patientBookingService = {
   ) => {
     const response = await axiosClient.get<Blob>(
       `/api/booking/so-kham/${maSoKham}/qr`,
+      {
+        params: {
+          ...(kichThuoc !== undefined ? { kichThuoc } : {}),
+          ...(taiVe ? { taiVe: true } : {}),
+        },
+        responseType: "blob",
+      },
+    );
+    return response.data;
+  },
+
+  /** GET /api/booking/ho-so-nguoi-benh/{ma} - Public patient record summary (BN code, record token or old visit token) */
+  getHoSoNguoiBenhTomTat: async (ma: string) => {
+    const response = await axiosClient.get<ApiResponse<HoSoNguoiBenhTomTatResponse>>(
+      `/api/booking/ho-so-nguoi-benh/${encodeURIComponent(ma)}`,
+    );
+    return response.data;
+  },
+
+  /** POST /api/booking/ho-so-nguoi-benh/{ma}/xem - Full record; the signed-in owner may omit bonSoCuoi */
+  xemHoSoNguoiBenh: async (ma: string, data: XemHoSoNguoiBenhRequest) => {
+    const response = await axiosClient.post<ApiResponse<HoSoNguoiBenhResponse>>(
+      `/api/booking/ho-so-nguoi-benh/${encodeURIComponent(ma)}/xem`,
+      data,
+    );
+    return response.data;
+  },
+
+  /** GET /api/booking/ho-so-nguoi-benh/{ma}/qr - QR image of the patient record link */
+  getQrHoSoNguoiBenh: async (ma: string, taiVe = false, kichThuoc?: number) => {
+    const response = await axiosClient.get<Blob>(
+      `/api/booking/ho-so-nguoi-benh/${encodeURIComponent(ma)}/qr`,
       {
         params: {
           ...(kichThuoc !== undefined ? { kichThuoc } : {}),

@@ -78,6 +78,53 @@ export function validatePhoneNumber(phone: string, lang: Lang): string | null {
   return null;
 }
 
+/** Strips spaces, dots and dashes people type between phone digits: "090 123.45-67" -> "0901234567". */
+export function normalizePhoneInput(value: string): string {
+  return value.replace(/[\s.-]/g, "");
+}
+
+/**
+ * Validates the login identifier: a phone number (0 + 9 digits, separators allowed) or an email.
+ * Mirrors the backend rule: anything shaped like a phone is looked up as a phone, the rest as an email.
+ */
+export function validateLoginIdentifier(value: string, lang: Lang): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return lang === "vi"
+      ? "Số điện thoại hoặc email không được để trống."
+      : "Phone number or email is required.";
+  }
+  if (/^0\d{9}$/.test(normalizePhoneInput(trimmed))) return null;
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(trimmed) || trimmed.length > 255) {
+    return lang === "vi"
+      ? "Nhập số điện thoại 10 số (VD: 0912345678) hoặc email hợp lệ."
+      : "Enter a 10-digit phone number (e.g. 0912345678) or a valid email.";
+  }
+  return null;
+}
+
+/**
+ * Validates a date of birth (YYYY-MM-DD): required, not in the future, not before 1900.
+ */
+export function validateDateOfBirth(value: string, lang: Lang): string | null {
+  if (!value) {
+    return lang === "vi" ? "Ngày sinh không được để trống." : "Date of birth is required.";
+  }
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime()) || date.getFullYear() < 1900) {
+    return lang === "vi" ? "Ngày sinh không hợp lệ." : "Invalid date of birth.";
+  }
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  if (date >= today) {
+    return lang === "vi"
+      ? "Ngày sinh phải trước ngày hôm nay."
+      : "Date of birth must be before today.";
+  }
+  return null;
+}
+
 /**
  * Validates CCCD / Citizen ID: 12 digits.
  */
@@ -121,19 +168,33 @@ export function validateAppointmentCode(code: string, lang: Lang): string | null
 }
 
 /**
- * Validates medical book code (e.g. SK-1001 or hash).
+ * Lấy mã hồ sơ từ chuỗi người dùng dán: nhận cả link đầy đủ (/ho-so/… hoặc /so-kham/…) và bỏ ký tự
+ * dính ở hai đầu như dấu "." hay ")" khi chép từ email/tin nhắn. Mã hợp lệ chỉ gồm [A-Za-z0-9_-].
+ */
+export function normalizeMedicalBookCode(input: string): string {
+  const trimmed = input.trim();
+  const fromLink = trimmed.match(/\/(?:ho-so|so-kham)\/([^/?#\s]+)/);
+  return (fromLink ? fromLink[1] : trimmed).replace(
+    /^[^A-Za-z0-9_-]+|[^A-Za-z0-9_-]+$/g,
+    "",
+  );
+}
+
+/**
+ * Validates a patient record code: "BN" + 8 characters (e.g. BN7KQ4M9XA, any case),
+ * or the 43-character token of a record QR / old medical book link.
  */
 export function validateMedicalBookCode(code: string, lang: Lang): string | null {
-  const trimmed = code.trim();
+  const trimmed = normalizeMedicalBookCode(code);
   if (!trimmed) {
     return lang === "vi"
-      ? "Vui lòng nhập mã sổ khám bệnh."
-      : "Please enter a medical book code.";
+      ? "Vui lòng nhập mã người bệnh (BN…)."
+      : "Please enter a patient record code (BN…).";
   }
-  if (trimmed.length < 3) {
+  if (!/^BN[2-9A-HJ-NP-Z]{8}$/i.test(trimmed) && !/^[A-Za-z0-9_-]{43}$/.test(trimmed)) {
     return lang === "vi"
-      ? "Mã sổ khám không hợp lệ (tối thiểu 3 ký tự)."
-      : "Invalid medical record code (min 3 characters).";
+      ? "Mã không hợp lệ: nhập mã người bệnh gồm BN và 8 ký tự (ví dụ BN7KQ4M9XA), hoặc dán nguyên link hồ sơ / sổ khám."
+      : "Invalid code: enter a patient record code, BN followed by 8 characters (e.g. BN7KQ4M9XA), or paste the full record / medical book link.";
   }
   return null;
 }

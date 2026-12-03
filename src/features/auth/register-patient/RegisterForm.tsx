@@ -7,7 +7,7 @@ import {
   validateEmail,
   validatePhoneNumber,
   validatePassword,
-  validateCCCD,
+  validateDateOfBirth,
 } from "@/utils/formValidators";
 import { validatePasswordMatch, FieldError } from "@/utils/passwordMatchValidator";
 import type { Lang } from "@/types/i18n";
@@ -15,10 +15,12 @@ import styles from "@/features/auth/login/LoginPagePatient.module.css";
 
 export interface PatientRegistrationData {
   hoTen: string;
+  /** Empty when the patient registers with a phone only. */
   email: string;
   matKhau: string;
   soDienThoai: string;
-  soCCCD?: string;
+  /** YYYY-MM-DD */
+  ngaySinh: string;
 }
 
 type RegisterFormProps = {
@@ -37,7 +39,8 @@ export function RegisterForm({
   const [matKhau, setMatKhau] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [soDienThoai, setSoDienThoai] = useState("");
-  const [soCCCD, setSoCCCD] = useState("");
+  const [ngaySinh, setNgaySinh] = useState("");
+  const homNay = new Date().toLocaleDateString("en-CA");
   const [errors, setErrors] = useState<Record<string, string | null>>({});
 
   const clearFieldError = (field: string) => {
@@ -50,11 +53,12 @@ export function RegisterForm({
     event.preventDefault();
 
     const errName = validateFullName(hoTen, lang);
-    const errEmail = validateEmail(email, lang);
+    // Email is optional: only checked when filled
+    const errEmail = email.trim() ? validateEmail(email, lang) : null;
     const errPhone = validatePhoneNumber(soDienThoai, lang);
     const errPw = validatePassword(matKhau, lang);
     const errConfirm = validatePasswordMatch(matKhau, confirmPassword, lang);
-    const errCCCD = validateCCCD(soCCCD, lang, true);
+    const errDob = validateDateOfBirth(ngaySinh, lang);
 
     const newErrors = {
       hoTen: errName,
@@ -62,7 +66,7 @@ export function RegisterForm({
       soDienThoai: errPhone,
       matKhau: errPw,
       confirmPassword: errConfirm,
-      soCCCD: errCCCD,
+      ngaySinh: errDob,
     };
 
     setErrors(newErrors);
@@ -76,7 +80,7 @@ export function RegisterForm({
       email: email.trim().toLowerCase(),
       matKhau,
       soDienThoai: soDienThoai.trim(),
-      soCCCD: soCCCD.trim() || undefined,
+      ngaySinh,
     });
   };
 
@@ -120,8 +124,7 @@ export function RegisterForm({
       {/* Email */}
       <div className={styles.fieldGroup}>
         <label htmlFor="reg-email" className={styles.label}>
-          {lang === "vi" ? "Email" : "Email Address"}{" "}
-          <span className="text-rose-500 font-bold">*</span>
+          {lang === "vi" ? "Email" : "Email Address"}
         </label>
         <input
           id="reg-email"
@@ -143,6 +146,11 @@ export function RegisterForm({
           disabled={isLoading}
         />
         <FieldError error={errors.email} id="reg-email-error" />
+        <p className="text-[11px] text-slate-500 mt-1">
+          {lang === "vi"
+            ? "Không bắt buộc — dùng để đặt lại mật khẩu khi quên. Bỏ trống thì đăng nhập bằng số điện thoại ngay."
+            : "Optional — used to reset your password. Leave blank to sign in with your phone right away."}
+        </p>
       </div>
 
       {/* Số điện thoại */}
@@ -242,46 +250,36 @@ export function RegisterForm({
         <FieldError error={errors.confirmPassword} id="reg-confirm-error" />
       </div>
 
-      {/* Số CCCD (Tùy chọn) */}
+      {/* Ngày sinh */}
       <div className={styles.fieldGroup}>
-        <div className="flex items-center justify-between">
-          <label htmlFor="reg-cccd" className={styles.label}>
-            {lang === "vi"
-              ? "Số Căn cước công dân (CCCD)"
-              : "Citizen ID (CCCD)"}
-          </label>
-          <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-            {lang === "vi" ? "Tùy chọn" : "Optional"}
-          </span>
-        </div>
+        <label htmlFor="reg-dob" className={styles.label}>
+          {lang === "vi" ? "Ngày sinh" : "Date of birth"}{" "}
+          <span className="text-rose-500 font-bold">*</span>
+        </label>
         <input
-          id="reg-cccd"
-          type="text"
-          inputMode="numeric"
-          maxLength={12}
-          className={`${styles.input} ${errors.soCCCD ? "border-rose-400 focus:border-rose-500 ring-1 ring-rose-200" : ""}`}
-          placeholder={
-            lang === "vi"
-              ? "Nhập số CCCD (12 chữ số)"
-              : "Enter 12-digit Citizen ID"
-          }
-          value={soCCCD}
+          id="reg-dob"
+          type="date"
+          min="1900-01-01"
+          max={homNay}
+          autoComplete="bday"
+          className={`${styles.input} ${errors.ngaySinh ? "border-rose-400 focus:border-rose-500 ring-1 ring-rose-200" : ""}`}
+          value={ngaySinh}
           onChange={(event) => {
-            clearFieldError("soCCCD");
-            setSoCCCD(event.target.value.replace(/\D/g, ""));
+            clearFieldError("ngaySinh");
+            setNgaySinh(event.target.value);
           }}
           onBlur={() => {
-            if (soCCCD.trim()) {
-              setErrors((prev) => ({ ...prev, soCCCD: validateCCCD(soCCCD, lang, true) }));
+            if (ngaySinh) {
+              setErrors((prev) => ({ ...prev, ngaySinh: validateDateOfBirth(ngaySinh, lang) }));
             }
           }}
           disabled={isLoading}
         />
-        <FieldError error={errors.soCCCD} id="reg-cccd-error" />
+        <FieldError error={errors.ngaySinh} id="reg-dob-error" />
         <p className="text-[11px] text-teal-800 bg-teal-50 border border-teal-200/80 rounded-lg p-2.5 mt-1.5 leading-relaxed">
-          💡 {lang === "vi"
-            ? "Nhập số CCCD đã dùng khi đặt lịch khám vãng lai (Khách) để hệ thống tự động đồng bộ và liên kết toàn bộ lịch sử khám bệnh cũ vào tài khoản mới của bạn."
-            : "Enter the National ID (CCCD) used during guest bookings to automatically sync all your previous medical records into your new account."}
+          {lang === "vi"
+            ? "Nếu bạn đã từng đặt lịch bằng số điện thoại này, hồ sơ khám cũ sẽ tự gắn vào tài khoản khi họ tên và ngày sinh trùng khớp."
+            : "If you booked before with this phone number, your past visits are linked to the account automatically when your name and date of birth match."}
         </p>
       </div>
 

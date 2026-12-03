@@ -43,6 +43,7 @@ import {
 } from "@/hooks/useBooking";
 import { formatFullDate } from "@/utils/dateFormatting";
 import { AppointmentReviewSection } from "./components/AppointmentReviewSection";
+import { TicketDetailModal } from "./TicketDetailModal";
 import styles from "./MyAppointmentsPage.module.css";
 
 type TabStatus = "upcoming" | "done" | "cancelled";
@@ -127,6 +128,21 @@ export function MyAppointmentsPage() {
     }
     setSearchParams(nextParams, { replace: ticket === null });
   }, [searchParams, setSearchParams]);
+
+  // "Chi tiết": the ticket modal, deep-linked by ?phieu=<code> (opening pushes, so browser Back closes it)
+  const selectedPhieu = searchParams.get("phieu") || null;
+  const setSelectedPhieu = useCallback(
+    (phieu: string | null, replace = phieu === null) => {
+      const nextParams = new URLSearchParams(searchParams);
+      if (phieu) {
+        nextParams.set("phieu", phieu);
+      } else {
+        nextParams.delete("phieu");
+      }
+      setSearchParams(nextParams, { replace });
+    },
+    [searchParams, setSearchParams],
+  );
 
   const handleCloseModal = useCallback(
     () => setSelectedTicket(null),
@@ -516,7 +532,7 @@ export function MyAppointmentsPage() {
               <button
                 type="button"
                 className={`${styles.btnSmall} ${styles.btnSmallOutline}`}
-                onClick={() => setSelectedTicket(appt.maPhieuKham)}
+                onClick={() => setSelectedPhieu(appt.maPhieuKham)}
                 aria-label={`${vi ? "Chi tiết lịch hẹn" : "Appointment details"} ${appt.maPhieuKham}`}
               >
                 {vi ? "Chi tiết" : "Details"}
@@ -1164,11 +1180,17 @@ export function MyAppointmentsPage() {
                     </div>
                   {chiTiet.ketQua && (
                     <section className="border-t border-slate-200 pt-5 space-y-4">
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
                         <h3 className="font-bold text-slate-800 flex items-center gap-2">
                           <FileText size={18} className="text-emerald-700" />
                           {vi ? "Hồ sơ kết quả khám & Bệnh án" : "Medical Examination Record"}
                         </h3>
+                        {chiTiet.lichHen.maLuotKham && (
+                          <span className="text-xs text-slate-600">
+                            {vi ? "Mã lượt khám: " : "Examination code: "}
+                            <span className="font-mono font-bold text-slate-900">{chiTiet.lichHen.maLuotKham}</span>
+                          </span>
+                        )}
                         <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
                           {vi ? "Đã có kết luận" : "Completed Record"}
                         </span>
@@ -1473,6 +1495,27 @@ export function MyAppointmentsPage() {
             </div>
           </section>
         </div>
+      )}
+
+      {selectedPhieu && (
+        <TicketDetailModal
+          maPhieuKham={selectedPhieu}
+          linkPhieuKham={
+            allAppointments.find((appt) => appt.maPhieuKham === selectedPhieu)
+              ?.linkPhieuKham
+          }
+          onClose={() => {
+            setSelectedPhieu(null);
+            // The ticket view may have cancelled or rescheduled
+            void refetchAllAppointments();
+            void refetchListedAppointments();
+          }}
+          onChangeTicket={(maMoi) => {
+            setSelectedPhieu(maMoi, true);
+            void refetchAllAppointments();
+            void refetchListedAppointments();
+          }}
+        />
       )}
     </PatientPortal>
   );

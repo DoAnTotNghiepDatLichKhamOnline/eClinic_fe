@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
   ChevronDown,
-  ClipboardList,
+  FileText,
   KeyRound,
   LayoutDashboard,
   LogOut,
@@ -171,38 +171,36 @@ export function UserProfile({ className }: UserProfileProps) {
                 className={styles.item}
                 onClick={closeMenu}
               >
-                <ClipboardList aria-hidden="true" />
+                <UserRound aria-hidden="true" />
                 <span className={styles.itemTextBlock}>
                   <span className={styles.itemTitle}>
-                    {lang === "vi" ? "Hồ sơ bệnh nhân" : "Patient Profile"}
+                    {lang === "vi" ? "Hồ sơ & tài khoản" : "Profile & account"}
                   </span>
                   <span className={styles.itemDesc}>
                     {lang === "vi"
-                      ? "CCCD, bảo hiểm y tế, tiền sử bệnh lý"
-                      : "ID, health insurance, medical history"}
+                      ? "Đăng nhập, mật khẩu, CCCD, BHYT, tiền sử bệnh"
+                      : "Sign-in, password, ID, insurance, history"}
+                  </span>
+                </span>
+              </Link>
+              <Link
+                to="/patient/my-record"
+                className={styles.item}
+                onClick={closeMenu}
+              >
+                <FileText aria-hidden="true" />
+                <span className={styles.itemTextBlock}>
+                  <span className={styles.itemTitle}>
+                    {lang === "vi" ? "Hồ sơ người bệnh của tôi" : "My patient record"}
+                  </span>
+                  <span className={styles.itemDesc}>
+                    {lang === "vi"
+                      ? "Mọi lượt khám, đơn thuốc, kết quả"
+                      : "All visits, prescriptions, results"}
                   </span>
                 </span>
               </Link>
               <div className={styles.divider} />
-              <Link
-                to="/patient/account-info"
-                className={styles.item}
-                onClick={closeMenu}
-              >
-                <UserRound aria-hidden="true" />
-                <span className={styles.itemTextBlock}>
-                  <span className={styles.itemTitle}>
-                    {lang === "vi"
-                      ? "Thông tin tài khoản"
-                      : "Account Information"}
-                  </span>
-                  <span className={styles.itemDesc}>
-                    {lang === "vi"
-                      ? "Họ tên, điện thoại, mật khẩu, ảnh đại diện"
-                      : "Name, phone, password, avatar"}
-                  </span>
-                </span>
-              </Link>
               <Link
                 to="/patient/sessions"
                 className={styles.item}

@@ -68,7 +68,7 @@ export function DisableAccountModal({
           <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600 border border-slate-100">
             <p>
               {vi ? "Tài khoản ảnh hưởng:" : "Target account:"}{" "}
-              <strong className="text-slate-800">{user.hoTen}</strong> ({user.email})
+              <strong className="text-slate-800">{user.hoTen}</strong> ({user.email ?? user.soDienThoai ?? "—"})
             </p>
             <p className="mt-1 text-slate-500">
               {vi

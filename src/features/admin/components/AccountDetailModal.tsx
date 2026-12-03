@@ -106,7 +106,7 @@ export function AccountDetailModal({ userId, onClose }: AccountDetailModalProps)
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                  <Mail size={13} /> {chiTiet.email}
+                  <Mail size={13} /> {chiTiet.email ?? "—"}
                 </p>
               </div>
             </div>

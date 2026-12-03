@@ -21,7 +21,6 @@ import { notifyAuth } from "@/utils/authNotification";
 import {
   validateFullName,
   validatePhoneNumber,
-  validateCCCD,
 } from "@/utils/formValidators";
 import type {
   CaLamViecResponse,
@@ -65,7 +64,6 @@ export function AdminBookOnBehalfModal({
   // Form patient fields
   const [hoTen, setHoTen] = useState("");
   const [soDienThoai, setSoDienThoai] = useState("");
-  const [soCccd, setSoCccd] = useState("");
   const [ngaySinh, setNgaySinh] = useState("");
   const [gioiTinh, setGioiTinh] = useState<"NAM" | "NU">("NAM");
   const [diaChi, setDiaChi] = useState("");
@@ -77,7 +75,6 @@ export function AdminBookOnBehalfModal({
     shift?: string;
     hoTen?: string;
     soDienThoai?: string;
-    soCccd?: string;
     ngaySinh?: string;
   }>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -131,7 +128,6 @@ export function AdminBookOnBehalfModal({
   const resetForm = () => {
     setHoTen("");
     setSoDienThoai("");
-    setSoCccd("");
     setNgaySinh("");
     setGioiTinh("NAM");
     setDiaChi("");
@@ -166,7 +162,6 @@ export function AdminBookOnBehalfModal({
       : selectedShiftId;
     const nameErr = validateFullName(hoTen, lang);
     const phoneErr = validatePhoneNumber(soDienThoai, lang);
-    const cccdErr = validateCCCD(soCccd, lang, true);
     const dobErr = !ngaySinh
       ? vi
         ? "Ngày sinh không được để trống."
@@ -182,7 +177,6 @@ export function AdminBookOnBehalfModal({
       shift: shiftErr,
       hoTen: nameErr || undefined,
       soDienThoai: phoneErr || undefined,
-      soCccd: cccdErr || undefined,
       ngaySinh: dobErr || undefined,
     };
 
@@ -193,7 +187,6 @@ export function AdminBookOnBehalfModal({
       idCa: shiftIdToUse!,
       hoTen: hoTen.trim(),
       soDienThoai: soDienThoai.trim(),
-      soCccd: soCccd.trim() || undefined,
       ngaySinh: ngaySinh.trim(),
       gioiTinh,
       diaChi: diaChi.trim() || undefined,
@@ -453,25 +446,6 @@ export function AdminBookOnBehalfModal({
                     <span>{vi ? "Nữ" : "Female"}</span>
                   </label>
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  {vi ? "Số CCCD (12 chữ số)" : "National ID (CCCD)"}
-                </label>
-                <input
-                  type="text"
-                  maxLength={12}
-                  value={soCccd}
-                  onChange={(e) => setSoCccd(e.target.value)}
-                  placeholder="001200000001"
-                  className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-800 focus:border-teal-500 focus:outline-none"
-                />
-                {errors.soCccd && (
-                  <p className="mt-1 text-[11px] text-rose-600 font-medium">
-                    {errors.soCccd}
-                  </p>
-                )}
               </div>
 
               <div>

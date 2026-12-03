@@ -13,6 +13,7 @@ import type {
   ChiTietHoSoBenhNhanResponse,
   SuaHoSoBenhNhanRequest,
   TuChoiLienKetRequest,
+  YeuCauGopHoSoResponse,
   GetDanhGiaQuanTriParams,
   DanhGiaQuanTriResponse,
   TongQuanQuanTriResponse,
@@ -188,6 +189,34 @@ export const adminBookingService = {
   tuChoiLienKetHoSo: async (id: number, data: TuChoiLienKetRequest) => {
     const response = await axiosClient.post<ApiResponse<void>>(
       `/api/booking/quan-tri/ho-so-benh-nhan/${id}/tu-choi`,
+      data,
+    );
+    return response.data;
+  },
+
+  /** Record merge requests (same national ID, two different accounts) waiting for approval, oldest first */
+  getYeuCauGopHoSoQuanTri: async (params?: {
+    trang?: number;
+    kichThuoc?: number;
+  }) => {
+    const response = await axiosClient.get<
+      ApiResponse<PageResponse<YeuCauGopHoSoResponse>>
+    >("/api/booking/quan-tri/ho-so-benh-nhan/gop-cho-duyet", { params });
+    return response.data;
+  },
+
+  /** Approve a record merge: the record holding the national ID keeps its account */
+  duyetGopHoSo: async (id: number) => {
+    const response = await axiosClient.post<ApiResponse<void>>(
+      `/api/booking/quan-tri/ho-so-benh-nhan/gop/${id}/duyet`,
+    );
+    return response.data;
+  },
+
+  /** Decline a record merge: both records stay as they are */
+  tuChoiGopHoSo: async (id: number, data: TuChoiLienKetRequest) => {
+    const response = await axiosClient.post<ApiResponse<void>>(
+      `/api/booking/quan-tri/ho-so-benh-nhan/gop/${id}/tu-choi`,
       data,
     );
     return response.data;
@@ -465,7 +494,7 @@ export const adminBookingService = {
   /** Cấp lại link phiếu khám/sổ khám qua email hoặc màn hình tại quầy tiếp đón */
   capLaiLienKetPhieuKham: async (
     id: number,
-    data: { cccd: string; cachGui: "EMAIL" | "MAN_HINH" },
+    data: { cccd?: string; soDienThoai?: string; cachGui: "EMAIL" | "MAN_HINH" },
   ) => {
     const response = await axiosClient.post<
       ApiResponse<{

@@ -1,4 +1,4 @@
-import type { GioiTinh, TrangThaiLichHen } from "./common.type";
+import type { GioiTinh, QuanHeGiamHo, TrangThaiLichHen } from "./common.type";
 
 export interface SinhHieu {
   mach?: number;
@@ -102,6 +102,8 @@ export interface HoSoBenhNhanEMR {
   soBaoHiemYTe?: string | null;
   tienSuBenhLy?: string | null;
   daLienKetTaiKhoan?: boolean;
+  /** Mã người bệnh (BN…) cố định của hồ sơ. */
+  maNguoiBenh?: string | null;
 }
 
 export interface LichHenEMR {
@@ -124,6 +126,7 @@ export interface LichHenEMR {
   };
   nguoiGiamHo?: {
     hoTen: string;
+    quanHe?: QuanHeGiamHo | null;
     soDienThoai: string;
   } | null;
 }
@@ -143,11 +146,22 @@ export interface LanKhamTruocItem {
   ketQua?: KetQuaKhamChiTiet | null;
 }
 
+/** Giấy tờ còn thiếu trước khi hoàn thành khám (DinhDanhKhiKham.Thieu ở backend). */
+export type DinhDanhConThieu = "CCCD" | "CCCD_GIAM_HO" | "SO_BAO_HIEM_Y_TE";
+
 export interface HoSoKhamResponse {
   lichHen: LichHenEMR;
   hoSoBenhNhan: HoSoBenhNhanEMR;
   lanKhamTruoc: LanKhamTruocItem[];
   ketQua?: KetQuaKhamChiTiet | null;
+  /** Bệnh nhân khai có BHYT lúc đặt lịch: số thẻ BHYT bắt buộc trước khi hoàn thành khám. */
+  coBaoHiemYTe: boolean;
+  /** CCCD người giám hộ đã ghi cho lượt khám này. */
+  cccdGiamHo?: string | null;
+  /** Số CCCD đã nhập thuộc hồ sơ của tài khoản khác: chờ quản trị viên duyệt gộp, vẫn hoàn thành khám được. */
+  choGopHoSo: boolean;
+  /** Rỗng = đủ giấy tờ để hoàn thành khám. */
+  dinhDanhConThieu: DinhDanhConThieu[];
 }
 
 export interface SuaHoSoBenhNhanEMRRequest {
@@ -158,6 +172,8 @@ export interface SuaHoSoBenhNhanEMRRequest {
   cccd?: string;
   soBaoHiemYTe?: string;
   diaChi?: string;
+  /** CCCD người giám hộ trên lịch hẹn, cho trẻ dưới 14 tuổi chưa có CCCD. */
+  cccdGiamHo?: string;
 }
 
 export interface LichHenTrongNgayParams {

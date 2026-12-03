@@ -2,15 +2,16 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/shared/components/ui/Button";
-import { validateEmail, validatePassword } from "@/utils/formValidators";
+import { validateLoginIdentifier, validatePassword } from "@/utils/formValidators";
 import { FieldError } from "@/utils/passwordMatchValidator";
 import type { Lang } from "@/types/i18n";
 import styles from "./LoginPagePatient.module.css";
 
 type LoginFormProps = {
   lang: Lang;
-  email: string;
-  onEmailChange: (email: string) => void;
+  /** Phone number or email */
+  identifier: string;
+  onIdentifierChange: (identifier: string) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>, password: string) => void;
   onForgotPassword: () => void;
   onGoogleLogin?: () => void;
@@ -19,26 +20,26 @@ type LoginFormProps = {
 
 export function LoginForm({
   lang,
-  email,
-  onEmailChange,
+  identifier,
+  onIdentifierChange,
   onSubmit,
   onForgotPassword,
   onGoogleLogin,
   isLoading = false,
 }: LoginFormProps) {
   const [password, setPassword] = useState("");
-  const [emailError, setEmailError] = useState<string | null>(null);
+  const [identifierError, setIdentifierError] = useState<string | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const errEmail = validateEmail(email, lang);
+    const errIdentifier = validateLoginIdentifier(identifier, lang);
     const errPw = validatePassword(password, lang);
 
-    setEmailError(errEmail);
+    setIdentifierError(errIdentifier);
     setPasswordError(errPw);
 
-    if (errEmail || errPw) {
+    if (errIdentifier || errPw) {
       return;
     }
 
@@ -49,32 +50,32 @@ export function LoginForm({
     <form onSubmit={handleSubmit} className={styles.form} noValidate>
       <div className={styles.fieldGroup}>
         <label htmlFor="login-email" className={styles.label}>
-          {lang === "vi" ? "Địa chỉ Email" : "Email Address"}
+          {lang === "vi" ? "Số điện thoại hoặc email" : "Phone number or email"}
         </label>
         <input
           id="login-email"
-          type="email"
-          autoComplete="email"
+          type="text"
+          autoComplete="username"
           maxLength={255}
-          className={`${styles.input} ${emailError ? "border-rose-400 focus:border-rose-500 ring-1 ring-rose-200" : ""}`}
+          className={`${styles.input} ${identifierError ? "border-rose-400 focus:border-rose-500 ring-1 ring-rose-200" : ""}`}
           placeholder={
             lang === "vi"
-              ? "Nhập địa chỉ email của bạn"
-              : "Enter your email address"
+              ? "VD: 0912345678 hoặc ten@email.com"
+              : "e.g. 0912345678 or name@email.com"
           }
-          value={email}
+          value={identifier}
           onChange={(event) => {
-            onEmailChange(event.target.value);
-            if (emailError) setEmailError(null);
+            onIdentifierChange(event.target.value);
+            if (identifierError) setIdentifierError(null);
           }}
           onBlur={() => {
-            if (email.trim()) {
-              setEmailError(validateEmail(email, lang));
+            if (identifier.trim()) {
+              setIdentifierError(validateLoginIdentifier(identifier, lang));
             }
           }}
           disabled={isLoading}
         />
-        <FieldError error={emailError} id="login-email-error" />
+        <FieldError error={identifierError} id="login-email-error" />
       </div>
 
       <div className={styles.fieldGroup}>

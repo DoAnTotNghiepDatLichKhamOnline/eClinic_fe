@@ -14,6 +14,8 @@ export function RegisterPagePatient() {
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [registeredEmail, setRegisteredEmail] = useState("");
+  /** Phone of a phone-only account: it is active at once and signs in with this phone. */
+  const [readyPhone, setReadyPhone] = useState("");
   const [isResendingVerification, setIsResendingVerification] =
     useState(false);
   const [resendMessage, setResendMessage] = useState("");
@@ -22,16 +24,21 @@ export function RegisterPagePatient() {
   const handleRegisterSubmit = async (data: PatientRegistrationData) => {
     setIsSubmitting(true);
     try {
+      const email = data.email.trim();
       const response = await authService.dangKy({
         hoTen: data.hoTen,
-        email: data.email,
-        matKhau: data.matKhau,
         soDienThoai: data.soDienThoai,
-        cccd: data.soCCCD || undefined,
+        ...(email ? { email } : {}),
+        matKhau: data.matKhau,
+        ngaySinh: data.ngaySinh,
       });
 
       if (response.thanhCong) {
-        setRegisteredEmail(data.email);
+        if (response.duLieu?.trangThai === "DA_KICH_HOAT") {
+          setReadyPhone(data.soDienThoai);
+        } else {
+          setRegisteredEmail(email);
+        }
       } else {
         throw new Error(response.thongDiep || "Đăng ký không thành công");
       }
@@ -132,7 +139,29 @@ export function RegisterPagePatient() {
                 </p>
               </div>
 
-              {registeredEmail ? (
+              {readyPhone ? (
+                <div className="space-y-4" role="status">
+                  <p className="text-sm leading-6 text-slate-700">
+                    {lang === "vi"
+                      ? `Tài khoản đã sẵn sàng. Đăng nhập bằng số điện thoại ${readyPhone} và mật khẩu vừa tạo.`
+                      : `Your account is ready. Sign in with phone number ${readyPhone} and the password you just set.`}
+                  </p>
+                  <p className="text-xs leading-5 text-slate-500">
+                    {lang === "vi"
+                      ? "Tài khoản chưa có email nên không đặt lại mật khẩu qua email được. Bạn có thể thêm email ở trang Hồ sơ & tài khoản."
+                      : "The account has no email, so a password reset link can't be sent. You can add an email on the Profile & account page."}
+                  </p>
+                  <button
+                    type="button"
+                    className="rounded-lg bg-emerald-900 px-4 py-2 text-sm font-semibold text-white"
+                    onClick={() =>
+                      navigate("/login", { state: { tenDangNhap: readyPhone } })
+                    }
+                  >
+                    {lang === "vi" ? "Đăng nhập ngay" : "Sign in now"}
+                  </button>
+                </div>
+              ) : registeredEmail ? (
                 <div className="space-y-4" role="status">
                   <p className="text-sm leading-6 text-slate-700">
                     {lang === "vi"

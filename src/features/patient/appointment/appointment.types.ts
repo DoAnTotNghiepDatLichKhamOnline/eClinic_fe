@@ -35,7 +35,6 @@ export interface AppointmentFormValues {
   patientDob: string; // Bắt buộc (YYYY-MM-DD)
   patientGender: GioiTinh; // Bắt buộc ('NAM' | 'NU' | 'KHAC')
   patientPhone: string; // Bắt buộc đối với người lớn
-  patientCccd: string; // Bắt buộc đối với người lớn (12 số)
   patientEmail?: string;
   patientAddress?: string;
   reason: string; // Bắt buộc
@@ -46,11 +45,9 @@ export interface AppointmentFormValues {
 
   // Bảo hiểm y tế
   hasHealthInsurance?: boolean; // Có thẻ BHYT hay không
-  healthInsuranceNumber?: string; // Mã thẻ BHYT (nếu có)
 
   // 3. Thông tin người giám hộ (Bắt buộc khi < 18 tuổi hoặc Khoa Nhi)
   guardianName?: string;
-  guardianCccd?: string;
   guardianPhone?: string;
   guardianRelationship?: QuanHeGiamHo;
 }

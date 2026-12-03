@@ -24,6 +24,7 @@ import {
   getUpcomingBookingDays,
   calculateAgeInYears,
   isSpecialtyPediatric,
+  isSameName,
 } from "./appointment.utils";
 import { ServiceTimeStep } from "./components/ServiceTimeStep";
 import { PatientInfoStep } from "./components/PatientInfoStep";
@@ -115,17 +116,17 @@ export function AppointmentBookingPage() {
     patientDob: "",
     patientGender: "NAM",
     patientPhone: "",
-    patientCccd: "",
     patientEmail: user?.email || "",
     reason: "",
     childDob: "",
     childGender: "",
     guardianName: "",
-    guardianCccd: "",
     guardianPhone: "",
     guardianRelationship: "CHA",
   });
   const [bookForSelf, setBookForSelf] = useState(true);
+  // Tăng khi bấm "Đặt lịch khác" để các effect điền sẵn chạy lại trên form vừa xoá
+  const [prefillRound, setPrefillRound] = useState(0);
   const saveRelative = true;
   const { thongTin: bookingInfo } = useThongTinDatLich(
     user?.role === "patient",
@@ -142,15 +143,13 @@ export function AppointmentBookingPage() {
         patientDob: profile.ngaySinh ?? previous.patientDob,
         patientGender: profile.gioiTinh ?? previous.patientGender,
         patientPhone: profile.soDienThoai ?? previous.patientPhone,
-        patientCccd: profile.cccd ?? previous.patientCccd,
         patientAddress: profile.diaChi ?? previous.patientAddress,
         patientEmail: bookingInfo.emailTaiKhoan || previous.patientEmail,
         childDob: profile.ngaySinh ?? previous.childDob,
         childGender: profile.gioiTinh ?? previous.childGender,
         hasHealthInsurance: Boolean(profile.soBaoHiemYTe),
-        healthInsuranceNumber: profile.soBaoHiemYTe ?? previous.healthInsuranceNumber,
       }));
-  }, [bookingInfo, user?.role]);
+  }, [bookingInfo, user?.role, prefillRound]);
 
   // Fetch danh sách chuyên khoa để resolve tên & kiểm tra chuyên khoa Nhi
   const { danhSach: danhSachChuyenKhoa } = useDanhSachChuyenKhoa({
@@ -209,8 +208,14 @@ export function AppointmentBookingPage() {
   );
 
   const isPediatric = isSpecialtyPediatric(selectedSpecialty?.tenChuyenKhoa);
+  // Cùng quy tắc với validateForm: khoa Nhi hoặc người khám dưới 18 tuổi thì cần người giám hộ
+  const dobForAge = isPediatric ? formValues.childDob : formValues.patientDob;
+  const needsGuardian =
+    isPediatric ||
+    (dobForAge ? calculateAgeInYears(dobForAge, formValues.date) < 18 : false);
+  const accountPhone = user?.phone || bookingInfo?.banThan?.soDienThoai || "";
 
-  // Điền sẵn thông tin khi bệnh nhân đã đăng nhập
+  // Điền sẵn thông tin khi bệnh nhân đã đăng nhập; người giám hộ mặc định là chủ tài khoản
   useEffect(() => {
     if (user?.role !== "patient") return;
     setFormValues((previous) => ({
@@ -220,15 +225,15 @@ export function AppointmentBookingPage() {
         : previous.patientName || user.name,
       patientPhone: isPediatric
         ? previous.patientPhone
-        : previous.patientPhone || user.phone || "",
-      guardianName: isPediatric
+        : previous.patientPhone || accountPhone,
+      guardianName: needsGuardian
         ? previous.guardianName || user.name
         : previous.guardianName,
-      guardianPhone: isPediatric
-        ? previous.guardianPhone || user.phone || ""
+      guardianPhone: needsGuardian
+        ? previous.guardianPhone || accountPhone
         : previous.guardianPhone,
     }));
-  }, [user, isPediatric]);
+  }, [user, isPediatric, needsGuardian, accountPhone, prefillRound]);
 
   // Đồng bộ routerState khi chuyển trang
   useEffect(() => {
@@ -378,9 +383,7 @@ export function AppointmentBookingPage() {
     const isMinor = isPediatric || (effectiveDob ? ageYears < 18 : false);
 
     const cleanPatientPhone = formValues.patientPhone.replace(/\s+/g, "");
-    const cleanPatientCccd = formValues.patientCccd.replace(/\s+/g, "");
     const cleanGuardianPhone = (formValues.guardianPhone || "").replace(/\s+/g, "");
-    const cleanGuardianCccd = (formValues.guardianCccd || "").replace(/\s+/g, "");
 
     if (isMinor) {
       // Người giám hộ bắt buộc
@@ -389,18 +392,6 @@ export function AppointmentBookingPage() {
           lang === "vi"
             ? "Người khám dưới 18 tuổi bắt buộc điền họ tên người giám hộ."
             : "Guardian name is required for minors.";
-      }
-
-      if (!cleanGuardianCccd) {
-        errors.guardianCccd =
-          lang === "vi"
-            ? "Vui lòng nhập số CCCD của người giám hộ (12 chữ số)."
-            : "Guardian Citizen ID (12 digits) is required.";
-      } else if (!/^\d{12}$/.test(cleanGuardianCccd)) {
-        errors.guardianCccd =
-          lang === "vi"
-            ? "Số CCCD người giám hộ phải gồm đúng 12 chữ số."
-            : "Guardian ID must be exactly 12 digits.";
       }
 
       if (!cleanGuardianPhone) {
@@ -415,7 +406,7 @@ export function AppointmentBookingPage() {
             : "Guardian phone must be 10 digits starting with 0.";
       }
     } else {
-      // Người lớn (>= 18 tuổi): Bắt buộc Số điện thoại & CCCD 12 số
+      // Người lớn (>= 18 tuổi): bắt buộc số điện thoại (định danh hồ sơ khám)
       if (!cleanPatientPhone) {
         errors.patientPhone =
           lang === "vi"
@@ -426,18 +417,6 @@ export function AppointmentBookingPage() {
           lang === "vi"
             ? "Số điện thoại phải đúng 10 chữ số, bắt đầu bằng số 0 (VD: 0912 345 678)."
             : "Phone number must be exactly 10 digits starting with 0.";
-      }
-
-      if (!cleanPatientCccd) {
-        errors.patientCccd =
-          lang === "vi"
-            ? "Số CCCD là định danh bắt buộc đối với người khám từ đủ 18 tuổi."
-            : "Citizen ID (CCCD) is required for adult patients.";
-      } else if (!/^\d{12}$/.test(cleanPatientCccd)) {
-        errors.patientCccd =
-          lang === "vi"
-            ? "Số CCCD phải gồm đúng 12 chữ số hợp lệ."
-            : "Citizen ID must be exactly 12 digits.";
       }
     }
 
@@ -501,8 +480,15 @@ export function AppointmentBookingPage() {
 
       const cleanPatientPhone = formValues.patientPhone.replace(/\s+/g, "");
       const cleanGuardianPhone = (formValues.guardianPhone || "").replace(/\s+/g, "");
-      const cleanPatientCccd = formValues.patientCccd?.replace(/\s+/g, "");
-      const cleanGuardianCccd = formValues.guardianCccd?.replace(/\s+/g, "");
+      // "Đặt cho bản thân" chỉ khi người khám là người lớn trùng họ tên (và ngày sinh, nếu hồ sơ đã có) với hồ sơ của
+      // tài khoản; còn lại là đặt cho người thân (backend từ chối "bản thân" khi họ tên / ngày sinh không khớp)
+      const ownProfile = bookingInfo?.banThan;
+      const datChoBanThan =
+        user?.role === "patient" &&
+        bookForSelf &&
+        !isMinor &&
+        isSameName(formValues.patientName, ownProfile?.hoTen ?? user.name) &&
+        (!ownProfile?.ngaySinh || ownProfile.ngaySinh === effectiveDob);
 
       const requestPayload: DatLichRequest = {
         idLichLamViec: idLichLamViecNum,
@@ -513,28 +499,21 @@ export function AppointmentBookingPage() {
           (isPediatric
             ? "Khám bệnh cho trẻ"
             : "Khám sức khỏe tổng quát / Theo yêu cầu"),
-        datChoBanThan: Boolean(user?.role === "patient" && bookForSelf),
-        luuNguoiThan: Boolean(
-          user?.role === "patient" && !bookForSelf && saveRelative,
-        ),
+        datChoBanThan,
+        luuNguoiThan: user?.role === "patient" && !datChoBanThan && saveRelative,
         benhNhan: {
           hoTen: formValues.patientName.trim(),
           ngaySinh: effectiveDob!,
           gioiTinh: formValues.patientGender,
           soDienThoai: cleanPatientPhone || cleanGuardianPhone,
-          cccd: cleanPatientCccd || undefined,
           email: formValues.patientEmail?.trim() || user?.email || undefined,
-          soBaoHiemYTe:
-            formValues.hasHealthInsurance && formValues.healthInsuranceNumber?.trim()
-              ? formValues.healthInsuranceNumber.trim().toUpperCase()
-              : undefined,
+          coBaoHiemYTe: Boolean(formValues.hasHealthInsurance),
         },
         nguoiGiamHo: isMinor
           ? {
               hoTen: formValues.guardianName!.trim(),
               quanHe: formValues.guardianRelationship ?? "CHA",
               soDienThoai: cleanGuardianPhone,
-              cccd: cleanGuardianCccd!,
             }
           : undefined,
       };
@@ -588,6 +567,8 @@ export function AppointmentBookingPage() {
   const handleBookAnother = () => {
     setIsSuccessModalOpen(false);
     setBookingResult(null);
+    // Chạy lại các bước điền sẵn từ tài khoản sau khi xoá form
+    setPrefillRound((round) => round + 1);
     setFormValues((prev) => ({
       ...prev,
       slotId: "",
@@ -599,14 +580,11 @@ export function AppointmentBookingPage() {
       patientDob: "",
       patientGender: "NAM",
       patientPhone: "",
-      patientCccd: "",
       childDob: "",
       childGender: "",
       guardianName: "",
-      guardianCccd: "",
       guardianPhone: "",
       hasHealthInsurance: false,
-      healthInsuranceNumber: "",
     }));
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -648,8 +626,8 @@ export function AppointmentBookingPage() {
               </h1>
               <p className="text-sm sm:text-base text-emerald-100/90 leading-relaxed">
                 {lang === "vi"
-                  ? "Chủ động lựa chọn chuyên khoa, bác sĩ, ngày và khung giờ khám mong muốn. Hồ sơ sức khỏe được liên kết tự động qua số CCCD."
-                  : "Choose your preferred specialty, doctor, date, and time slot. Your health records are securely linked via Citizen ID."}
+                  ? "Chủ động lựa chọn chuyên khoa, bác sĩ, ngày và khung giờ khám mong muốn. Hồ sơ sức khỏe được liên kết tự động qua số điện thoại của bạn."
+                  : "Choose your preferred specialty, doctor, date, and time slot. Your health records are linked automatically by your phone number."}
               </p>
 
               {!isLoadingSession && !user && (
