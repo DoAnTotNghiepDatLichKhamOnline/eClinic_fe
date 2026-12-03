@@ -229,7 +229,7 @@ export function formatPhoneNumber(value?: string | null): string {
 /**
  * Họ tên ở dạng so sánh: bỏ dấu tiếng Việt, đ -> d, chữ thường, gộp khoảng trắng (như ChuanHoaTen.khongDau ở backend)
  */
-function normalizeName(value?: string | null): string {
+export function normalizeName(value?: string | null): string {
   return (value ?? "")
     .trim()
     .replace(/\s+/g, " ")
