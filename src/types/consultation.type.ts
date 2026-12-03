@@ -82,6 +82,33 @@ export interface KetQuaKhamChiTiet {
   linkSoKham?: string | null;
 }
 
+/**
+ * Phần chỉ đọc của một kết quả khám, đủ để hiển thị hồ sơ bệnh án.
+ * Cả `KetQuaKhamResponse` (bệnh nhân) và `KetQuaKhamChiTiet` (bác sĩ) đều khớp kiểu này.
+ */
+export interface ExamResultRecordData {
+  lyDoKham?: string | null;
+  khamLamSang?: string | null;
+  chanDoan: string;
+  maIcdChinh?: string | null;
+  icdChinh?: { ma: string; ten: string; manTinh?: boolean } | null;
+  chanDoanKemTheo?: string | null;
+  ghiChu?: string | null;
+  ngayTaiKhamDeXuat?: string | null;
+  sinhHieu?: SinhHieu | null;
+  donThuoc?: ReadonlyArray<{
+    tenThuoc: string;
+    hamLuong?: string | null;
+    hoatChat?: string | null;
+    lieuDung?: string | null;
+    soLanMoiNgay?: number | null;
+    ghiChuSuDung?: string | null;
+    soNgayDung?: number | null;
+    soLuong?: number | null;
+    donVi?: string | null;
+  }> | null;
+}
+
 export interface DoiChieuThongTin {
   canDoiChieu: boolean;
   hoTenDaNhap?: string | null;
