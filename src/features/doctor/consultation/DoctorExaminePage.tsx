@@ -17,7 +17,6 @@ import { useConsultation } from "@/hooks/useConsultation";
 import { PatientChartPanel } from "@/features/doctor/consultation/components/PatientChartPanel";
 import { PatientIdentityCard } from "./components/PatientIdentityCard";
 import { ClinicalExamForm } from "./components/ClinicalExamForm";
-import { PreviousVisitsSection } from "./components/PreviousVisitsSection";
 import { MedicalRecordHistoryModal } from "./components/MedicalRecordHistoryModal";
 
 interface DoctorExaminePageProps {
@@ -292,7 +291,10 @@ export function DoctorExaminePage({
       <div className="max-w-[1536px] mx-auto px-4 sm:px-6 pt-5">
         <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)]">
           {/* Hồ sơ bệnh nhân: định danh, liên hệ, tiền sử, chẩn đoán lặp lại, sinh hiệu trước */}
-          <PatientChartPanel hoSoKham={hoSoKham} />
+          <PatientChartPanel
+            hoSoKham={hoSoKham}
+            onOpenHistory={(id) => setSelectedHistoryId(id)}
+          />
 
           <div className="min-w-0 space-y-6">
             {/* Block A: Đối chiếu giấy tờ tùy thân & cập nhật hành chính */}
@@ -311,12 +313,6 @@ export function DoctorExaminePage({
               onOpenHistory={(id) => setSelectedHistoryId(id)}
               isSaving={isSavingExamResult}
               onSaveSuccess={handleExamSuccess}
-            />
-
-            {/* Block C: Lịch sử các lần khám trước của bệnh nhân */}
-            <PreviousVisitsSection
-              previousVisits={hoSoKham.lanKhamTruoc}
-              onOpenHistory={(id) => setSelectedHistoryId(id)}
             />
           </div>
         </div>
