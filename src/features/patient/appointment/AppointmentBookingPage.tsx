@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -25,6 +25,7 @@ import {
   calculateAgeInYears,
   isSpecialtyPediatric,
   isSameName,
+  readServiceTimeParams,
 } from "./appointment.utils";
 import { ServiceTimeStep } from "./components/ServiceTimeStep";
 import { PatientInfoStep } from "./components/PatientInfoStep";
@@ -77,8 +78,6 @@ export function AppointmentBookingPage() {
     }
   };
   const queryParams = new URLSearchParams(location.search);
-  const queryShiftId = queryParams.get("idLichLamViec");
-  const querySlot = queryParams.get("gioBatDauKhung") || "";
   const followupTicket = queryParams.get("followup");
 
   // Mặc định chọn ngày mai hoặc hôm nay
@@ -96,33 +95,33 @@ export function AppointmentBookingPage() {
       }
     | undefined;
 
-  const [formValues, setFormValues] = useState<AppointmentFormValues>({
-    specialtyId: routerState?.specialtyId
-      ? String(routerState.specialtyId)
-      : queryParams.get("idChuyenKhoa") || "",
-    doctorId: routerState?.doctorId
-      ? String(routerState.doctorId)
-      : queryParams.get("idBacSi") || "",
-    date: routerState?.date || queryParams.get("ngay") || defaultDate,
-    slotId: querySlot
-      ? queryShiftId
-        ? `${queryShiftId}-${querySlot}`
-        : `gop-${querySlot}`
-      : "",
-    slotTime: querySlot,
-    gioBatDauKhung: querySlot,
-    idLichLamViec: queryShiftId ? Number(queryShiftId) : undefined,
-    patientName: "",
-    patientDob: "",
-    patientGender: "NAM",
-    patientPhone: "",
-    patientEmail: user?.email || "",
-    reason: "",
-    childDob: "",
-    childGender: "",
-    guardianName: "",
-    guardianPhone: "",
-    guardianRelationship: "CHA",
+  const [formValues, setFormValues] = useState<AppointmentFormValues>(() => {
+    // routerState (chuyên khoa, bác sĩ, ngày) ưu tiên hơn query; khung giờ lấy từ query
+    const fromUrl = readServiceTimeParams(location.search);
+    return {
+      specialtyId: routerState?.specialtyId
+        ? String(routerState.specialtyId)
+        : fromUrl?.specialtyId || "",
+      doctorId: routerState?.doctorId
+        ? String(routerState.doctorId)
+        : fromUrl?.doctorId || "",
+      date: routerState?.date || fromUrl?.date || defaultDate,
+      slotId: fromUrl?.slotId || "",
+      slotTime: fromUrl?.slotTime || "",
+      gioBatDauKhung: fromUrl?.gioBatDauKhung || "",
+      idLichLamViec: fromUrl?.idLichLamViec,
+      patientName: "",
+      patientDob: "",
+      patientGender: "NAM",
+      patientPhone: "",
+      patientEmail: user?.email || "",
+      reason: "",
+      childDob: "",
+      childGender: "",
+      guardianName: "",
+      guardianPhone: "",
+      guardianRelationship: "CHA",
+    };
   });
   const [bookForSelf, setBookForSelf] = useState(true);
   // Tăng khi bấm "Đặt lịch khác" để các effect điền sẵn chạy lại trên form vừa xoá
@@ -275,6 +274,33 @@ export function AppointmentBookingPage() {
   const [formErrors, setFormErrors] = useState<
     Partial<Record<keyof AppointmentFormValues, string>>
   >({});
+
+  // Trang đang mở mà bấm gợi ý của chatbot (cùng route nên không remount): áp lại chuyên khoa,
+  // bác sĩ, ngày, khung giờ từ URL. Theo location.key để bấm lại cùng một gợi ý vẫn áp lại;
+  // lần mount đã do useState khởi tạo nên bỏ qua. Thông tin bệnh nhân giữ nguyên.
+  const [revealRequest, setRevealRequest] = useState(0);
+  const appliedLocationKeyRef = useRef(location.key);
+  useEffect(() => {
+    if (appliedLocationKeyRef.current === location.key) return;
+    appliedLocationKeyRef.current = location.key;
+    const fromUrl = readServiceTimeParams(location.search);
+    if (!fromUrl) return;
+    setFormValues((prev) => ({
+      ...prev,
+      ...fromUrl,
+      date: fromUrl.date || prev.date,
+    }));
+    setFormErrors((prev) => {
+      const next = { ...prev };
+      delete next.specialtyId;
+      delete next.doctorId;
+      delete next.date;
+      delete next.slotId;
+      return next;
+    });
+    setRevealRequest((round) => round + 1);
+  }, [location.key, location.search]);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
   const [bookingCode, setBookingCode] = useState("");
@@ -738,6 +764,7 @@ export function AppointmentBookingPage() {
                 formValues={formValues}
                 onChange={handleFieldChange}
                 errors={formErrors}
+                revealRequest={revealRequest}
               />
 
               {/* Step 2: Nhóm Thông tin Cá nhân Bệnh nhân (+ Người giám hộ nếu < 18 tuổi) */}
