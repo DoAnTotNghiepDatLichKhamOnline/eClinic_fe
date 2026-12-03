@@ -40,15 +40,14 @@ export function AppointmentBookingPage() {
   const { user, logout, isLoadingSession } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-<<<<<<< HEAD
+
   const queryClient = useQueryClient();
-=======
+
   const { startTour } = useProductTour({
     pageKey: "appointment_guest",
     steps: appointmentBookingTourSteps,
     enabled: !isLoadingSession && !user,
   });
->>>>>>> adf8fbaf6c43b35e79d3e1e411eec93afb227109
 
   const isStaffRole = user?.role === "doctor" || user?.role === "admin";
   const staffRoleTitle =
