@@ -32,9 +32,13 @@ const getRequestLanguage = () => {
 };
 
 // 2. Init Axios Client config
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.PROD ? "" : "http://localhost:8080");
+
 const axiosClient = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:8080", // Trỏ tới API Gateway (cổng 8080)
-  withCredentials: true, // Bắt buộc để trình duyệt tự động đính kèm cookie refresh token (eclinic_rt)
+  baseURL: API_BASE_URL,
+  withCredentials: true,
   headers: {
     "Content-Type": "application/json",
   },
