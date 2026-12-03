@@ -503,7 +503,7 @@ export function ClinicalExamForm({
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 2xl:grid-cols-7 gap-2.5">
             <div>
               <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
                 {lang === "vi" ? "Mạch (l/ph)" : "Pulse (bpm)"}
