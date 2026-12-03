@@ -99,3 +99,16 @@ export function formatTimeAndDate(
     ? `${time} ngày ${formatFullDate(date, language)}`
     : `${time} on ${formatFullDate(date, language)}`;
 }
+
+/**
+ * Ngày giờ gọn, giống nhau ở cả hai ngôn ngữ: "25/11/2026 · 13:30"
+ */
+export function formatDateTimeCompact(
+  value: string | Date | null | undefined,
+): string {
+  const date = parseLocalDate(value);
+  if (!date) return "—";
+
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} · ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
