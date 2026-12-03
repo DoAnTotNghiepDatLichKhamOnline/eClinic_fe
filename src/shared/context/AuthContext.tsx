@@ -91,9 +91,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const currentToken = getAccessToken();
       const savedUserStr = sessionStorage.getItem(STORAGE_KEY) || localStorage.getItem(STORAGE_KEY);
       const hasSavedUser = Boolean(savedUserStr);
-
-      // 1. Chưa đăng nhập (khách vãng lai): không gọi refresh-token tránh lỗi 401
-      if (!hasSavedUser && !currentToken) {
+      const hadSession = localStorage.getItem("eclinic_has_session") === "1";
+      if (!hasSavedUser && !currentToken && !hadSession) {
         if (isMounted) {
           setIsLoadingSession(false);
         }
@@ -138,11 +137,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         } else if (isMounted) {
           setAccessToken(null);
           setUser(null);
+          localStorage.removeItem("eclinic_has_session");
         }
       } catch {
         if (isMounted) {
           setAccessToken(null);
           setUser(null);
+          localStorage.removeItem("eclinic_has_session");
         }
       } finally {
         if (isMounted) {
@@ -161,6 +162,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (user) {
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(user));
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.setItem("eclinic_has_session", "1");
     } else {
       sessionStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(STORAGE_KEY);
@@ -257,6 +259,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       sessionStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem("eclinic_has_session");
     }
   };
 

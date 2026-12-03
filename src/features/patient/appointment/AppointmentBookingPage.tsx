@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   CalendarDays,
   ShieldCheck,
@@ -40,11 +40,15 @@ export function AppointmentBookingPage() {
   const { user, logout, isLoadingSession } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+<<<<<<< HEAD
+  const queryClient = useQueryClient();
+=======
   const { startTour } = useProductTour({
     pageKey: "appointment_guest",
     steps: appointmentBookingTourSteps,
     enabled: !isLoadingSession && !user,
   });
+>>>>>>> adf8fbaf6c43b35e79d3e1e411eec93afb227109
 
   const isStaffRole = user?.role === "doctor" || user?.role === "admin";
   const staffRoleTitle =
@@ -540,6 +544,7 @@ export function AppointmentBookingPage() {
 
       if (response.thanhCong && response.duLieu) {
         const result = response.duLieu;
+        void queryClient.invalidateQueries({ queryKey: ["booking"] });
         setBookingResult(result);
         const code = result.maTraCuu || result.maPhieuKham;
         setBookingCode(code);
@@ -609,7 +614,7 @@ export function AppointmentBookingPage() {
 
   const handleGoHome = () => {
     setIsSuccessModalOpen(false);
-    navigate(user?.role === "patient" ? "/patient/appointments" : "/home");
+    navigate(user?.role === "patient" ? "/patient/my-appointments" : "/home");
   };
 
   const specialtyDisplayName = selectedSpecialty

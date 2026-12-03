@@ -275,7 +275,7 @@ export function AppointmentTicketPage() {
           {error || (vi ? "Không tìm thấy phiếu khám." : "Ticket not found.")}
         </p>
         <Link
-          to="/my-appointments"
+          to={isPatientAccount ? "/patient/my-appointments" : "/my-appointments"}
           className="mb-3 inline-flex rounded-xl border border-emerald-800 px-5 py-2.5 text-sm font-bold text-emerald-900 hover:bg-emerald-50"
         >
           {t({ en: "Look up another appointment", vi: "Tra cứu lịch khám khác" })}
@@ -296,7 +296,7 @@ export function AppointmentTicketPage() {
     <main className="mx-auto max-w-xl px-4 py-8 text-slate-800">
       <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-2">
         <Link
-          to="/my-appointments"
+          to={isPatientAccount ? "/patient/my-appointments" : "/my-appointments"}
           className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-800 transition hover:text-emerald-950"
         >
           <ArrowLeft size={16} />

@@ -32,6 +32,12 @@ export default defineConfig({
     ],
   },
   server: {
+    proxy: {
+      "/api": {
+        target: "https://eclinic-api.duckdns.org",
+        changeOrigin: true,
+      },
+    },
     warmup: {
       clientFiles: [
         "./src/main.tsx",
