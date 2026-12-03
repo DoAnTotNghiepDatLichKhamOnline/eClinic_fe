@@ -2,10 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   ArrowLeft,
-  Calendar,
   Clock,
-  User,
-  Phone,
   FileText,
   AlertCircle,
   Loader2,
@@ -15,9 +12,9 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { useLanguage } from "@/shared/context/LanguageContext";
-import { nhanQuanHeGiamHo } from "@/utils/guardianRelationship";
 import { notifyAuth } from "@/utils/authNotification";
 import { useConsultation } from "@/hooks/useConsultation";
+import { PatientChartPanel } from "@/features/doctor/consultation/components/PatientChartPanel";
 import { PatientIdentityCard } from "./components/PatientIdentityCard";
 import { ClinicalExamForm } from "./components/ClinicalExamForm";
 import { PreviousVisitsSection } from "./components/PreviousVisitsSection";
@@ -232,7 +229,7 @@ export function DoctorExaminePage({
     <div className="min-h-screen bg-slate-50/60 pb-28">
       {/* 1. Sticky Breadcrumb Navigation Bar */}
       <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 py-3.5 shadow-xs">
-        <div className="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div className="max-w-[1536px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -291,114 +288,37 @@ export function DoctorExaminePage({
         </div>
       </div>
 
-      {/* 2. Top Patient Banner Summary */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-5">
-        <div className="bg-white rounded-xl border border-slate-200/80 p-4 sm:p-5 shadow-xs mb-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div className="flex items-center gap-4">
-            <div className="w-12 h-12 rounded-xl bg-teal-600 text-white flex items-center justify-center font-black text-lg shrink-0 shadow-sm">
-              #{lichHen.soThuTu}
-            </div>
-            <div>
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <h1 className="text-xl font-black text-slate-800">
-                  {hoSoBenhNhan.hoTen}
-                </h1>
-                <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">
-                  {hoSoBenhNhan.gioiTinh === "NAM"
-                    ? lang === "vi"
-                      ? "Nam"
-                      : "Male"
-                    : hoSoBenhNhan.gioiTinh === "NU"
-                      ? lang === "vi"
-                        ? "Nữ"
-                        : "Female"
-                      : lang === "vi"
-                        ? "Khác"
-                        : "Other"}
-                  {hoSoBenhNhan.tuoi ? ` · ${hoSoBenhNhan.tuoi} tuổi` : ""}
-                </span>
-                {isEdit && (
-                  <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                    {lang === "vi" ? "Đã có bệnh án EMR" : "EMR Available"}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-4 text-xs text-slate-500 mt-1 flex-wrap">
-                <span className="flex items-center gap-1">
-                  <User className="w-3.5 h-3.5 text-slate-400" />
-                  CCCD:{" "}
-                  <strong className="text-slate-700">
-                    {hoSoBenhNhan.cccd || "—"}
-                  </strong>
-                </span>
-                <span className="flex items-center gap-1">
-                  <Phone className="w-3.5 h-3.5 text-slate-400" />
-                  SĐT:{" "}
-                  <strong className="text-slate-700">
-                    {hoSoBenhNhan.soDienThoai || "—"}
-                  </strong>
-                </span>
-                <span className="flex items-center gap-1">
-                  <Calendar className="w-3.5 h-3.5 text-slate-400" />
-                  Ngày sinh:{" "}
-                  <strong className="text-slate-700">
-                    {hoSoBenhNhan.ngaySinh || "—"}
-                  </strong>
-                </span>
-                {lichHen.nguoiGiamHo && (
-                  <span className="flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-amber-800 border border-amber-200">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    {lang === "vi" ? "Người giám hộ:" : "Guardian:"}{" "}
-                    <strong>
-                      {lichHen.nguoiGiamHo.hoTen}
-                      {nhanQuanHeGiamHo(lichHen.nguoiGiamHo.quanHe, lang) &&
-                        ` (${nhanQuanHeGiamHo(lichHen.nguoiGiamHo.quanHe, lang)})`}
-                      {lichHen.nguoiGiamHo.soDienThoai && ` · ${lichHen.nguoiGiamHo.soDienThoai}`}
-                    </strong>
-                  </span>
-                )}
-              </div>
-            </div>
+      {/* 2. Main area: patient chart (left) & examination blocks (right) */}
+      <div className="max-w-[1536px] mx-auto px-4 sm:px-6 pt-5">
+        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)]">
+          {/* Hồ sơ bệnh nhân: định danh, liên hệ, tiền sử, chẩn đoán lặp lại, sinh hiệu trước */}
+          <PatientChartPanel hoSoKham={hoSoKham} />
+
+          <div className="min-w-0 space-y-6">
+            {/* Block A: Đối chiếu giấy tờ tùy thân & cập nhật hành chính */}
+            <PatientIdentityCard
+              hoSoKham={hoSoKham}
+              onUpdatePatient={updatePatient}
+              onMarkVerified={markVerified}
+              isUpdating={isUpdatingPatient}
+              isMarkingVerified={isMarkingVerified}
+            />
+
+            {/* Block B: Form khám lâm sàng, sinh hiệu, ICD-10 và kê đơn thuốc */}
+            <ClinicalExamForm
+              hoSoKham={hoSoKham}
+              onSaveExamResult={saveExamResult}
+              onOpenHistory={(id) => setSelectedHistoryId(id)}
+              isSaving={isSavingExamResult}
+              onSaveSuccess={handleExamSuccess}
+            />
+
+            {/* Block C: Lịch sử các lần khám trước của bệnh nhân */}
+            <PreviousVisitsSection
+              previousVisits={hoSoKham.lanKhamTruoc}
+              onOpenHistory={(id) => setSelectedHistoryId(id)}
+            />
           </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            {isEdit && (
-              <button
-                type="button"
-                onClick={() => setSelectedHistoryId(lichHen.id)}
-                className="px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition"
-              >
-                {lang === "vi" ? "Xem lịch sử sửa EMR" : "Audit Log"}
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* 3. Main Examination Blocks */}
-        <div className="space-y-6">
-          {/* Block A: Đối chiếu giấy tờ tùy thân & cập nhật hành chính */}
-          <PatientIdentityCard
-            hoSoKham={hoSoKham}
-            onUpdatePatient={updatePatient}
-            onMarkVerified={markVerified}
-            isUpdating={isUpdatingPatient}
-            isMarkingVerified={isMarkingVerified}
-          />
-
-          {/* Block B: Form khám lâm sàng, sinh hiệu, ICD-10 và kê đơn thuốc */}
-          <ClinicalExamForm
-            hoSoKham={hoSoKham}
-            onSaveExamResult={saveExamResult}
-            onOpenHistory={(id) => setSelectedHistoryId(id)}
-            isSaving={isSavingExamResult}
-            onSaveSuccess={handleExamSuccess}
-          />
-
-          {/* Block C: Lịch sử các lần khám trước của bệnh nhân */}
-          <PreviousVisitsSection
-            previousVisits={hoSoKham.lanKhamTruoc}
-            onOpenHistory={(id) => setSelectedHistoryId(id)}
-          />
         </div>
       </div>
 
