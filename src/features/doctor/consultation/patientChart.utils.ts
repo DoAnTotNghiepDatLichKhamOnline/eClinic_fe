@@ -74,3 +74,8 @@ export function getLatestVitals(
     doctorName: visit.bacSi.hoTen,
   };
 }
+
+/** Các lần khám trước cho dòng thời gian, mới nhất trước. Bỏ bản cũ do đổi lịch để lại, như backend vẫn bỏ khi đếm. */
+export function getTimelineVisits(visits: LanKhamTruocItem[]): LanKhamTruocItem[] {
+  return sortNewestFirst(visits).filter((visit) => visit.trangThai !== "DA_HUY_DO_DOI_LICH");
+}
