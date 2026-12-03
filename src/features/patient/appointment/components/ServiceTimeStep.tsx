@@ -480,7 +480,7 @@ export function ServiceTimeStep({
                       onChange("slotTime", "");
                       onChange("gioBatDauKhung", "");
                     }}
-                    className={`relative flex items-center gap-3 p-3 text-left rounded-xl border transition-all cursor-pointer ${
+                    className={`relative flex items-center gap-3 p-3 text-left rounded-xl border transition-all cursor-pointer scroll-mt-24 scroll-mb-4 ${
                       isSelected
                         ? "border-navy! bg-[#ECFDF5]! ring-2 ring-navy/20 shadow-sm"
                         : "border-slate-200/90! bg-white! hover:border-emerald-300! hover:bg-slate-50/60!"
