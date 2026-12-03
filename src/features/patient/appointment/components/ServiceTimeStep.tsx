@@ -42,6 +42,8 @@ interface ServiceTimeStepProps {
   formValues: AppointmentFormValues;
   onChange: (field: keyof AppointmentFormValues, value: any) => void;
   errors?: Partial<Record<keyof AppointmentFormValues, string>>;
+  // Tăng lên mỗi lần trang cha muốn cuộn lại bước này vào tầm nhìn
+  revealRequest?: number;
 }
 
 function dateToKey(date: Date) {
@@ -56,6 +58,7 @@ export function ServiceTimeStep({
   formValues,
   onChange,
   errors = {},
+  revealRequest = 0,
 }: ServiceTimeStepProps) {
   const upcomingDays = useMemo(() => getUpcomingBookingDays(7), []);
   const [holidayError, setHolidayError] = useState("");
@@ -94,15 +97,36 @@ export function ServiceTimeStep({
   // mở tab "Tất cả" rồi cuộn tới thẻ đó, mỗi lần đổi chuyên khoa chỉ làm 1 lần.
   const selectedCardRef = useRef<HTMLButtonElement | null>(null);
   const shownSpecialtyRef = useRef("");
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const handledRevealRef = useRef(revealRequest);
+  const skipCardScrollRef = useRef(false);
+
+  // Trang cha yêu cầu hiện lại bước này (vừa áp gợi ý chatbot): cuộn tới đầu bước, kiểm tra lại tab
+  // chuyên khoa kể cả khi chuyên khoa không đổi, và bỏ cuộn tới thẻ ở lần này để 2 lần cuộn không triệt nhau.
+  // Khai báo trước effect chuyên khoa để chạy trước nó trong cùng một lần commit.
+  useEffect(() => {
+    if (revealRequest === handledRevealRef.current) return;
+    handledRevealRef.current = revealRequest;
+    shownSpecialtyRef.current = "";
+    skipCardScrollRef.current = true;
+    rootRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [revealRequest]);
+
   useEffect(() => {
     const id = formValues.specialtyId;
     if (!id || shownSpecialtyRef.current === id) return;
     if (!danhSachChuyenKhoa.some((s) => String(s.id) === id)) return;
     if (!displayedSpecialties.some((s) => String(s.id) === id)) {
+      // Thẻ có thể nằm sâu trong lưới "Tất cả": lần chạy sau vẫn cuộn tới thẻ
+      skipCardScrollRef.current = false;
       setSpecialtyTab("ALL");
       return;
     }
     shownSpecialtyRef.current = id;
+    if (skipCardScrollRef.current) {
+      skipCardScrollRef.current = false;
+      return;
+    }
     selectedCardRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [formValues.specialtyId, danhSachChuyenKhoa, displayedSpecialties]);
 
@@ -317,7 +341,7 @@ export function ServiceTimeStep({
   const isPediatric = isSpecialtyPediatric(selectedSpecialty?.tenChuyenKhoa);
 
   return (
-    <div className="space-y-8">
+    <div ref={rootRef} className="space-y-8 scroll-mt-24">
       {/* 1. CHUYÊN KHOA (BẮT BUỘC) */}
       <section
         className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300"
