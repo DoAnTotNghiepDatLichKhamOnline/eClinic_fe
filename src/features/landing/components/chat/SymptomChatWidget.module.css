@@ -6,7 +6,7 @@
   display: grid;
   justify-items: end;
   gap: 10px;
-  font-size: 12px;
+  font-size: 14px;
 }
 .launcher {
   display: inline-flex;
@@ -26,29 +26,37 @@
 .panel {
   display: flex;
   flex-direction: column;
-  width: min(340px, calc(100vw - 32px));
-  height: min(420px, calc(100vh - 130px));
+  width: min(420px, calc(100vw - 32px));
+  height: min(600px, calc(100vh - 130px));
   overflow: hidden;
   border: 1px solid #dce5df;
-  border-radius: 9px;
+  border-radius: 12px;
   background: #fff;
   box-shadow: 0 14px 42px #102e2526;
 }
 .header {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 13px;
+  gap: 12px;
+  padding: 14px 16px;
   border-bottom: 1px solid #e8eeea;
 }
 .botIcon {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: #e7f2ed;
   color: #0f4d3a;
+}
+.botIcon svg {
+  width: 20px;
+  height: 20px;
+}
+.close svg {
+  width: 19px;
+  height: 19px;
 }
 .header div {
   display: grid;
@@ -56,17 +64,17 @@
   color: #18382e;
 }
 .header strong {
-  font-size: 12px;
+  font-size: 15px;
 }
 .header small {
   color: #728078;
-  font-size: 10px;
+  font-size: 12px;
 }
 .close {
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
   margin-left: auto;
   border: 0;
   border-radius: 5px;
@@ -78,21 +86,21 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
   overflow-y: auto;
-  padding: 13px;
+  padding: 16px;
   scroll-behavior: smooth;
 }
 .welcome {
   align-self: flex-start;
   max-width: 88%;
   margin: 0;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border-radius: 10px;
   background: #f1f6f3;
   color: #4f6259;
   line-height: 1.5;
-  font-size: 11.5px;
+  font-size: 14px;
 }
 .messageWrapper {
   display: flex;
@@ -104,24 +112,29 @@
 .replyWrapper {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
+  gap: 10px;
   max-width: 90%;
   align-self: flex-start;
 }
 .botAvatarMini {
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   background: #e7f2ed;
   color: #0f4d3a;
   flex-shrink: 0;
   margin-top: 2px;
 }
+.botAvatarMini svg {
+  width: 16px;
+  height: 16px;
+}
 .message,
 .reply {
-  padding: 9px 12px;
+  padding: 10px 14px;
+  font-size: 14px;
   border-radius: 12px;
 }
 .message {
@@ -144,7 +157,7 @@
 .timestamp {
   display: block;
   margin-top: 4px;
-  font-size: 9.5px;
+  font-size: 12px;
   opacity: 0.75;
 }
 .timestampUser {
@@ -161,7 +174,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 10px 14px;
   border-radius: 12px;
   border-bottom-left-radius: 3px;
   background: #f1f6f3;
@@ -174,8 +187,8 @@
   height: 12px;
 }
 .dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: #0f4d3a;
   opacity: 0.6;
@@ -201,7 +214,7 @@
   }
 }
 .typingText {
-  font-size: 11px;
+  font-size: 12px;
   color: #64748b;
   font-style: italic;
 }
@@ -210,20 +223,20 @@
 .errorBubble {
   align-self: flex-start;
   max-width: 90%;
-  padding: 10px 12px;
+  padding: 12px 14px;
   border-radius: 10px;
   background: #fff1f2;
   border: 1px solid #fecdd3;
   color: #9f1239;
   line-height: 1.5;
-  font-size: 11.5px;
+  font-size: 13px;
 }
 .errorHeader {
   display: flex;
   align-items: center;
   gap: 6px;
   font-weight: 700;
-  font-size: 11.5px;
+  font-size: 14px;
   margin-bottom: 4px;
   color: #be123c;
 }
@@ -238,12 +251,12 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 9px;
+  padding: 6px 10px;
   border-radius: 6px;
   border: 1px solid #e11d48;
   background: #e11d48;
   color: #fff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s;
@@ -255,12 +268,12 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 9px;
+  padding: 6px 10px;
   border-radius: 6px;
   border: 1px solid #f43f5e;
   background: #fff;
   color: #e11d48;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   text-decoration: none;
   cursor: pointer;
@@ -271,21 +284,22 @@
 }
 .reply a {
   display: inline-block;
-  margin-top: 7px;
+  margin-top: 8px;
   color: #0f4d3a;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .suggestions {
   display: grid;
-  gap: 6px;
+  gap: 8px;
   margin-top: 8px;
 }
 .suggestions a {
   margin-top: 0;
-  padding: 6px 8px;
+  padding: 8px 10px;
   border: 1px solid #d7e3dc;
-  border-radius: 5px;
+  border-radius: 6px;
+  line-height: 1.45;
   background: #fff;
   text-decoration: none;
   transition: all 0.15s ease;
@@ -297,31 +311,34 @@
 .suggestionCard {
   display: flex !important;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   text-align: left;
 }
 .suggestionCardHeader {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   width: 100%;
 }
 .suggestionCardTitle {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
   color: #0f4d3a;
 }
 .suggestionCardMeta {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-size: 10px;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
   color: #475569;
 }
 .suggestionBadge {
-  font-size: 9px;
+  flex-shrink: 0;
+  font-size: 11px;
   font-weight: 600;
-  padding: 1px 5px;
+  padding: 2px 6px;
   border-radius: 3px;
   background: #e0f2fe;
   color: #0369a1;
@@ -331,12 +348,12 @@
   flex-direction: column;
   gap: 6px;
   margin-top: 6px;
-  padding: 8px 10px;
+  padding: 10px 12px;
   border-radius: 8px;
   background: #fffbeb;
   border: 1px solid #fef3c7;
   color: #92400e;
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.45;
 }
 .warningHeader {
@@ -349,7 +366,7 @@
 .consentButton,
 .revoke {
   margin-top: 8px;
-  padding: 6px 8px;
+  padding: 8px 12px;
   border: 1px solid #0f4d3a;
   border-radius: 5px;
   background: #0f4d3a;
@@ -381,7 +398,7 @@
   padding: 24px 12px;
 }
 .historyRetry {
-  padding: 6px 10px;
+  padding: 8px 12px;
   border: 1px solid #0f4d3a;
   border-radius: 5px;
   background: #fff;
@@ -401,13 +418,13 @@
 .form {
   display: flex;
   gap: 8px;
-  padding: 10px;
+  padding: 12px;
   border-top: 1px solid #e8eeea;
 }
 .form input {
   width: 100%;
   min-width: 0;
-  padding: 9px 10px;
+  padding: 10px 12px;
   border: 1px solid #dce5df;
   border-radius: 6px;
   outline-color: #0f4d3a;
@@ -416,8 +433,8 @@
 .form button {
   display: grid;
   place-items: center;
-  width: 36px;
-  flex: 0 0 36px;
+  width: 42px;
+  flex: 0 0 42px;
   border: 0;
   border-radius: 6px;
   background: #0f4d3a;
@@ -434,6 +451,17 @@
     bottom: 14px;
   }
   .panel {
-    width: min(340px, calc(100vw - 24px));
+    width: min(420px, calc(100vw - 24px));
+  }
+}
+@media (max-width: 480px) {
+  .widget {
+    right: 8px;
+    bottom: 8px;
+  }
+  .panel {
+    width: calc(100vw - 16px);
+    height: calc(100vh - 80px);
+    height: calc(100dvh - 80px);
   }
 }
