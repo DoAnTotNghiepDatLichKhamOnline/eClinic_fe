@@ -146,6 +146,23 @@ export interface LanKhamTruocItem {
   ketQua?: KetQuaKhamChiTiet | null;
 }
 
+/** Chẩn đoán lặp lại (≥ 2 lần khám trước) hoặc mạn tính, gom theo mã ICD hay nội dung chẩn đoán. */
+export interface RecurringDiagnosis {
+  key: string;
+  label: string;
+  icdCode: string | null;
+  count: number;
+  lastSeenAt: string;
+  chronic: boolean;
+}
+
+/** Sinh hiệu đo gần nhất ở các lần khám trước. */
+export interface LatestVitals {
+  sinhHieu: SinhHieu;
+  measuredAt: string;
+  doctorName: string;
+}
+
 /** Giấy tờ còn thiếu trước khi hoàn thành khám (DinhDanhKhiKham.Thieu ở backend). */
 export type DinhDanhConThieu = "CCCD" | "CCCD_GIAM_HO" | "SO_BAO_HIEM_Y_TE";
 
