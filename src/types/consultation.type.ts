@@ -1,4 +1,4 @@
-import type { GioiTinh, TrangThaiLichHen } from "./common.type";
+import type { GioiTinh, QuanHeGiamHo, TrangThaiLichHen } from "./common.type";
 
 export interface SinhHieu {
   mach?: number;
@@ -82,6 +82,33 @@ export interface KetQuaKhamChiTiet {
   linkSoKham?: string | null;
 }
 
+/**
+ * Phần chỉ đọc của một kết quả khám, đủ để hiển thị hồ sơ bệnh án.
+ * Cả `KetQuaKhamResponse` (bệnh nhân) và `KetQuaKhamChiTiet` (bác sĩ) đều khớp kiểu này.
+ */
+export interface ExamResultRecordData {
+  lyDoKham?: string | null;
+  khamLamSang?: string | null;
+  chanDoan: string;
+  maIcdChinh?: string | null;
+  icdChinh?: { ma: string; ten: string; manTinh?: boolean } | null;
+  chanDoanKemTheo?: string | null;
+  ghiChu?: string | null;
+  ngayTaiKhamDeXuat?: string | null;
+  sinhHieu?: SinhHieu | null;
+  donThuoc?: ReadonlyArray<{
+    tenThuoc: string;
+    hamLuong?: string | null;
+    hoatChat?: string | null;
+    lieuDung?: string | null;
+    soLanMoiNgay?: number | null;
+    ghiChuSuDung?: string | null;
+    soNgayDung?: number | null;
+    soLuong?: number | null;
+    donVi?: string | null;
+  }> | null;
+}
+
 export interface DoiChieuThongTin {
   canDoiChieu: boolean;
   hoTenDaNhap?: string | null;
@@ -102,6 +129,8 @@ export interface HoSoBenhNhanEMR {
   soBaoHiemYTe?: string | null;
   tienSuBenhLy?: string | null;
   daLienKetTaiKhoan?: boolean;
+  /** Mã người bệnh (BN…) cố định của hồ sơ. */
+  maNguoiBenh?: string | null;
 }
 
 export interface LichHenEMR {
@@ -124,6 +153,7 @@ export interface LichHenEMR {
   };
   nguoiGiamHo?: {
     hoTen: string;
+    quanHe?: QuanHeGiamHo | null;
     soDienThoai: string;
   } | null;
 }
@@ -143,11 +173,39 @@ export interface LanKhamTruocItem {
   ketQua?: KetQuaKhamChiTiet | null;
 }
 
+/** Chẩn đoán lặp lại (≥ 2 lần khám trước) hoặc mạn tính, gom theo mã ICD hay nội dung chẩn đoán. */
+export interface RecurringDiagnosis {
+  key: string;
+  label: string;
+  icdCode: string | null;
+  count: number;
+  lastSeenAt: string;
+  chronic: boolean;
+}
+
+/** Sinh hiệu đo gần nhất ở các lần khám trước. */
+export interface LatestVitals {
+  sinhHieu: SinhHieu;
+  measuredAt: string;
+  doctorName: string;
+}
+
+/** Giấy tờ còn thiếu trước khi hoàn thành khám (DinhDanhKhiKham.Thieu ở backend). */
+export type DinhDanhConThieu = "CCCD" | "CCCD_GIAM_HO" | "SO_BAO_HIEM_Y_TE";
+
 export interface HoSoKhamResponse {
   lichHen: LichHenEMR;
   hoSoBenhNhan: HoSoBenhNhanEMR;
   lanKhamTruoc: LanKhamTruocItem[];
   ketQua?: KetQuaKhamChiTiet | null;
+  /** Bệnh nhân khai có BHYT lúc đặt lịch: số thẻ BHYT bắt buộc trước khi hoàn thành khám. */
+  coBaoHiemYTe: boolean;
+  /** CCCD người giám hộ đã ghi cho lượt khám này. */
+  cccdGiamHo?: string | null;
+  /** Số CCCD đã nhập thuộc hồ sơ của tài khoản khác: chờ quản trị viên duyệt gộp, vẫn hoàn thành khám được. */
+  choGopHoSo: boolean;
+  /** Rỗng = đủ giấy tờ để hoàn thành khám. */
+  dinhDanhConThieu: DinhDanhConThieu[];
 }
 
 export interface SuaHoSoBenhNhanEMRRequest {
@@ -158,6 +216,8 @@ export interface SuaHoSoBenhNhanEMRRequest {
   cccd?: string;
   soBaoHiemYTe?: string;
   diaChi?: string;
+  /** CCCD người giám hộ trên lịch hẹn, cho trẻ dưới 14 tuổi chưa có CCCD. */
+  cccdGiamHo?: string;
 }
 
 export interface LichHenTrongNgayParams {

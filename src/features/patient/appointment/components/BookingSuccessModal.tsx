@@ -441,12 +441,6 @@ export function BookingSuccessModal({
                   <Phone size={12} /> {formValues.guardianPhone}
                 </p>
               )}
-              {formValues.guardianCccd && (
-                <p className="text-amber-900">
-                  <span className="font-semibold">CCCD:</span>{" "}
-                  {formValues.guardianCccd}
-                </p>
-              )}
             </div>
           ) : (
             <div className="p-3.5 rounded-xl border border-slate-200 bg-white">

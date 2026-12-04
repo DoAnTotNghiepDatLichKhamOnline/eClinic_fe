@@ -99,8 +99,8 @@ export function ConsultationLookupCard({
             }}
             placeholder={
               lang === "vi"
-                ? "Nhập mã tra cứu (ECL-…), mã phiếu hoặc dán link phiếu khám..."
-                : "Enter code (ECL-…), ticket code, or paste ticket link..."
+                ? "Nhập ECL-…, LK-…, mã người bệnh BN…, mã phiếu hoặc dán link phiếu khám / hồ sơ..."
+                : "Enter ECL-…, LK-…, BN… code, ticket code, or paste a ticket / record link..."
             }
             className={`w-full pl-3 pr-8 py-1.5 text-xs rounded-lg border ${
               codeError

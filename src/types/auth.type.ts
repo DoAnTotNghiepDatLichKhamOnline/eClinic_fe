@@ -22,7 +22,8 @@ export type {
 export interface TaiKhoanResponse {
   id: number;
   hoTen: string;
-  email: string;
+  /** null: tài khoản chỉ đăng ký bằng số điện thoại */
+  email: string | null;
   soDienThoai: string | null;
   vaiTro: VaiTro;
   trangThai: TrangThaiTaiKhoan;
@@ -65,7 +66,7 @@ export interface HoSoBenhNhanResponse {
 export interface HoSoCaNhanResponse {
   id: number;
   hoTen: string;
-  email: string;
+  email: string | null;
   soDienThoai: string | null;
   anhDaiDien: string | null;
   vaiTro: VaiTro;
@@ -94,7 +95,7 @@ export interface YeuCauDoiEmailResponse {
 export interface TaiKhoanQuanTriResponse {
   id: number;
   hoTen: string;
-  email: string;
+  email: string | null;
   soDienThoai: string | null;
   anhDaiDien: string | null;
   vaiTro: VaiTro;
@@ -107,7 +108,7 @@ export interface TaiKhoanQuanTriResponse {
 export interface ChiTietTaiKhoanResponse {
   id: number;
   hoTen: string;
-  email: string;
+  email: string | null;
   soDienThoai: string | null;
   anhDaiDien: string | null;
   vaiTro: VaiTro;
@@ -128,10 +129,12 @@ export interface ChiTietTaiKhoanResponse {
 
 export interface DangKyRequest {
   hoTen: string;
-  email: string;
+  soDienThoai: string;
+  /** Không bắt buộc: bỏ trống thì tài khoản được kích hoạt ngay. */
+  email?: string;
   matKhau: string;
-  soDienThoai?: string | null;
-  cccd?: string | null;
+  /** YYYY-MM-DD */
+  ngaySinh: string;
 }
 
 export interface XacThucEmailRequest {
@@ -143,7 +146,8 @@ export interface GuiLaiXacThucRequest {
 }
 
 export interface DangNhapRequest {
-  email: string;
+  /** Số điện thoại hoặc email */
+  tenDangNhap: string;
   matKhau: string;
 }
 
@@ -162,7 +166,8 @@ export interface PhienDangNhapRequest {
 }
 
 export interface QuenMatKhauRequest {
-  email: string;
+  /** Số điện thoại hoặc email */
+  tenDangNhap: string;
 }
 
 export type ForgotPasswordRequest = QuenMatKhauRequest;

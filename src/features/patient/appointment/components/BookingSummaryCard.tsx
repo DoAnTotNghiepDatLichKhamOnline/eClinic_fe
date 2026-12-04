@@ -176,19 +176,10 @@ export function BookingSummaryCard({
               {formValues.patientPhone}
             </p>
           )}
-          {formValues.patientCccd && (
-            <p className="text-slate-600 flex items-center gap-1">
-              <span className="font-semibold">CCCD:</span>{" "}
-              {formValues.patientCccd}
-            </p>
-          )}
           {formValues.hasHealthInsurance && (
             <p className="text-emerald-800 flex items-center gap-1.5 font-medium">
               <CreditCard size={12} className="text-emerald-700" />
-              <span>BHYT:</span>{" "}
-              <span className="font-mono font-bold tracking-wider">
-                {formValues.healthInsuranceNumber || (lang === "vi" ? "Có thẻ BHYT" : "Has Insurance")}
-              </span>
+              <span>{lang === "vi" ? "Có thẻ BHYT" : "Has insurance"}</span>
             </p>
           )}
         </div>
@@ -232,12 +223,6 @@ export function BookingSummaryCard({
               <p className="text-amber-900 flex items-center gap-1">
                 <Phone size={12} />
                 {formValues.guardianPhone}
-              </p>
-            )}
-            {formValues.guardianCccd && (
-              <p className="text-amber-900 flex items-center gap-1">
-                <span className="font-semibold">CCCD:</span>{" "}
-                {formValues.guardianCccd}
               </p>
             )}
           </div>

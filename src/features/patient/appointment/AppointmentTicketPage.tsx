@@ -29,9 +29,28 @@ import {
   formatTimeAndDate,
 } from "@/utils/dateFormatting";
 import { RescheduleAppointmentModal } from "./components/RescheduleAppointmentModal";
+import { TicketPatientRecordCodes } from "./components/TicketPatientRecordCodes";
 
+/** Public ticket page /phieu-kham/:maPhieuKham. The ticket itself is {@link AppointmentTicketView}. */
 export function AppointmentTicketPage() {
   const { maPhieuKham = "" } = useParams();
+  return <AppointmentTicketView maPhieuKham={maPhieuKham} />;
+}
+
+type AppointmentTicketViewProps = {
+  maPhieuKham: string;
+  /** Inside a modal (My appointments): no page nav links, no page padding. */
+  embedded?: boolean;
+  /** Embedded only: called with the new ticket code after a reschedule, instead of navigating. */
+  onRescheduled?: (maPhieuKhamMoi: string) => void;
+};
+
+/** The electronic ticket: one layout for the public page and the My appointments modal. */
+export function AppointmentTicketView({
+  maPhieuKham,
+  embedded = false,
+  onRescheduled,
+}: AppointmentTicketViewProps) {
   const { lang, t } = useLanguage();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -205,9 +224,13 @@ export function AppointmentTicketPage() {
     setIsRescheduleOpen(false);
     setTicket(null);
     setLoading(true);
-    navigate(`/phieu-kham/${encodeURIComponent(result.maPhieuKham)}`, {
-      replace: true,
-    });
+    if (embedded && onRescheduled) {
+      onRescheduled(result.maPhieuKham);
+    } else {
+      navigate(`/phieu-kham/${encodeURIComponent(result.maPhieuKham)}`, {
+        replace: true,
+      });
+    }
     message.success(
       t({
         en: "Appointment rescheduled successfully.",
@@ -258,19 +281,21 @@ export function AppointmentTicketPage() {
     }
   };
 
+  const Wrapper = embedded ? "div" : "main";
+
   if (loading)
     return (
-      <main className="mx-auto max-w-lg px-5 py-20 text-center">
+      <Wrapper className={`mx-auto max-w-lg px-5 ${embedded ? "py-10" : "py-20"} text-center`}>
         <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-emerald-800" />
         <p className="text-sm font-medium text-slate-600">
           {t({ en: "Loading ticket...", vi: "Đang tải phiếu khám..." })}
         </p>
-      </main>
+      </Wrapper>
     );
 
   if (!ticket)
     return (
-      <main className="mx-auto max-w-lg px-5 py-20 text-center">
+      <Wrapper className={`mx-auto max-w-lg px-5 ${embedded ? "py-10" : "py-20"} text-center`}>
         <p role="alert" className="mb-4 font-semibold text-rose-700">
           {error || (vi ? "Không tìm thấy phiếu khám." : "Ticket not found.")}
         </p>
@@ -287,13 +312,14 @@ export function AppointmentTicketPage() {
         >
           {t({ en: "Book an appointment", vi: "Đặt lịch khám" })}
         </Link>
-      </main>
+      </Wrapper>
     );
 
   const statusBadge = getStatusBadge(ticket.trangThai);
 
   return (
-    <main className="mx-auto max-w-xl px-4 py-8 text-slate-800">
+    <Wrapper className={`mx-auto max-w-xl text-slate-800 ${embedded ? "" : "px-4 py-8"}`}>
+      {!embedded && (
       <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-2">
         <Link
           to={isPatientAccount ? "/patient/my-appointments" : "/my-appointments"}
@@ -309,6 +335,7 @@ export function AppointmentTicketPage() {
           {t({ en: "Home", vi: "Trang chủ" })}
         </Link>
       </div>
+      )}
 
       {/* ─── E-Ticket Card Layout ─── */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50">
@@ -463,7 +490,7 @@ export function AppointmentTicketPage() {
                     </div>
                     <div className="flex-1">
                       <h3 className="text-sm font-bold text-teal-950">
-                        {vi ? "Kết quả khám bệnh & Sổ khám điện tử" : "Medical Record & Prescription"}
+                        {vi ? "Kết quả khám bệnh & Hồ sơ người bệnh" : "Examination Result & Patient Record"}
                       </h3>
                       <p className="mt-0.5 text-xs text-teal-800">
                         {vi
@@ -473,13 +500,25 @@ export function AppointmentTicketPage() {
                     </div>
                   </div>
 
+                  {ticket.hoSoNguoiBenh && (
+                    <TicketPatientRecordCodes
+                      hoSoNguoiBenh={ticket.hoSoNguoiBenh}
+                      maLuotKham={ticket.maLuotKham}
+                      vi={vi}
+                    />
+                  )}
+
                   <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
                     <Link
-                      to="/so-kham"
+                      to={
+                        ticket.hoSoNguoiBenh
+                          ? `/ho-so/${ticket.hoSoNguoiBenh.maToken}${ticket.maLuotKham ? `?luot=${encodeURIComponent(ticket.maLuotKham)}` : ""}`
+                          : "/ho-so"
+                      }
                       className="inline-flex items-center justify-center gap-2 rounded-lg bg-teal-700 px-4 py-2 text-xs font-bold text-white shadow hover:bg-teal-800 transition"
                     >
                       <FileText size={14} />
-                      {vi ? "Mở tra cứu sổ khám" : "Open medical record lookup"}
+                      {vi ? "Mở hồ sơ người bệnh" : "Open patient record"}
                     </Link>
 
                     {isPatientAccount && (
@@ -499,8 +538,8 @@ export function AppointmentTicketPage() {
                     </p>
                     <p>
                       {vi
-                        ? "Mã hoặc liên kết sổ khám được gửi riêng qua email hoặc mã QR sau khi khám; phiếu khám không chứa mã sổ khám. Khi tra cứu, nhập 4 số cuối điện thoại liên hệ để xem kết quả đầy đủ."
-                        : "The medical record code or link is sent separately by email or QR after the visit; it is not included in this appointment ticket. Enter the last 4 digits of the contact phone to view the full record."}
+                        ? "Mã người bệnh và mã QR hồ sơ mở hồ sơ người bệnh dùng chung. Để xem toàn bộ lịch sử khám, nhập 4 số cuối của một số điện thoại có trong hồ sơ, trừ khi bạn đăng nhập bằng tài khoản chủ hồ sơ."
+                        : "The patient record code and QR open the shared patient record. To see the full visit history, enter the last 4 digits of a phone number on the record, unless you are signed in as its owner."}
                     </p>
                     {!user && (
                       <div className="mt-3 rounded-lg border border-teal-200 bg-teal-50/70 p-3 space-y-2">
@@ -512,8 +551,8 @@ export function AppointmentTicketPage() {
                             </p>
                             <p className="mt-0.5 text-slate-600">
                               {vi
-                                ? "Khách vãng lai không thể gửi đánh giá trực tiếp. Đăng ký hoặc Đăng nhập tài khoản với đúng số CCCD đã dùng để hệ thống tự động liên kết hồ sơ (DA_LIEN_KET), lưu vĩnh viễn kết quả khám và gửi đánh giá cho Bác sĩ."
-                                : "Guests cannot review directly. Sign in or register with your National ID (CCCD) to auto-link your records and rate the doctor."}
+                                ? "Khách vãng lai không thể gửi đánh giá trực tiếp. Đăng ký hoặc đăng nhập bằng đúng số điện thoại đã dùng khi đặt lịch, cùng họ tên và ngày sinh, để hệ thống tự liên kết hồ sơ, lưu vĩnh viễn kết quả khám và gửi đánh giá cho Bác sĩ."
+                                : "Guests cannot review directly. Sign in or register with the phone number you booked with, using the same name and date of birth, to auto-link your records and rate the doctor."}
                             </p>
                           </div>
                         </div>
@@ -794,6 +833,6 @@ export function AppointmentTicketPage() {
           </div>
         </div>
       )}
-    </main>
+    </Wrapper>
   );
 }

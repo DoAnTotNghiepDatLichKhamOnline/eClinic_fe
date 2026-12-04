@@ -9,10 +9,20 @@ import {
   ShieldCheck,
   AlertTriangle,
   Check,
+  ShieldAlert,
+  UserRound,
+  HeartPulse,
+  ChevronRight,
+  Settings2,
 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { PatientPortal } from "@/features/patient/PatientPortal";
+import { AccountInfoSections } from "@/features/patient/account/AccountInfoPage";
+import { LanguageToggle } from "@/features/landing/components/header/LanguageToggle";
 import { formatFullDate } from "@/utils/dateFormatting";
+import { validateCCCD } from "@/utils/formValidators";
+import { MyRecordCard } from "./MyRecordCard";
 import type { HoSoCuaToiResponse } from "@/types/booking.type";
 import type { GioiTinh } from "@/types/common.type";
 import {
@@ -46,7 +56,16 @@ export function PatientProfilePage() {
   const [editingMedicalHistory, setEditingMedicalHistory] = useState(false);
   const [draftMedicalHistory, setDraftMedicalHistory] = useState("");
   const [saved, setSaved] = useState(false);
+  const [savedMessage, setSavedMessage] = useState("");
   const [saveError, setSaveError] = useState("");
+  const [cccdError, setCccdError] = useState<string | null>(null);
+
+  /** Shows the server's message: it differs when a typed CCCD was queued for the clinic instead of saved. */
+  const showSaved = (thongDiep?: string) => {
+    setSavedMessage(thongDiep ?? "");
+    setSaved(true);
+    setTimeout(() => setSaved(false), thongDiep ? 6000 : 2500);
+  };
 
   const [form, setForm] = useState<HoSoCuaToiResponse>(initialForm);
   const [draft, setDraft] = useState<HoSoCuaToiResponse>(initialForm);
@@ -71,9 +90,14 @@ export function PatientProfilePage() {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaveError("");
+    // A CCCD already on the record is read-only; a new one must be 12 digits (empty = no change)
+    const typedCccd = form.cccd ? form.cccd : (draft.cccd ?? "").trim();
+    const errCccd = form.cccd ? null : validateCCCD(typedCccd, lang, true);
+    setCccdError(errCccd);
+    if (errCccd) return;
     try {
       const updated = await capNhatHoSo({
-        cccd: draft.cccd,
+        cccd: typedCccd || null,
         hoTen: draft.hoTen,
         ngaySinh: draft.ngaySinh,
         gioiTinh: draft.gioiTinh,
@@ -86,8 +110,9 @@ export function PatientProfilePage() {
         throw new Error(updated?.thongDiep || "Profile update failed");
       setForm(updated.duLieu);
       setEditing(false);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2500);
+      showSaved(
+        typedCccd && !updated.duLieu.cccd ? updated.thongDiep : undefined,
+      );
     } catch (error) {
       setSaveError(
         (error as { response?: { data?: { thongDiep?: string } } }).response
@@ -129,8 +154,7 @@ export function PatientProfilePage() {
         throw new Error(updated?.thongDiep || "Profile update failed");
       setForm(updated.duLieu);
       setEditingInsurance(false);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2500);
+      showSaved();
     } catch (error) {
       setSaveError(
         (error as { response?: { data?: { thongDiep?: string } } }).response
@@ -172,8 +196,7 @@ export function PatientProfilePage() {
         throw new Error(updated?.thongDiep || "Profile update failed");
       setForm(updated.duLieu);
       setEditingMedicalHistory(false);
-      setSaved(true);
-      setTimeout(() => setSaved(false), 2500);
+      showSaved();
     } catch (error) {
       setSaveError(
         (error as { response?: { data?: { thongDiep?: string } } }).response
@@ -209,15 +232,36 @@ export function PatientProfilePage() {
           </div>
           <div>
             <h1 className={styles.pageTitle}>
-              {vi ? "Hồ sơ bệnh nhân" : "Patient Profile"}
+              {vi ? "Hồ sơ & tài khoản" : "Profile & account"}
             </h1>
             <p className={styles.pageSubtitle}>
               {vi
-                ? "Thông tin y tế và nhân thân của bạn"
-                : "Your medical and personal identity information"}
+                ? "Tài khoản đăng nhập, thông tin người bệnh và hồ sơ khám của bạn ở cùng một nơi"
+                : "Your sign-in account, patient details and medical record in one place"}
             </p>
           </div>
         </div>
+
+        {/* ─── My patient record (checklist L) ─── */}
+        <MyRecordCard vi={vi} maNguoiBenh={form.maNguoiBenh} />
+
+        {/* ─── Section links ─── */}
+        <nav className={styles.sectionNav} aria-label={vi ? "Các mục trên trang" : "Sections on this page"}>
+          <a href="#thong-tin-nguoi-benh">{vi ? "Thông tin người bệnh" : "Patient details"}</a>
+          <a href="#dang-nhap-bao-mat">{vi ? "Đăng nhập & bảo mật" : "Sign-in & security"}</a>
+          <a href="#tuy-chon">{vi ? "Tuỳ chọn" : "Preferences"}</a>
+        </nav>
+
+        {/* ═══ Patient section (booking-service) ═══ */}
+        <h2 id="thong-tin-nguoi-benh" className={styles.sectionHeading}>
+          <HeartPulse size={18} aria-hidden="true" />
+          {vi ? "Thông tin người bệnh" : "Patient details"}
+        </h2>
+        <p className={styles.sectionDesc}>
+          {vi
+            ? "Thông tin trên hồ sơ khám bệnh của bạn: bác sĩ dùng các thông tin này khi khám."
+            : "The details on your medical record that doctors use at your visit."}
+        </p>
 
         {/* ─── Completion banner ─── */}
         <div
@@ -248,11 +292,13 @@ export function PatientProfilePage() {
         {saved && (
           <div
             className={`${styles.statusBanner} ${styles.statusBannerComplete}`}
+            role="status"
           >
             <Check size={16} />
-            {vi
-              ? "Đã lưu hồ sơ bệnh nhân thành công!"
-              : "Patient profile saved successfully!"}
+            {savedMessage ||
+              (vi
+                ? "Đã lưu hồ sơ bệnh nhân thành công!"
+                : "Patient profile saved successfully!")}
           </div>
         )}
         {saveError && (
@@ -274,11 +320,11 @@ export function PatientProfilePage() {
               {form.trangThaiLienKet === "DA_LIEN_KET" ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
                   <ShieldCheck size={12} />
-                  {vi ? "Đã liên kết CCCD" : "ID Linked"}
+                  {vi ? "Đã liên kết hồ sơ" : "Record linked"}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
-                  {vi ? "Chưa liên kết CCCD" : "Unlinked"}
+                  {vi ? "Chưa có hồ sơ" : "No record yet"}
                 </span>
               )}
             </div>
@@ -299,8 +345,8 @@ export function PatientProfilePage() {
               <ShieldCheck size={16} className="text-emerald-700 shrink-0 mt-0.5" />
               <span>
                 {vi
-                  ? "Hồ sơ đã được liên kết chính thức với CCCD. Các lượt khám trước đây đặt dưới vai trò Khách trùng với CCCD này đã được tự động đồng bộ vào Lịch hẹn và Lịch sử khám của bạn."
-                  : "Your profile is officially linked with your Citizen ID. Past consultations booked as Guest matching this ID have been automatically synced to your appointments and history."}
+                  ? "Hồ sơ người bệnh đã gắn với tài khoản. Các lượt khám bạn đặt trước đây bằng số điện thoại này, cùng họ tên và ngày sinh, đã có trong Lịch hẹn và Lịch sử khám của bạn."
+                  : "Your patient record is linked to this account. Visits you booked earlier with this phone, name and date of birth are in your appointments and history."}
               </span>
             </div>
           ) : (
@@ -308,8 +354,8 @@ export function PatientProfilePage() {
               <AlertTriangle size={15} className="text-amber-600 shrink-0 mt-0.5" />
               <span>
                 {vi
-                  ? "Nhập chính xác số CCCD/CMND để hệ thống tự động quét và liên kết các lượt khám cũ bạn từng đặt dưới vai trò Khách vào tài khoản này."
-                  : "Enter your Citizen ID accurately so the system can automatically scan and link any past visits you booked as a Guest."}
+                  ? "Tài khoản chưa có hồ sơ người bệnh. Hồ sơ được tạo khi bạn đặt lịch khám cho chính mình, hoặc điền thông tin kèm số CCCD dưới đây để tạo ngay."
+                  : "This account has no patient record yet. One is created when you book a visit for yourself, or fill in your details with your Citizen ID below."}
               </span>
             </div>
           )}
@@ -335,11 +381,39 @@ export function PatientProfilePage() {
                   </label>
                   <input
                     id="pp-cccd"
-                    className={styles.input}
-                    value={draft.cccd || ""}
-                    onChange={(e) => setDraftField("cccd", e.target.value)}
+                    className={`${styles.input} ${cccdError ? "border-rose-400 ring-1 ring-rose-200" : ""}`}
+                    value={(form.cccd ? form.cccd : draft.cccd) || ""}
+                    readOnly={Boolean(form.cccd)}
+                    inputMode="numeric"
+                    maxLength={12}
+                    onChange={(e) => {
+                      setDraftField("cccd", e.target.value.replace(/\D/g, ""));
+                      if (cccdError) setCccdError(null);
+                    }}
                     placeholder="012345678912"
+                    aria-describedby="pp-cccd-hint"
                   />
+                  {cccdError && (
+                    <span className="text-xs text-rose-600" role="alert">
+                      {cccdError}
+                    </span>
+                  )}
+                  <span id="pp-cccd-hint" className={styles.fieldHint}>
+                    {form.cccd
+                      ? vi
+                        ? "Số CCCD đã ghi nhận không tự sửa được. Nếu sai, vui lòng báo phòng khám."
+                        : "A recorded Citizen ID can't be changed here. If it is wrong, please tell the clinic."
+                      : vi
+                        ? "12 chữ số. Để trống nếu chưa muốn thêm; bác sĩ cũng sẽ ghi lúc khám."
+                        : "12 digits. Leave blank to add it later; the doctor also records it at your visit."}
+                  </span>
+                  {form.cccdChoDuyet && !form.cccd && (
+                    <span className={styles.fieldPending} role="status">
+                      {vi
+                        ? `Số CCCD ${form.cccdChoDuyet} đã có trong một hồ sơ khác, đang chờ phòng khám xác minh rồi gộp hồ sơ.`
+                        : `Citizen ID ${form.cccdChoDuyet} is already on another record and is waiting for the clinic to verify and merge.`}
+                    </span>
+                  )}
                 </div>
                 <div className={styles.fieldGroup}>
                   <label className={styles.fieldLabel} htmlFor="pp-dob">
@@ -430,7 +504,13 @@ export function PatientProfilePage() {
                 { label: vi ? "Họ và tên" : "Full name", value: form.hoTen },
                 {
                   label: vi ? "Số CCCD / CMND" : "National ID",
-                  value: form.cccd,
+                  value:
+                    form.cccd ||
+                    (form.cccdChoDuyet
+                      ? vi
+                        ? `${form.cccdChoDuyet} (đang chờ phòng khám xác minh)`
+                        : `${form.cccdChoDuyet} (waiting for clinic verification)`
+                      : null),
                 },
                 {
                   label: vi ? "Ngày sinh" : "Date of birth",
@@ -513,15 +593,17 @@ export function PatientProfilePage() {
                 <input
                   id="pp-insurance-input"
                   className={styles.input}
-                  maxLength={50}
+                  maxLength={15}
                   value={draftInsurance}
-                  onChange={(e) => setDraftInsurance(e.target.value)}
+                  onChange={(e) =>
+                    setDraftInsurance(e.target.value.replace(/\s+/g, "").toUpperCase())
+                  }
                   placeholder="DN4797912345601"
                 />
                 <span style={{ fontSize: "11px", color: "var(--ink-soft)" }}>
                   {vi
-                    ? "Tối đa 50 ký tự. Để trống nếu bạn không có hoặc muốn gỡ thẻ BHYT."
-                    : "Up to 50 characters. Leave blank if you don't have health insurance."}
+                    ? "Mã thẻ 15 ký tự. Để trống nếu bạn không có hoặc muốn gỡ thẻ BHYT."
+                    : "15-character card number. Leave blank if you don't have health insurance."}
                 </span>
               </div>
               <div className={styles.actionBar}>
@@ -658,6 +740,48 @@ export function PatientProfilePage() {
                 : "No medical history provided. Click 'Update' to add details."}
             </span>
           )}
+        </div>
+
+        {/* ═══ Sign-in & security section (identity-service) ═══ */}
+        <h2 id="dang-nhap-bao-mat" className={styles.sectionHeading}>
+          <UserRound size={18} aria-hidden="true" />
+          {vi ? "Đăng nhập & bảo mật" : "Sign-in & security"}
+        </h2>
+        <p className={styles.sectionDesc}>
+          {vi
+            ? "Họ tên, số điện thoại và email dùng để đăng nhập và nhận thông báo; mỗi mục lưu riêng."
+            : "The name, phone and email you sign in with and receive notices at; each item saves on its own."}
+        </p>
+        <AccountInfoSections />
+        <div className={styles.card}>
+          <div className={styles.linkRow}>
+            <span className="inline-flex items-center gap-2">
+              <ShieldAlert size={16} aria-hidden="true" />
+              {vi
+                ? "Thiết bị đang đăng nhập: xem và đăng xuất các phiên khác"
+                : "Signed-in devices: view and sign out other sessions"}
+            </span>
+            <Link to="/patient/sessions" className={styles.btnOutline}>
+              {vi ? "Quản lý thiết bị" : "Manage devices"}
+              <ChevronRight size={14} aria-hidden="true" />
+            </Link>
+          </div>
+        </div>
+
+        {/* ═══ Preferences ═══ */}
+        <h2 id="tuy-chon" className={styles.sectionHeading}>
+          <Settings2 size={18} aria-hidden="true" />
+          {vi ? "Tuỳ chọn" : "Preferences"}
+        </h2>
+        <div className={styles.card}>
+          <div className={styles.linkRow}>
+            <span>
+              {vi
+                ? "Ngôn ngữ hiển thị và email thông báo"
+                : "Display language and notification emails"}
+            </span>
+            <LanguageToggle />
+          </div>
         </div>
       </div>
     </PatientPortal>

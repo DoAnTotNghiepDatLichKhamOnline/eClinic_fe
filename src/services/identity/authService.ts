@@ -1,4 +1,4 @@
-import axiosClient from "@/utils/axiosClient";
+import axiosClient, { refreshSession } from "@/utils/axiosClient";
 import type { ApiResponse } from "@/types/common.type";
 import type {
   DangKyRequest,
@@ -45,10 +45,8 @@ export const authService = {
     return res.data;
   },
 
-  lamMoiToken: async (data?: PhienDangNhapRequest) => {
-    const res = await axiosClient.post<ApiResponse<DangNhapResponse>>("/api/auth/refresh-token", data);
-    return res.data;
-  },
+  // Shared with the 401 interceptor so a refresh never runs twice at once
+  lamMoiToken: () => refreshSession<ApiResponse<DangNhapResponse>>(),
 
   dangXuat: async (data?: PhienDangNhapRequest) => {
     const res = await axiosClient.post<ApiResponse<void>>("/api/auth/logout", data);

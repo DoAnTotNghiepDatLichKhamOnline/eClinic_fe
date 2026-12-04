@@ -10,6 +10,7 @@ import {
   Sparkles,
   Activity,
 } from "lucide-react";
+import type { AppointmentFormValues } from "./appointment.types";
 
 /**
  * Phán đoán chuyên khoa có phải là Nhi khoa hay không
@@ -175,6 +176,45 @@ export function formatSlotRange(startIso: string, endIso?: string): string {
   }
 }
 
+export type ServiceTimeParams = Pick<
+  AppointmentFormValues,
+  | "specialtyId"
+  | "doctorId"
+  | "slotId"
+  | "slotTime"
+  | "gioBatDauKhung"
+  | "idLichLamViec"
+> & { date?: string };
+
+/**
+ * Đọc chuyên khoa, bác sĩ, ngày và khung giờ từ query string (link gợi ý của chatbot).
+ * Trả về null khi URL không có idChuyenKhoa lẫn idBacSi.
+ */
+export function readServiceTimeParams(search: string): ServiceTimeParams | null {
+  const params = new URLSearchParams(search);
+  const specialtyId = params.get("idChuyenKhoa") || "";
+  const doctorId = params.get("idBacSi") || "";
+  if (!specialtyId && !doctorId) return null;
+
+  const shiftId = params.get("idLichLamViec");
+  const slotStart = params.get("gioBatDauKhung") || "";
+  const slotEnd = params.get("gioKetThucKhung") || "";
+
+  return {
+    specialtyId,
+    doctorId,
+    date: params.get("ngay") || undefined,
+    slotId: slotStart
+      ? shiftId
+        ? `${shiftId}-${slotStart}`
+        : `gop-${slotStart}`
+      : "",
+    slotTime: slotStart ? formatSlotRange(slotStart, slotEnd || undefined) : "",
+    gioBatDauKhung: slotStart,
+    idLichLamViec: slotStart && shiftId ? Number(shiftId) : undefined,
+  };
+}
+
 /**
  * Định dạng số điện thoại tách khoảng trắng dễ đọc (0912 345 678)
  */
@@ -184,6 +224,28 @@ export function formatPhoneNumber(value?: string | null): string {
   if (digits.length <= 4) return digits;
   if (digits.length <= 7) return `${digits.slice(0, 4)} ${digits.slice(4)}`;
   return `${digits.slice(0, 4)} ${digits.slice(4, 7)} ${digits.slice(7, 10)}`;
+}
+
+/**
+ * Họ tên ở dạng so sánh: bỏ dấu tiếng Việt, đ -> d, chữ thường, gộp khoảng trắng (như ChuanHoaTen.khongDau ở backend)
+ */
+export function normalizeName(value?: string | null): string {
+  return (value ?? "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .normalize("NFD")
+    .replace(/\p{M}+/gu, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase();
+}
+
+/**
+ * Hai họ tên là một khi không xét dấu, hoa/thường và khoảng trắng thừa
+ */
+export function isSameName(a?: string | null, b?: string | null): boolean {
+  const left = normalizeName(a);
+  return left !== "" && left === normalizeName(b);
 }
 
 /**

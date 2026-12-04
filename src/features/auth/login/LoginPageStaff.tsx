@@ -41,7 +41,7 @@ export function LoginPageStaff({ role }: { role: "doctor" | "admin" }) {
     setIsLoading(true);
     try {
       const response = await authService.dangNhap({
-        email: email.trim(),
+        tenDangNhap: email.trim(),
         matKhau: password,
       });
 
@@ -78,7 +78,7 @@ export function LoginPageStaff({ role }: { role: "doctor" | "admin" }) {
       login({
         id: String(taiKhoan.id),
         name: taiKhoan.hoTen,
-        email: taiKhoan.email,
+        email: taiKhoan.email ?? undefined,
         phone: taiKhoan.soDienThoai || undefined,
         role: role,
       });
@@ -131,7 +131,7 @@ export function LoginPageStaff({ role }: { role: "doctor" | "admin" }) {
       });
       if (!result.thanhCong) throw new Error(result.thongDiep);
       const loginResponse = await authService.dangNhap({
-        email: email.trim(),
+        tenDangNhap: email.trim(),
         matKhau: newPassword,
       });
       if (!loginResponse.thanhCong || !loginResponse.duLieu)
@@ -142,7 +142,7 @@ export function LoginPageStaff({ role }: { role: "doctor" | "admin" }) {
       login({
         id: String(taiKhoan.id),
         name: taiKhoan.hoTen,
-        email: taiKhoan.email,
+        email: taiKhoan.email ?? undefined,
         phone: taiKhoan.soDienThoai || undefined,
         role,
       });
@@ -171,7 +171,7 @@ export function LoginPageStaff({ role }: { role: "doctor" | "admin" }) {
     }
 
     try {
-      await authService.quenMatKhau({ email: email.trim() });
+      await authService.quenMatKhau({ tenDangNhap: email.trim() });
       notifyAuth(
         "info",
         lang === "vi"

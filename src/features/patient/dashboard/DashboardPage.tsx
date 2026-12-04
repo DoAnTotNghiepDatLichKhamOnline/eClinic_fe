@@ -4,6 +4,7 @@ import {
   ChevronRight,
   ClipboardList,
   Clock,
+  FileText,
   LayoutDashboard,
   Mail,
   Phone,
@@ -98,7 +99,7 @@ export function DashboardPage() {
               <ClipboardList size={16} />
               {vi ? "Hồ sơ của tôi" : "My Profile"}
             </h2>
-            <Link to="/patient/account-info" className={styles.cardLinkBtn}>
+            <Link to="/patient/patient-profile" className={styles.cardLinkBtn}>
               {vi ? "Chỉnh sửa" : "Edit"} <ChevronRight size={13} />
             </Link>
           </div>
@@ -119,6 +120,34 @@ export function DashboardPage() {
                   </span>
                 )}
               </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ─── My patient record ─── */}
+        <div className={styles.card}>
+          <div className={styles.cardHeader}>
+            <h2 className={styles.cardTitle}>
+              <FileText size={16} />
+              {vi ? "Hồ sơ người bệnh của tôi" : "My patient record"}
+            </h2>
+            <Link to="/patient/my-record" className={styles.cardLinkBtn}>
+              {vi ? "Xem hồ sơ" : "Open record"} <ChevronRight size={13} />
+            </Link>
+          </div>
+          <div className={styles.profileSection}>
+            <div className={styles.profileMeta}>
+              {dashboard?.hoSo?.maNguoiBenh ? (
+                <span className={styles.profileMetaItem}>
+                  {vi ? "Mã người bệnh: " : "Patient record code: "}
+                  <strong className="font-mono">{dashboard.hoSo.maNguoiBenh}</strong>
+                </span>
+              ) : null}
+              <span className={styles.profileMetaItem}>
+                {vi
+                  ? "Mọi lượt khám, đơn thuốc và kết quả của bạn ở cùng một nơi."
+                  : "All your visits, prescriptions and results in one place."}
+              </span>
             </div>
           </div>
         </div>

@@ -7,13 +7,13 @@ import { Footer } from "@/features/landing/components/footer/Footer";
 import { Button } from "@/shared/components/ui/Button";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { authService } from "@/services/identity/authService";
-import { validateEmail } from "@/utils/formValidators";
+import { validateLoginIdentifier } from "@/utils/formValidators";
 import { FieldError } from "@/utils/passwordMatchValidator";
 import styles from "@/features/auth/login/LoginPagePatient.module.css";
 import pageStyles from "./ForgotPasswordPatient.module.css";
 
 const genericSuccessMessage =
-  "Nếu email đã đăng ký trong hệ thống eClinic, liên kết đặt lại mật khẩu đã được gửi đến hộp thư của bạn.";
+  "Nếu tài khoản có email, liên kết đặt lại mật khẩu đã được gửi tới email đó.";
 
 export function ForgotPasswordPatient() {
   const { lang } = useLanguage();
@@ -24,13 +24,13 @@ export function ForgotPasswordPatient() {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const err = validateEmail(email, lang);
+    const err = validateLoginIdentifier(email, lang);
     setEmailError(err);
     if (err) return;
 
     setIsSubmitting(true);
     try {
-      await authService.quenMatKhau({ email: email.trim() });
+      await authService.quenMatKhau({ tenDangNhap: email.trim() });
       setSubmitted(true);
     } catch {
       // Theo nguyên tắc bảo mật, hiển thị thông báo chung ngay cả khi email không tồn tại
@@ -67,8 +67,8 @@ export function ForgotPasswordPatient() {
             </h1>
             <p className={styles.heroSubtitle}>
               {lang === "vi"
-                ? "Nhập email đã đăng ký. Hệ thống sẽ gửi cho bạn liên kết an toàn để đặt lại mật khẩu."
-                : "Enter your registered email. If the account is eligible, you will receive a password reset link."}
+                ? "Nhập số điện thoại hoặc email đã đăng ký. Liên kết đặt lại mật khẩu được gửi tới email của tài khoản."
+                : "Enter your registered phone number or email. The reset link is sent to the account's email."}
             </p>
           </section>
 
@@ -94,7 +94,7 @@ export function ForgotPasswordPatient() {
                   <p>
                     {lang === "vi"
                       ? genericSuccessMessage
-                      : "If an account exists for this email, a password reset link has been sent to your inbox."}
+                      : "If the account has an email address, a password reset link has been sent to it."}
                   </p>
                 </div>
               ) : (
@@ -104,19 +104,19 @@ export function ForgotPasswordPatient() {
                       htmlFor="forgot-password-email"
                       className={styles.label}
                     >
-                      {lang === "vi" ? "Địa chỉ email" : "Email address"}
+                      {lang === "vi" ? "Số điện thoại hoặc email" : "Phone number or email"}
                     </label>
                     <input
                       id="forgot-password-email"
                       name="email"
-                      type="email"
-                      autoComplete="email"
+                      type="text"
+                      autoComplete="username"
                       maxLength={255}
                       className={`${styles.input} ${emailError ? "border-rose-400 focus:border-rose-500 ring-1 ring-rose-200" : ""}`}
                       placeholder={
                         lang === "vi"
-                          ? "Nhập email đã đăng ký"
-                          : "Enter your registered email"
+                          ? "VD: 0912345678 hoặc ten@email.com"
+                          : "e.g. 0912345678 or name@email.com"
                       }
                       value={email}
                       onChange={(event) => {
@@ -124,12 +124,17 @@ export function ForgotPasswordPatient() {
                         if (emailError) setEmailError(null);
                       }}
                       onBlur={() => {
-                        if (email.trim()) setEmailError(validateEmail(email, lang));
+                        if (email.trim()) setEmailError(validateLoginIdentifier(email, lang));
                       }}
                       disabled={isSubmitting}
                     />
                     <FieldError error={emailError} id="forgot-email-error" />
                   </div>
+                  <p className={pageStyles.securityNote}>
+                    {lang === "vi"
+                      ? "Tài khoản chỉ đăng ký bằng số điện thoại (chưa có email) không nhận được liên kết. Hãy thêm email ở trang Hồ sơ & tài khoản khi còn đăng nhập được, hoặc liên hệ phòng khám để được hỗ trợ."
+                      : "A phone-only account (no email) can't receive a link. Add an email on the Profile & account page while you can still sign in, or contact the clinic for help."}
+                  </p>
                   <p className={pageStyles.securityNote}>
                     {lang === "vi"
                       ? "Liên kết đặt lại mật khẩu có hiệu lực trong 15 phút và chỉ sử dụng một lần."

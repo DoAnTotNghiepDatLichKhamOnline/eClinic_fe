@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { DatePicker } from "antd";
 import dayjs from "dayjs";
 import {
@@ -42,6 +42,8 @@ interface ServiceTimeStepProps {
   formValues: AppointmentFormValues;
   onChange: (field: keyof AppointmentFormValues, value: any) => void;
   errors?: Partial<Record<keyof AppointmentFormValues, string>>;
+  // Tăng lên mỗi lần trang cha muốn cuộn lại bước này vào tầm nhìn
+  revealRequest?: number;
 }
 
 function dateToKey(date: Date) {
@@ -56,6 +58,7 @@ export function ServiceTimeStep({
   formValues,
   onChange,
   errors = {},
+  revealRequest = 0,
 }: ServiceTimeStepProps) {
   const upcomingDays = useMemo(() => getUpcomingBookingDays(7), []);
   const [holidayError, setHolidayError] = useState("");
@@ -89,6 +92,43 @@ export function ServiceTimeStep({
     }
     return danhSachChuyenKhoa.filter((s) => matchesTab(s.tenChuyenKhoa, specialtyTab));
   }, [danhSachChuyenKhoa, specialtyTab]);
+
+  // Chuyên khoa đã chọn (chọn sẵn từ link bác sĩ, chatbot...) nằm ngoài tab đang xem:
+  // mở tab "Tất cả" rồi cuộn tới thẻ đó, mỗi lần đổi chuyên khoa chỉ làm 1 lần.
+  const selectedCardRef = useRef<HTMLButtonElement | null>(null);
+  const shownSpecialtyRef = useRef("");
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const handledRevealRef = useRef(revealRequest);
+  const skipCardScrollRef = useRef(false);
+
+  // Trang cha yêu cầu hiện lại bước này (vừa áp gợi ý chatbot): cuộn tới đầu bước, kiểm tra lại tab
+  // chuyên khoa kể cả khi chuyên khoa không đổi, và bỏ cuộn tới thẻ ở lần này để 2 lần cuộn không triệt nhau.
+  // Khai báo trước effect chuyên khoa để chạy trước nó trong cùng một lần commit.
+  useEffect(() => {
+    if (revealRequest === handledRevealRef.current) return;
+    handledRevealRef.current = revealRequest;
+    shownSpecialtyRef.current = "";
+    skipCardScrollRef.current = true;
+    rootRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  }, [revealRequest]);
+
+  useEffect(() => {
+    const id = formValues.specialtyId;
+    if (!id || shownSpecialtyRef.current === id) return;
+    if (!danhSachChuyenKhoa.some((s) => String(s.id) === id)) return;
+    if (!displayedSpecialties.some((s) => String(s.id) === id)) {
+      // Thẻ có thể nằm sâu trong lưới "Tất cả": lần chạy sau vẫn cuộn tới thẻ
+      skipCardScrollRef.current = false;
+      setSpecialtyTab("ALL");
+      return;
+    }
+    shownSpecialtyRef.current = id;
+    if (skipCardScrollRef.current) {
+      skipCardScrollRef.current = false;
+      return;
+    }
+    selectedCardRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [formValues.specialtyId, danhSachChuyenKhoa, displayedSpecialties]);
 
   const generalInternal = useMemo(() => {
     return findGeneralInternal(danhSachChuyenKhoa);
@@ -133,6 +173,7 @@ export function ServiceTimeStep({
   const {
     danhSachNgay: availableDays,
     isError: availabilityError,
+    isSuccess: availabilityLoaded,
   } = useNgayConCho(availabilityParams);
   const { quyTac, isError: policyError } = useQuyTacDatLich();
   const holidayRangeEnd = new Date(`${dateRange.tuNgay}T00:00:00`);
@@ -161,6 +202,19 @@ export function ServiceTimeStep({
   const holidays = new Map(
     danhSachNgayNghi.map((holiday) => [holiday.ngay, holiday.lyDo]),
   );
+  // API trả mọi ngày có ca (kể cả hết chỗ); ngày không có trong danh sách là không có ca.
+  // Chỉ ẩn khi đã tải được số chỗ, để lỗi API không làm mất cả hàng ngày.
+  const availabilityKnown = Boolean(availabilityParams) && availabilityLoaded;
+  // Đổi bác sĩ/chuyên khoa: chờ số chỗ mới thay vì hiện tạm cả 7 ngày rồi mới lọc (bị chớp)
+  const availabilityLoading =
+    Boolean(availabilityParams) && !availabilityLoaded && !availabilityError;
+  const hasOpenSlots = (dateStr: string) =>
+    !holidays.has(dateStr) && (availableDates.get(dateStr) ?? 0) > 0;
+  const quickDays = availabilityKnown
+    ? upcomingDays.filter(
+        (day) => day.dateStr === formValues.date || hasOpenSlots(day.dateStr),
+      )
+    : upcomingDays;
 
   const {
     danhSachCaKham: caKhamNhieuNgay,
@@ -287,7 +341,7 @@ export function ServiceTimeStep({
   const isPediatric = isSpecialtyPediatric(selectedSpecialty?.tenChuyenKhoa);
 
   return (
-    <div className="space-y-8">
+    <div ref={rootRef} className="space-y-8 scroll-mt-24">
       {/* 1. CHUYÊN KHOA (BẮT BUỘC) */}
       <section
         className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300"
@@ -314,9 +368,15 @@ export function ServiceTimeStep({
           </div>
 
           {formValues.specialtyId && (
-            <span className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200">
-              <CheckCircle2 size={13} />
-              {lang === "vi" ? "Đã chọn" : "Selected"}
+            <span
+              className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 bg-emerald-50 text-emerald-700 rounded-full border border-emerald-200 max-w-[55%]"
+              title={selectedSpecialty?.tenChuyenKhoa}
+            >
+              <CheckCircle2 size={13} className="shrink-0" />
+              <span className="truncate">
+                {lang === "vi" ? "Đã chọn" : "Selected"}
+                {selectedSpecialty ? `: ${selectedSpecialty.tenChuyenKhoa}` : ""}
+              </span>
             </span>
           )}
         </div>
@@ -409,7 +469,9 @@ export function ServiceTimeStep({
                 return (
                   <button
                     key={spec.id}
+                    ref={isSelected ? selectedCardRef : undefined}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => {
                       onChange("specialtyId", String(spec.id));
                       // Reset doctor khi đổi chuyên khoa
@@ -418,7 +480,7 @@ export function ServiceTimeStep({
                       onChange("slotTime", "");
                       onChange("gioBatDauKhung", "");
                     }}
-                    className={`relative flex items-center gap-3 p-3 text-left rounded-xl border transition-all cursor-pointer ${
+                    className={`relative flex items-center gap-3 p-3 text-left rounded-xl border transition-all cursor-pointer scroll-mt-24 scroll-mb-4 ${
                       isSelected
                         ? "border-navy! bg-[#ECFDF5]! ring-2 ring-navy/20 shadow-sm"
                         : "border-slate-200/90! bg-white! hover:border-emerald-300! hover:bg-slate-50/60!"
@@ -753,8 +815,22 @@ export function ServiceTimeStep({
         )}
 
         {/* Quick select pills */}
+        {availabilityLoading ? (
+          <div className="mb-4 flex h-[74px] items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 text-xs text-slate-500">
+            <Loader2 className="w-4 h-4 animate-spin text-navy" />
+            {lang === "vi" ? "Đang tải ngày còn chỗ..." : "Loading available dates..."}
+          </div>
+        ) : (
+        <>
+        {quickDays.length === 0 && (
+          <p className="mb-4 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
+            {lang === "vi"
+              ? "7 ngày tới đã hết chỗ. Vui lòng chọn ngày khác bên dưới."
+              : "No slots left in the next 7 days. Please choose another date below."}
+          </p>
+        )}
         <div className="grid grid-cols-3 sm:grid-cols-7 gap-2 mb-4">
-          {upcomingDays.map((item) => {
+          {quickDays.map((item) => {
             const isSelected = formValues.date === item.dateStr;
             const isHoliday = holidays.has(item.dateStr);
             const remaining = availableDates.get(item.dateStr);
@@ -811,6 +887,8 @@ export function ServiceTimeStep({
             );
           })}
         </div>
+        </>
+        )}
 
         {/* Custom date picker */}
         <div className="flex items-center gap-3 pt-2 border-t border-slate-100">
@@ -832,6 +910,15 @@ export function ServiceTimeStep({
               if (quyTac?.soNgayDatTruocToiDa) {
                 const maxDate = today.add(quyTac.soNgayDatTruocToiDa, "day");
                 if (current.isAfter(maxDate)) return true;
+              }
+              const key = current.format("YYYY-MM-DD");
+              if (
+                availabilityKnown &&
+                key >= dateRange.tuNgay &&
+                key <= dateRange.denNgay &&
+                !hasOpenSlots(key)
+              ) {
+                return true;
               }
               return false;
             }}

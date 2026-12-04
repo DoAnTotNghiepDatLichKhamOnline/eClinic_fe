@@ -90,6 +90,10 @@ function PageLoadingFallback() {
 function ProtectedAccountPage({ sessions = false }: { sessions?: boolean }) {
   const { user } = useAuth();
   if (!user) return <Navigate to="/login" replace />;
+  // A patient's account info is part of the merged profile page
+  if (!sessions && user.role === "patient") {
+    return <Navigate to="/patient/patient-profile" replace />;
+  }
   return sessions ? <SessionsPage /> : <AccountInfoPage />;
 }
 
@@ -111,6 +115,9 @@ export const PublicRoutes = () => {
           path="/so-kham/:maSoKham"
           element={<MedicalBookPublicPage />}
         />
+        {/* Hồ sơ người bệnh dùng chung; link /so-kham/ cũ mở cùng trang (API nhận cả mã sổ khám) */}
+        <Route path="/ho-so" element={<MedicalBookPublicPage />} />
+        <Route path="/ho-so/:ma" element={<MedicalBookPublicPage />} />
         <Route path="/doctors" element={<DoctorPage />} />
         <Route path="/doctors/:doctorId" element={<DoctorDetailPage />} />
         <Route path="/specialties" element={<SpecialtyDirectoryPage />} />

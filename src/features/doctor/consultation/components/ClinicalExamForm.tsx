@@ -53,6 +53,8 @@ export function ClinicalExamForm({
     isEdit && ketQua?.hanSua ? new Date(ketQua.hanSua) < new Date() : false;
   // Chỉ ca DA_XAC_NHAN mới được ghi kết quả lần đầu
   const canRecord = isEdit || lichHen.trangThai === "DA_XAC_NHAN";
+  // Ghi mới kết quả khám cần đủ giấy tờ tuỳ thân (backend chặn cùng quy tắc)
+  const thieuDinhDanh = !isEdit && (hoSoKham.dinhDanhConThieu?.length ?? 0) > 0;
 
   // Form states
   const [lyDoKham, setLyDoKham] = useState(
@@ -501,7 +503,7 @@ export function ClinicalExamForm({
             )}
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 2xl:grid-cols-7 gap-2.5">
             <div>
               <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
                 {lang === "vi" ? "Mạch (l/ph)" : "Pulse (bpm)"}
@@ -1160,7 +1162,14 @@ export function ClinicalExamForm({
           <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-100">
             <button
               type="submit"
-              disabled={isSaving}
+              disabled={isSaving || thieuDinhDanh}
+              title={
+                thieuDinhDanh
+                  ? lang === "vi"
+                    ? "Nhập đủ giấy tờ tuỳ thân còn thiếu (CCCD / số thẻ BHYT) và lưu hồ sơ bệnh nhân trước"
+                    : "Enter and save the missing identity documents (national ID / insurance card) first"
+                  : undefined
+              }
               className="inline-flex items-center gap-2 px-6 py-2.5 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-sm font-bold rounded-lg shadow-md transition"
             >
               <Save className="w-4 h-4" />

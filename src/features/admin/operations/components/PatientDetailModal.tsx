@@ -11,6 +11,8 @@ interface PatientDetailModalProps {
   onClose: () => void;
   onSaved?: (message: string) => void;
   onError?: (cause: unknown) => void;
+  /** Số CCCD vừa nhập thuộc hồ sơ khác: hồ sơ này đã gộp vào hồ sơ {@code newId}. */
+  onMerged?: (newId: number) => void;
 }
 
 export function PatientDetailModal({
@@ -18,6 +20,7 @@ export function PatientDetailModal({
   onClose,
   onSaved,
   onError,
+  onMerged,
 }: PatientDetailModalProps) {
   const { lang } = useLanguage();
   const vi = lang === "vi";
@@ -60,12 +63,21 @@ export function PatientDetailModal({
       setModalMessage(result.thongDiep);
       setModalError("");
       onSaved?.(result.thongDiep);
+      // Gộp vào hồ sơ đang giữ số CCCD: backend trả hồ sơ đó (id khác hồ sơ đang mở)
+      const savedId = (result.duLieu as { id?: number } | null | undefined)?.id;
+      const mergedId = savedId != null && savedId !== patientId ? savedId : null;
       await client.invalidateQueries({
-        queryKey: ["booking", "admin-patient-detail", patientId],
+        queryKey: ["booking", "admin-patient-detail", mergedId ?? patientId],
       });
       await client.invalidateQueries({
         queryKey: ["booking", "admin-patients"],
       });
+      if (mergedId != null) {
+        await client.invalidateQueries({
+          queryKey: ["booking", "admin-patient-merge"],
+        });
+        onMerged?.(mergedId);
+      }
     } catch (cause) {
       const errMsg =
         (cause as { response?: { data?: { thongDiep?: string } } }).response
@@ -99,6 +111,13 @@ export function PatientDetailModal({
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               {vi ? "Mã hồ sơ bệnh nhân:" : "Patient record ID:"} #{patientId}
+              {patient.maNguoiBenh && (
+                <>
+                  {" · "}
+                  {vi ? "Mã người bệnh:" : "Patient record code:"}{" "}
+                  <span className="font-mono font-semibold text-slate-700">{patient.maNguoiBenh}</span>
+                </>
+              )}
             </p>
           </div>
           <button
@@ -191,7 +210,12 @@ export function PatientDetailModal({
                 <input
                   name="soBaoHiemYTe"
                   type="text"
+                  maxLength={15}
+                  placeholder="DN4797912345601"
                   defaultValue={patient.soBaoHiemYTe ?? ""}
+                  onInput={(e) => {
+                    e.currentTarget.value = e.currentTarget.value.replace(/\s+/g, "").toUpperCase();
+                  }}
                   className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
                 />
               </label>

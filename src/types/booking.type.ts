@@ -141,6 +141,17 @@ export interface PhieuKhamResponse {
 	hanHuyDoi: string | null;
 	canDoiLich: boolean;
 	daDoiBacSi: boolean;
+	/** Mã lượt khám: chỉ có sau khi khám xong. */
+	maLuotKham?: string | null;
+	/** Hồ sơ người bệnh của lượt khám: chỉ có sau khi khám xong. */
+	hoSoNguoiBenh?: HoSoNguoiBenhPhieuKham | null;
+}
+
+export interface HoSoNguoiBenhPhieuKham {
+	maNguoiBenh: string;
+	/** Token QR hồ sơ, dùng cho ảnh QR và link /ho-so/:ma. */
+	maToken: string;
+	lienKet: string;
 }
 
 export interface LichHenCuaToiResponse {
@@ -169,6 +180,8 @@ export interface LichHenCuaToiResponse {
 	duocHuyDoi: boolean;
 	hanHuyDoi: string;
 	canDoiLich: boolean;
+	/** Mã lượt khám: chỉ có sau khi khám xong. */
+	maLuotKham?: string | null;
 	doiChieu?: {
 		canDoiChieu: boolean;
 		hoTenDaNhap?: string;
@@ -270,6 +283,11 @@ export interface HoSoCuaToiResponse {
 	diaChi: string | null;
 	soBaoHiemYTe: string | null;
 	tienSuBenhLy: string | null;
+	/** Null khi hồ sơ còn chờ xác minh. */
+	maNguoiBenh?: string | null;
+	maTokenNguoiBenh?: string | null;
+	/** CCCD the patient typed that another record already holds (last 4 digits shown), waiting for the clinic. */
+	cccdChoDuyet?: string | null;
 }
 
 export interface NguoiGiamHo {
@@ -363,6 +381,7 @@ export interface LichHenTrongCaResponse {
 	soDienThoaiBenhNhan: string | null;
 	lyDoKham: string;
 	ketQuaKham: KetQuaKhamResponse | null;
+	maLuotKham?: string | null;
 }
 
 export interface ChiTietCaLamViecResponse {
@@ -489,6 +508,7 @@ export interface TongQuanQuanTriResponse {
 
 export interface HoSoBenhNhanQuanTriResponse {
 	id: number;
+	maNguoiBenh?: string | null;
 	hoTen: string | null;
 	ngaySinh: string | null;
 	gioiTinh: GioiTinh | null;
@@ -501,6 +521,38 @@ export interface HoSoBenhNhanQuanTriResponse {
 	ngayTao: string;
 	soLichHen?: number;
 	coTaiKhoan?: boolean;
+}
+
+/** 1 hồ sơ trong yêu cầu gộp hồ sơ trùng CCCD. */
+export interface HoSoTrongYeuCauGop {
+	id: number;
+	maNguoiBenh: string;
+	hoTen: string;
+	ngaySinh: string | null;
+	soDienThoai: string;
+	soLichHen: number;
+	taiKhoan: {
+		id: number;
+		hoTen: string | null;
+		email: string;
+		soDienThoai: string | null;
+	} | null;
+}
+
+/**
+ * Yêu cầu gộp 2 hồ sơ trùng CCCD (2 hồ sơ thuộc 2 tài khoản khác nhau) chờ quản trị viên duyệt.
+ * hoSoGiu đang giữ số CCCD và ở lại; hoSoBiGop bị gộp vào, tài khoản của nó không còn hồ sơ.
+ */
+export interface YeuCauGopHoSoResponse {
+	id: number;
+	/** Chỉ còn 4 số cuối. */
+	cccd: string;
+	/** TAI_KHOAN: the patient typed the CCCD on their own profile (unverified) */
+	loaiNguoiYeuCau: "BAC_SI" | "QUAN_TRI_VIEN" | "TAI_KHOAN";
+	hoTenNguoiYeuCau: string | null;
+	ngayTao: string;
+	hoSoGiu: HoSoTrongYeuCauGop;
+	hoSoBiGop: HoSoTrongYeuCauGop | null;
 }
 
 export interface ChiTietHoSoBenhNhanResponse {
@@ -532,9 +584,8 @@ export interface BenhNhanRequest {
 	ngaySinh: string; // ISO date 'YYYY-MM-DD'
 	gioiTinh: GioiTinh;
 	soDienThoai: string;
-	cccd?: string | null;
 	email?: string | null;
-	soBaoHiemYTe?: string | null;
+	coBaoHiemYTe?: boolean;
 	diaChi?: string | null;
 }
 
@@ -542,7 +593,6 @@ export interface NguoiGiamHoRequest {
 	hoTen: string;
 	quanHe: QuanHeGiamHo;
 	soDienThoai: string;
-	cccd: string;
 	ngaySinh?: string | null;
 }
 
@@ -745,6 +795,51 @@ export interface SoKhamChiTietResponse {
 	ketQua: KetQuaKhamResponse;
 }
 
+/** Tóm tắt hồ sơ người bệnh công khai (GET /api/booking/ho-so-nguoi-benh/{ma}). */
+export interface HoSoNguoiBenhTomTatResponse {
+	maNguoiBenh: string;
+	maToken: string;
+	lienKet: string;
+	hoTenChe: string;
+	namSinh: number | null;
+	soLuotKham: number;
+	ngayKhamGanNhat: string | null;
+	/** Mã lượt khám của link sổ khám cũ vừa mở. */
+	maLuotKhamChon: string | null;
+	/** Tài khoản đang đăng nhập là chủ hồ sơ: xem đầy đủ không cần 4 số cuối SĐT. */
+	laChuHoSo: boolean;
+}
+
+export interface XemHoSoNguoiBenhRequest {
+	bonSoCuoi?: string;
+}
+
+export interface LuotKhamHoSoResponse {
+	maLuotKham: string;
+	maTraCuu: string;
+	ngayKham: string;
+	gioKham: string;
+	bacSi: BacSiTomTatResponse;
+	tenChuyenKhoa: string;
+	phongKham: PhongKhamTomTatResponse | null;
+	/** Họ tên như người đặt đã nhập ở lượt đó. */
+	hoTenBenhNhan: string;
+	hoTenNguoiGiamHo: string | null;
+	ketQua: KetQuaKhamResponse | null;
+}
+
+/** Hồ sơ người bệnh đầy đủ (POST /api/booking/ho-so-nguoi-benh/{ma}/xem). */
+export interface HoSoNguoiBenhResponse {
+	tomTat: HoSoNguoiBenhTomTatResponse;
+	benhNhan: {
+		hoTen: string;
+		ngaySinh: string | null;
+		gioiTinh: GioiTinh | null;
+		cccdChe: string | null;
+	};
+	luotKham: LuotKhamHoSoResponse[];
+}
+
 export interface GetKhungGioNhieuNgayParams {
 	idBacSi: number;
 	tuNgay?: string;
@@ -884,7 +979,6 @@ export interface DatLichThayRequest {
 	idHoSoBenhNhan?: number;
 	hoTen: string;
 	soDienThoai: string;
-	soCccd?: string;
 	ngaySinh: string;
 	gioiTinh: 'NAM' | 'NU';
 	diaChi?: string;

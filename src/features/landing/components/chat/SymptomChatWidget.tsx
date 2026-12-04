@@ -507,7 +507,7 @@ export function SymptomChatWidget() {
               }) => (
                 <Link
                   key={`${schedule.idLichLamViec}-${slot.gioBatDau}`}
-                  to={`/appointment?${suggestions.chuyenKhoa?.id ? `idChuyenKhoa=${suggestions.chuyenKhoa.id}&` : ""}idBacSi=${schedule.idBacSi}&ngay=${schedule.ngay}&idLichLamViec=${schedule.idLichLamViec}&gioBatDauKhung=${encodeURIComponent(slot.gioBatDau)}`}
+                  to={`/appointment?${suggestions.chuyenKhoa?.id ? `idChuyenKhoa=${suggestions.chuyenKhoa.id}&` : ""}idBacSi=${schedule.idBacSi}&ngay=${schedule.ngay}&idLichLamViec=${schedule.idLichLamViec}&gioBatDauKhung=${encodeURIComponent(slot.gioBatDau)}&gioKetThucKhung=${encodeURIComponent(slot.gioKetThuc)}`}
                   onClick={() => setOpen(false)}
                 >
                   {schedule.hoTenBacSi} · {schedule.ngay} {slot.gioBatDau}

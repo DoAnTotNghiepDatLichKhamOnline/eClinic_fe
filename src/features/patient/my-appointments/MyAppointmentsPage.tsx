@@ -25,10 +25,6 @@ import {
   Clock3,
   Ban,
   Loader2,
-  Activity,
-  Pill,
-  FileText,
-  CalendarClock,
 } from "lucide-react";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { PatientPortal } from "@/features/patient/PatientPortal";
@@ -41,8 +37,13 @@ import {
   useDanhSachLichHen,
   useLichSuKham,
 } from "@/hooks/useBooking";
-import { formatFullDate } from "@/utils/dateFormatting";
+import { formatDateTimeCompact } from "@/utils/dateFormatting";
+import { formatSlotRange } from "@/features/patient/appointment/appointment.utils";
+import { matchesAppointmentSearch } from "@/features/patient/my-appointments/myAppointments.utils";
+import { TicketCodeBadge } from "@/features/patient/my-appointments/components/TicketCodeBadge";
 import { AppointmentReviewSection } from "./components/AppointmentReviewSection";
+import { ExamResultRecord } from "@/shared/components/medical/ExamResultRecord";
+import { TicketDetailModal } from "./TicketDetailModal";
 import styles from "./MyAppointmentsPage.module.css";
 
 type TabStatus = "upcoming" | "done" | "cancelled";
@@ -127,6 +128,21 @@ export function MyAppointmentsPage() {
     }
     setSearchParams(nextParams, { replace: ticket === null });
   }, [searchParams, setSearchParams]);
+
+  // "Chi tiết": the ticket modal, deep-linked by ?phieu=<code> (opening pushes, so browser Back closes it)
+  const selectedPhieu = searchParams.get("phieu") || null;
+  const setSelectedPhieu = useCallback(
+    (phieu: string | null, replace = phieu === null) => {
+      const nextParams = new URLSearchParams(searchParams);
+      if (phieu) {
+        nextParams.set("phieu", phieu);
+      } else {
+        nextParams.delete("phieu");
+      }
+      setSearchParams(nextParams, { replace });
+    },
+    [searchParams, setSearchParams],
+  );
 
   const handleCloseModal = useCallback(
     () => setSelectedTicket(null),
@@ -218,7 +234,6 @@ export function MyAppointmentsPage() {
   } = useDanhSachLichHen({
     loc: locParam,
     cuaAi: scope,
-    tuKhoa: debouncedSearch || undefined,
     kichThuoc: 100,
   });
   const {
@@ -230,19 +245,15 @@ export function MyAppointmentsPage() {
     { cuaAi: scope, trang: 0, kichThuoc: 100 },
     activeTab === "done",
   );
+  // The list API ignores tuKhoa, so search runs here, over what each tab has loaded.
   const appointments = useMemo(() => {
-    if (activeTab !== "done") return listedAppointments;
-
-    const query = debouncedSearch.toLocaleLowerCase();
-    return lichSu
-      .map((visit) => visit.lichHen)
-      .filter(
-        (appointment) =>
-          !query ||
-          appointment.hoTenBenhNhan.toLocaleLowerCase().includes(query) ||
-          appointment.bacSi.hoTen.toLocaleLowerCase().includes(query) ||
-          appointment.tenChuyenKhoa.toLocaleLowerCase().includes(query),
-      );
+    const source =
+      activeTab === "done"
+        ? lichSu.map((visit) => visit.lichHen)
+        : listedAppointments;
+    return source.filter((appointment) =>
+      matchesAppointmentSearch(appointment, debouncedSearch),
+    );
   }, [activeTab, debouncedSearch, lichSu, listedAppointments]);
   const {
     chiTiet,
@@ -479,7 +490,7 @@ export function MyAppointmentsPage() {
             </span>
             <span className={styles.appointmentMetaItem}>
               <Clock size={12} />
-              {appt.gioKhamDuKien}
+              {formatDateTimeCompact(appt.gioKhamDuKien)}
             </span>
             <span className={styles.appointmentMetaItem}>
               <MapPin size={12} />
@@ -487,6 +498,7 @@ export function MyAppointmentsPage() {
             </span>
           </div>
           <div className="flex flex-wrap items-center gap-1.5 mt-1">
+            {appt.maTraCuu && <TicketCodeBadge code={appt.maTraCuu} />}
             <div className={styles.patientTag}>
               <User size={10} />
               {appt.hoTenBenhNhan}
@@ -516,7 +528,7 @@ export function MyAppointmentsPage() {
               <button
                 type="button"
                 className={`${styles.btnSmall} ${styles.btnSmallOutline}`}
-                onClick={() => setSelectedTicket(appt.maPhieuKham)}
+                onClick={() => setSelectedPhieu(appt.maPhieuKham)}
                 aria-label={`${vi ? "Chi tiết lịch hẹn" : "Appointment details"} ${appt.maPhieuKham}`}
               >
                 {vi ? "Chi tiết" : "Details"}
@@ -698,8 +710,8 @@ export function MyAppointmentsPage() {
               aria-label={vi ? "Tìm kiếm lịch hẹn" : "Search appointments"}
               placeholder={
                 vi
-                  ? "Tìm bác sĩ, chuyên khoa, bệnh nhân..."
-                  : "Search doctor, specialty, patient..."
+                  ? "Tìm mã phiếu khám, bác sĩ, chuyên khoa, bệnh nhân..."
+                  : "Search ticket code, doctor, specialty, patient..."
               }
               value={search}
               onChange={(e) => setSearch(e.target.value)}
@@ -891,7 +903,7 @@ export function MyAppointmentsPage() {
                               >
                                 <span className={styles.calendarApptTime}>
                                   <Clock3 size={11} aria-hidden="true" />
-                                  {appt.gioKhamDuKien}
+                                  {formatSlotRange(appt.gioKhamDuKien)}
                                 </span>
                                 <span className={styles.calendarApptDoctor}>
                                   {appt.bacSi.hoTen}
@@ -1115,7 +1127,7 @@ export function MyAppointmentsPage() {
                               {vi ? "Giờ khám dự kiến" : "Estimated Time"}
                             </span>
                             <strong className="text-slate-800 text-sm">
-                              {chiTiet.lichHen.gioKhamDuKien}
+                              {formatDateTimeCompact(chiTiet.lichHen.gioKhamDuKien)}
                             </strong>
                             {chiTiet.lichHen.phongKham && (
                               <span className="text-[11px] text-slate-600 block mt-0.5">
@@ -1162,208 +1174,7 @@ export function MyAppointmentsPage() {
                         )}
                       </div>
                     </div>
-                  {chiTiet.ketQua && (
-                    <section className="border-t border-slate-200 pt-5 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <h3 className="font-bold text-slate-800 flex items-center gap-2">
-                          <FileText size={18} className="text-emerald-700" />
-                          {vi ? "Hồ sơ kết quả khám & Bệnh án" : "Medical Examination Record"}
-                        </h3>
-                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                          {vi ? "Đã có kết luận" : "Completed Record"}
-                        </span>
-                      </div>
-
-                      {/* Lý do & Khám lâm sàng */}
-                      {(chiTiet.ketQua.lyDoKham || chiTiet.ketQua.khamLamSang) && (
-                        <div className="rounded-xl bg-slate-50 p-3.5 text-xs text-slate-700 space-y-1.5 border border-slate-200/70">
-                          {chiTiet.ketQua.lyDoKham && (
-                            <p>
-                              <b className="text-slate-900">{vi ? "Lý do khám:" : "Chief complaint:"} </b>
-                              {chiTiet.ketQua.lyDoKham}
-                            </p>
-                          )}
-                          {chiTiet.ketQua.khamLamSang && (
-                            <p>
-                              <b className="text-slate-900">{vi ? "Khám lâm sàng:" : "Clinical notes:"} </b>
-                              {chiTiet.ketQua.khamLamSang}
-                            </p>
-                          )}
-                        </div>
-                      )}
-
-                      {/* Chẩn đoán & ICD-10 */}
-                      <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-4 space-y-2">
-                        <div className="flex items-start gap-2 text-xs">
-                          <span className="font-bold text-emerald-900 shrink-0 mt-0.5">
-                            {vi ? "Chẩn đoán xác định:" : "Primary diagnosis:"}
-                          </span>
-                          <span className="font-semibold text-slate-900 text-sm">
-                            {chiTiet.ketQua.chanDoan}
-                          </span>
-                        </div>
-                        {(chiTiet.ketQua.icdChinh || chiTiet.ketQua.maIcdChinh) && (
-                          <div className="flex items-center gap-2 text-xs">
-                            <span className="font-bold text-emerald-900 shrink-0">
-                              {vi ? "Mã bệnh (ICD-10):" : "ICD-10 Code:"}
-                            </span>
-                            <span className="inline-block px-2 py-0.5 rounded bg-emerald-200/70 text-emerald-900 font-mono font-bold text-xs">
-                              {chiTiet.ketQua.icdChinh ? `${chiTiet.ketQua.icdChinh.ma} - ${chiTiet.ketQua.icdChinh.ten}` : chiTiet.ketQua.maIcdChinh}
-                            </span>
-                          </div>
-                        )}
-                        {chiTiet.ketQua.chanDoanKemTheo && (
-                          <div className="flex items-start gap-2 text-xs text-slate-600">
-                            <span className="font-medium shrink-0">{vi ? "Chẩn đoán kèm theo:" : "Secondary diagnosis:"}</span>
-                            <span>{chiTiet.ketQua.chanDoanKemTheo}</span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Chỉ số sinh hiệu */}
-                      {chiTiet.ketQua.sinhHieu && (
-                        <div>
-                          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
-                            <Activity size={14} className="text-rose-500" />
-                            {vi ? "Chỉ số sinh hiệu đo được" : "Vital Signs"}
-                          </h4>
-                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-                            {(chiTiet.ketQua.sinhHieu.huyetApTamThu || chiTiet.ketQua.sinhHieu.huyetApTamTruong) && (
-                              <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
-                                <span className="text-slate-400 block text-[11px]">{vi ? "Huyết áp" : "Blood pressure"}</span>
-                                <strong className="text-slate-800 text-sm">
-                                  {chiTiet.ketQua.sinhHieu.huyetApTamThu ?? "—"} / {chiTiet.ketQua.sinhHieu.huyetApTamTruong ?? "—"}{" "}
-                                  <span className="text-[11px] font-normal text-slate-500">mmHg</span>
-                                </strong>
-                              </div>
-                            )}
-                            {chiTiet.ketQua.sinhHieu.mach !== undefined && (
-                              <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
-                                <span className="text-slate-400 block text-[11px]">{vi ? "Mạch" : "Pulse"}</span>
-                                <strong className="text-slate-800 text-sm">
-                                  {chiTiet.ketQua.sinhHieu.mach}{" "}
-                                  <span className="text-[11px] font-normal text-slate-500">{vi ? "nhịp/phút" : "bpm"}</span>
-                                </strong>
-                              </div>
-                            )}
-                            {chiTiet.ketQua.sinhHieu.nhietDo !== undefined && (
-                              <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
-                                <span className="text-slate-400 block text-[11px]">{vi ? "Thân nhiệt" : "Temp"}</span>
-                                <strong className="text-slate-800 text-sm">
-                                  {chiTiet.ketQua.sinhHieu.nhietDo}{" "}
-                                  <span className="text-[11px] font-normal text-slate-500">°C</span>
-                                </strong>
-                              </div>
-                            )}
-                            {chiTiet.ketQua.sinhHieu.nhipTho !== undefined && (
-                              <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
-                                <span className="text-slate-400 block text-[11px]">{vi ? "Nhịp thở" : "Respiration"}</span>
-                                <strong className="text-slate-800 text-sm">
-                                  {chiTiet.ketQua.sinhHieu.nhipTho}{" "}
-                                  <span className="text-[11px] font-normal text-slate-500">{vi ? "lần/phút" : "bpm"}</span>
-                                </strong>
-                              </div>
-                            )}
-                            {chiTiet.ketQua.sinhHieu.canNang !== undefined && (
-                              <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
-                                <span className="text-slate-400 block text-[11px]">{vi ? "Cân nặng" : "Weight"}</span>
-                                <strong className="text-slate-800 text-sm">
-                                  {chiTiet.ketQua.sinhHieu.canNang}{" "}
-                                  <span className="text-[11px] font-normal text-slate-500">kg</span>
-                                </strong>
-                              </div>
-                            )}
-                            {chiTiet.ketQua.sinhHieu.chieuCao !== undefined && (
-                              <div className="rounded-lg bg-slate-50 p-2.5 border border-slate-100">
-                                <span className="text-slate-400 block text-[11px]">{vi ? "Chiều cao" : "Height"}</span>
-                                <strong className="text-slate-800 text-sm">
-                                  {chiTiet.ketQua.sinhHieu.chieuCao}{" "}
-                                  <span className="text-[11px] font-normal text-slate-500">cm</span>
-                                </strong>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Đơn thuốc */}
-                      {chiTiet.ketQua.donThuoc && chiTiet.ketQua.donThuoc.length > 0 && (
-                        <div>
-                          <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
-                            <Pill size={14} className="text-blue-500" />
-                            {vi ? "Đơn thuốc được kê" : "Prescription"}
-                          </h4>
-                          <div className="overflow-x-auto rounded-xl border border-slate-200">
-                            <table className="w-full text-left text-xs">
-                              <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[10px] font-semibold">
-                                <tr>
-                                  <th className="p-2.5">#</th>
-                                  <th className="p-2.5">{vi ? "Tên thuốc / Hoạt chất" : "Medication"}</th>
-                                  <th className="p-2.5">{vi ? "Liều dùng & Cách dùng" : "Dosage & Usage"}</th>
-                                  <th className="p-2.5">{vi ? "Số ngày" : "Days"}</th>
-                                  <th className="p-2.5">{vi ? "Số lượng" : "Qty"}</th>
-                                </tr>
-                              </thead>
-                              <tbody className="divide-y divide-slate-100">
-                                {chiTiet.ketQua.donThuoc.map((medicine, index) => (
-                                  <tr key={`${medicine.tenThuoc}-${index}`} className="hover:bg-slate-50/50">
-                                    <td className="p-2.5 font-medium text-slate-400">{index + 1}</td>
-                                    <td className="p-2.5">
-                                      <strong className="text-slate-800 block">{medicine.tenThuoc}</strong>
-                                      {medicine.hamLuong && (
-                                        <span className="text-[11px] text-slate-500">{medicine.hamLuong}</span>
-                                      )}
-                                      {medicine.hoatChat && (
-                                        <span className="text-[11px] text-slate-400 block italic">({medicine.hoatChat})</span>
-                                      )}
-                                    </td>
-                                    <td className="p-2.5">
-                                      <span className="font-medium text-slate-700">{medicine.lieuDung}</span>
-                                      {medicine.soLanMoiNgay && (
-                                        <span className="text-[11px] text-slate-500 block">
-                                          {medicine.soLanMoiNgay} {vi ? "lần/ngày" : "times/day"}
-                                        </span>
-                                      )}
-                                      {medicine.ghiChuSuDung && (
-                                        <span className="text-[11px] text-blue-600 block mt-0.5">
-                                          {medicine.ghiChuSuDung}
-                                        </span>
-                                      )}
-                                    </td>
-                                    <td className="p-2.5 font-medium text-slate-700">
-                                      {medicine.soNgayDung ? `${medicine.soNgayDung} ${vi ? "ngày" : "days"}` : "—"}
-                                    </td>
-                                    <td className="p-2.5 font-bold text-slate-800">
-                                      {medicine.soLuong ?? "—"} {medicine.donVi || ""}
-                                    </td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        </div>
-                      )}
-
-                      {/* Lời dặn & Tái khám */}
-                      {(chiTiet.ketQua.ghiChu || chiTiet.ketQua.ngayTaiKhamDeXuat) && (
-                        <div className="rounded-xl bg-amber-50/60 border border-amber-200/80 p-3.5 text-xs text-amber-900 space-y-1.5">
-                          {chiTiet.ketQua.ghiChu && (
-                            <p>
-                              <b className="text-amber-950">{vi ? "Lời dặn của bác sĩ:" : "Doctor's instructions:"} </b>
-                              {chiTiet.ketQua.ghiChu}
-                            </p>
-                          )}
-                          {chiTiet.ketQua.ngayTaiKhamDeXuat && (
-                            <p className="flex items-center gap-1.5 font-semibold text-amber-950">
-                              <CalendarClock size={14} className="text-amber-700" />
-                              {vi ? "Hẹn tái khám đề xuất:" : "Suggested follow-up:"}{" "}
-                              {formatFullDate(chiTiet.ketQua.ngayTaiKhamDeXuat, lang)}
-                            </p>
-                          )}
-                        </div>
-                      )}
-                    </section>
-                  )}
+                  {chiTiet.ketQua && <ExamResultRecord ketQua={chiTiet.ketQua} maLuotKham={chiTiet.lichHen.maLuotKham} />}
                   {chiTiet.lichHen.duocHuyDoi && (
                     <form
                       className="grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2"
@@ -1473,6 +1284,27 @@ export function MyAppointmentsPage() {
             </div>
           </section>
         </div>
+      )}
+
+      {selectedPhieu && (
+        <TicketDetailModal
+          maPhieuKham={selectedPhieu}
+          linkPhieuKham={
+            allAppointments.find((appt) => appt.maPhieuKham === selectedPhieu)
+              ?.linkPhieuKham
+          }
+          onClose={() => {
+            setSelectedPhieu(null);
+            // The ticket view may have cancelled or rescheduled
+            void refetchAllAppointments();
+            void refetchListedAppointments();
+          }}
+          onChangeTicket={(maMoi) => {
+            setSelectedPhieu(maMoi, true);
+            void refetchAllAppointments();
+            void refetchListedAppointments();
+          }}
+        />
       )}
     </PatientPortal>
   );
