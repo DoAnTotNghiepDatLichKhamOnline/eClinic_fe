@@ -793,8 +793,8 @@ export function ServiceTimeStep({
               {quyTac && (
                 <p className="mt-1 text-[11px] text-slate-500">
                   {lang === "vi"
-                    ? `Đặt trước tối đa ${quyTac.soNgayDatTruocToiDa} ngày; cần đặt trước ít nhất ${quyTac.datTruocToiThieuPhut} phút.`
-                    : `Book up to ${quyTac.soNgayDatTruocToiDa} days ahead; at least ${quyTac.datTruocToiThieuPhut} minutes in advance.`}
+                    ? `Đặt trước tối đa ${quyTac.soNgayDatTruocToiDa} ngày; cần đặt trước ít nhất ${quyTac.datTruocToiThieuPhut} phút; mỗi người khám tối đa ${quyTac.soLichHieuLucToiDaMoiHoSo} lịch hẹn mỗi tuần (thứ Hai–Chủ nhật).`
+                    : `Book up to ${quyTac.soNgayDatTruocToiDa} days ahead; at least ${quyTac.datTruocToiThieuPhut} minutes in advance; at most ${quyTac.soLichHieuLucToiDaMoiHoSo} appointments per patient per week (Monday–Sunday).`}
                 </p>
               )}
             </div>

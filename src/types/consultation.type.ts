@@ -1,5 +1,5 @@
 import type { GioiTinh, QuanHeGiamHo, TrangThaiLichHen } from "./common.type";
-import type { BacSiTomTatResponse, LichHenQuanTriResponse } from "./booking.type";
+import type { BacSiTomTatResponse, LichHenQuanTriResponse, TrangThaiHangDoi } from "./booking.type";
 
 export interface SinhHieu {
   mach?: number;
@@ -265,6 +265,10 @@ export interface LichHenTrongNgayItem {
   gioKhamDuKien: string;
   maTraCuu: string;
   trangThai: TrangThaiLichHen;
+  /** Trạng thái trong hàng đợi khám; null khi lịch hẹn không thuộc hàng đợi (đã hủy, chờ đổi lịch). */
+  trangThaiHangDoi: TrangThaiHangDoi | null;
+  /** Lúc được đưa lại hàng đợi sau khi vắng mặt (xếp sau cùng); null nếu không. */
+  xepLaiLuc: string | null;
   lyDoKham: string;
   benhNhan: {
     id?: number;

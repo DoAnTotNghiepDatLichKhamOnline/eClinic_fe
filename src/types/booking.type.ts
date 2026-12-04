@@ -450,7 +450,7 @@ export interface HangDoiCa {
 		vangMat: number;
 		daKham: number;
 	};
-	idDangKham: number | null;
+	cacIdDangKham: number[];
 	idTiepTheo: number | null;
 	cacLuot: HangDoiLuot[];
 }
@@ -857,6 +857,7 @@ export interface QuyTacDatLichResponse {
 	soNgayDatTruocToiDa: number;
 	huyDoiTruocToiThieuPhut: number;
 	soLanDoiLichToiDa: number;
+	/** Số lịch còn hiệu lực tối đa của 1 người khám trong 1 tuần (thứ Hai–Chủ nhật) */
 	soLichHieuLucToiDaMoiHoSo: number;
 }
 

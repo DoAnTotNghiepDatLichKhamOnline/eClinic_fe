@@ -11,7 +11,7 @@ import type {
   LichSuSuaBenhAnResponse,
 } from "@/types/consultation.type";
 
-function getTodayString() {
+export function getTodayString() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }

@@ -317,6 +317,14 @@ export const doctorBookingService = {
     return response.data;
   },
 
+  /** Return an absent patient to the end of the shift's waiting line (today only) */
+  xepLaiHangDoi: async (idLichHen: number) => {
+    const response = await axiosClient.post<ApiResponse<HangDoiResponse>>(
+      `/api/booking/bac-si/toi/lich-hen/${idLichHen}/xep-lai-hang-doi`,
+    );
+    return response.data;
+  },
+
   /** Get doctor ratings summary overview */
   getTongQuanDanhGiaBacSi: async () => {
     const response = await axiosClient.get<ApiResponse<DanhGiaTongQuanResponse>>(

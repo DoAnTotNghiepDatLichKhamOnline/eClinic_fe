@@ -1,4 +1,7 @@
+import { getTodayString } from "@/hooks/useConsultation";
+import type { TrangThaiHangDoi } from "@/types/booking.type";
 import type { TrangThaiLichHen } from "@/types/common.type";
+import type { LichHenTrongNgayItem } from "@/types/consultation.type";
 
 export const TRANG_THAI_LABELS: Record<
   TrangThaiLichHen,
@@ -50,3 +53,36 @@ export const TRANG_THAI_LABELS: Record<
     color: "bg-blue-50 text-blue-700 border-blue-200",
   },
 };
+
+/** Nhãn trạng thái trong hàng đợi khám (badge và tab của danh sách bệnh nhân trong ngày). */
+export const TRANG_THAI_HANG_DOI_LABELS: Record<
+  TrangThaiHangDoi,
+  { vi: string; en: string; color: string }
+> = {
+  CHO_KHAM: {
+    vi: "Chờ khám",
+    en: "Waiting",
+    color: "bg-amber-50 text-amber-700 border-amber-200",
+  },
+  DANG_KHAM: {
+    vi: "Đang khám",
+    en: "In consultation",
+    color: "bg-blue-50 text-blue-700 border-blue-200",
+  },
+  VANG_MAT: {
+    vi: "Vắng mặt",
+    en: "Absent",
+    color: "bg-purple-50 text-purple-700 border-purple-200",
+  },
+  DA_KHAM: {
+    vi: "Đã khám xong",
+    en: "Done",
+    color: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+};
+
+/** Lịch hẹn đang trong hàng đợi hôm nay: các thao tác hàng đợi (gọi khám, vắng mặt, đưa lại hàng đợi) áp dụng được. */
+export const isInTodayQueue = (p: LichHenTrongNgayItem): boolean =>
+  p.trangThai === "DA_XAC_NHAN" &&
+  p.trangThaiHangDoi !== null &&
+  p.gioKhamDuKien.slice(0, 10) === getTodayString();
