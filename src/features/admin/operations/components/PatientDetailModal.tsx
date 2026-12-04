@@ -1,10 +1,26 @@
 import { type FormEvent, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useSearchParams } from "react-router-dom";
 import { adminBookingService as bookingService } from "@/services/booking";
 import { useLanguage } from "@/shared/context/LanguageContext";
-import { MedicalRecordHistoryModal } from "@/shared/components/medical/MedicalRecordHistoryModal";
+import { DateField } from "@/shared/components/ui/DateField";
+import { DiscardChangesDialog } from "@/shared/components/ui/DiscardChangesDialog";
+import { useOverlayDismiss } from "@/hooks/useOverlayDismiss";
+import { useDiscardGuard } from "@/hooks/useDiscardGuard";
+import { toDateKey } from "@/utils/dateFormatting";
+import { PatientAppointmentsList } from "./PatientAppointmentsList";
+import { PatientVisitHistoryTab } from "./visits/PatientVisitHistoryTab";
 import styles from "../../AdminDashboardPage.module.css";
 import { X } from "lucide-react";
+
+type PatientModalTab = "profile" | "history";
+
+const modalTabClass = (active: boolean) =>
+  `-mb-px border-b-2 px-3 pb-2.5 text-sm font-semibold transition cursor-pointer ${
+    active
+      ? "border-teal-600 text-teal-700"
+      : "border-transparent text-slate-500 hover:text-slate-800"
+  }`;
 
 interface PatientDetailModalProps {
   patientId: number;
@@ -27,25 +43,34 @@ export function PatientDetailModal({
   const client = useQueryClient();
   const [modalMessage, setModalMessage] = useState("");
   const [modalError, setModalError] = useState("");
-  const [viewHistoryAppointmentId, setViewHistoryAppointmentId] = useState<number | null>(null);
+  // Profile edits not saved yet: a backdrop click or Escape asks before throwing them away.
+  const [dirty, setDirty] = useState(false);
+  const [saving, setSaving] = useState(false);
+  // DOB picked in the form; null = show the stored value.
+  const [dob, setDob] = useState<string | null>(null);
+  const guard = useDiscardGuard(dirty, onClose);
+  const backdrop = useOverlayDismiss({ onDismiss: guard.requestClose, disabled: saving });
+  const [searchParams, setSearchParams] = useSearchParams();
+  // The tab lives in the URL (`ptab`) so Back from a visit page reopens it.
+  const activeTab: PatientModalTab =
+    searchParams.get("ptab") === "history" ? "history" : "profile";
+  const setActiveTab = (tab: PatientModalTab) =>
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (tab === "history") next.set("ptab", "history");
+      else next.delete("ptab");
+      return next;
+    });
 
   const patientDetailQuery = useQuery({
     queryKey: ["booking", "admin-patient-detail", patientId],
     queryFn: () => bookingService.getChiTietHoSoBenhNhanQuanTri(patientId),
   });
 
-  const patientAppointmentsQuery = useQuery({
-    queryKey: ["booking", "admin-patient-appointments", patientId],
-    queryFn: () =>
-      bookingService.getLichHenTrongHoSoQuanTri(patientId, {
-        trang: 0,
-        kichThuoc: 50,
-      }),
-  });
-
   const savePatient = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const values = new FormData(event.currentTarget);
+    setSaving(true);
     try {
       const result = await bookingService.suaHoSoBenhNhanQuanTri(patientId, {
         hoTen: String(values.get("hoTen") || "").trim(),
@@ -60,6 +85,7 @@ export function PatientDetailModal({
         cccd: String(values.get("cccd") || "") || null,
       });
       if (!result.thanhCong) throw new Error(result.thongDiep);
+      setDirty(false);
       setModalMessage(result.thongDiep);
       setModalError("");
       onSaved?.(result.thongDiep);
@@ -90,6 +116,8 @@ export function PatientDetailModal({
       setModalError(errMsg);
       setModalMessage("");
       onError?.(cause);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -97,7 +125,10 @@ export function PatientDetailModal({
   const patient = (rawData?.hoSo ?? rawData) || {};
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs animate-fade-in">
+    <div
+      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs animate-fade-in"
+      {...backdrop}
+    >
       <section
         role="dialog"
         aria-modal="true"
@@ -123,14 +154,57 @@ export function PatientDetailModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition cursor-pointer"
+            disabled={saving}
+            className="rounded-full p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-40"
             aria-label={vi ? "Đóng" : "Close"}
           >
             <X size={20} />
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div
+          role="tablist"
+          aria-label={vi ? "Hồ sơ bệnh nhân" : "Patient profile"}
+          className="flex flex-shrink-0 gap-2 border-b border-slate-200 px-6 pt-3"
+        >
+          {([
+            { id: "profile", label: vi ? "Thông tin hồ sơ" : "Profile" },
+            { id: "history", label: vi ? "Lịch sử khám" : "Exam history" },
+          ] as const).map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              id={`patient-modal-tab-${tab.id}`}
+              aria-selected={activeTab === tab.id}
+              aria-controls={`patient-modal-panel-${tab.id}`}
+              onClick={() => setActiveTab(tab.id)}
+              className={modalTabClass(activeTab === tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+
+        {activeTab === "history" && (
+          <div
+            role="tabpanel"
+            id="patient-modal-panel-history"
+            aria-labelledby="patient-modal-tab-history"
+            className="flex-1 overflow-y-auto p-6"
+          >
+            <PatientVisitHistoryTab patientId={patientId} />
+          </div>
+        )}
+
+        {/* Kept mounted while hidden so unsaved form edits survive a tab switch. */}
+        <div
+          role="tabpanel"
+          id="patient-modal-panel-profile"
+          aria-labelledby="patient-modal-tab-profile"
+          hidden={activeTab !== "profile"}
+          className="flex-1 overflow-y-auto p-6 space-y-6"
+        >
           {modalError && (
             <p role="alert" className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-xs font-medium text-rose-700">
               {modalError}
@@ -150,6 +224,7 @@ export function PatientDetailModal({
             <form
               className="grid grid-cols-1 gap-4 sm:grid-cols-2 rounded-xl border border-slate-200 bg-slate-50/50 p-4"
               onSubmit={(event) => void savePatient(event)}
+              onChange={() => setDirty(true)}
             >
               <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
                 <span>{vi ? "Họ và tên bệnh nhân" : "Full Name"} <span className="text-rose-500">*</span></span>
@@ -162,15 +237,21 @@ export function PatientDetailModal({
                 />
               </label>
 
-              <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
-                <span>{vi ? "Ngày sinh" : "Date of Birth"}</span>
-                <input
-                  name="ngaySinh"
-                  type="date"
-                  defaultValue={patient.ngaySinh ?? ""}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-normal text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500"
+              <div className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
+                <label htmlFor="patient-detail-dob">{vi ? "Ngày sinh" : "Date of Birth"}</label>
+                <DateField
+                  id="patient-detail-dob"
+                  value={dob ?? patient.ngaySinh ?? ""}
+                  max={toDateKey(new Date())}
+                  onChange={(value) => {
+                    setDob(value);
+                    setDirty(true);
+                  }}
+                  className="w-full"
                 />
-              </label>
+                {/* The form is read with FormData on submit. */}
+                <input type="hidden" name="ngaySinh" value={dob ?? patient.ngaySinh ?? ""} />
+              </div>
 
               <label className="flex flex-col gap-1 text-xs font-semibold text-slate-700">
                 <span>{vi ? "Giới tính" : "Gender"}</span>
@@ -234,108 +315,42 @@ export function PatientDetailModal({
                 <button
                   type="button"
                   onClick={onClose}
+                  disabled={saving}
                   className={styles.actionBtnOutline}
                 >
                   {vi ? "Đóng" : "Cancel"}
                 </button>
                 <button
                   type="submit"
+                  disabled={saving}
                   className={styles.actionBtnPrimary}
                 >
-                  {vi ? "Lưu thay đổi hồ sơ" : "Save Changes"}
+                  {saving
+                    ? vi
+                      ? "Đang lưu..."
+                      : "Saving..."
+                    : vi
+                      ? "Lưu thay đổi hồ sơ"
+                      : "Save Changes"}
                 </button>
               </div>
             </form>
           ) : null}
 
-          {patientAppointmentsQuery.data?.duLieu?.noiDung && (
-            <div className="mt-6">
-              <h3 className="mb-2 font-semibold">
-                {vi ? "Lịch sử lịch hẹn" : "Appointment history"}
-              </h3>
-              <div className="grid gap-2">
-                {patientAppointmentsQuery.data.duLieu.noiDung.map((appointment) => (
-                  <div
-                    className="border-b border-slate-100 py-3 flex flex-wrap items-center justify-between gap-2 text-sm"
-                    key={appointment.maPhieuKham}
-                  >
-                    <div>
-                      <strong>
-                        {appointment.ngay} · {appointment.gioKhamDuKien}
-                      </strong>
-                      <p className="text-xs text-slate-600 m-0">
-                        {appointment.bacSi.hoTen} · Mã: {appointment.maPhieuKham} · {appointment.trangThai}
-                      </p>
-                      {appointment.doiChieu?.canDoiChieu && (
-                        <span className="inline-block mt-1 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded">
-                          {vi
-                            ? "Cần đối chiếu giấy tờ (Họ tên / Ngày sinh)"
-                            : "Document verification needed"}
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {appointment.id && appointment.trangThai === "DA_HOAN_THANH" && (
-                        <button
-                          type="button"
-                          className={`${styles.actionBtn} text-teal-700 bg-teal-50 hover:bg-teal-100 border-teal-200`}
-                          onClick={() => setViewHistoryAppointmentId(appointment.id ?? null)}
-                        >
-                          {vi ? "Lịch sử sửa bệnh án" : "Record History"}
-                        </button>
-                      )}
-                      {appointment.doiChieu?.canDoiChieu && appointment.id && (
-                        <button
-                          type="button"
-                          className={styles.actionBtn}
-                          onClick={async () => {
-                            if (!appointment.id) return;
-                            try {
-                              const res = await bookingService.danhDauDaDoiChieuQuanTri(
-                                appointment.id,
-                              );
-                              if (!res.thanhCong) throw new Error(res.thongDiep);
-                              setModalMessage(
-                                res.thongDiep ||
-                                  (vi
-                                    ? "Đã xác nhận đối chiếu giấy tờ thành công"
-                                    : "Document verified"),
-                              );
-                              await client.invalidateQueries({
-                                queryKey: [
-                                  "booking",
-                                  "admin-patient-appointments",
-                                  patientId,
-                                ],
-                              });
-                            } catch (err: any) {
-                              setModalError(
-                                err.response?.data?.thongDiep ||
-                                  err.message ||
-                                  "Error",
-                              );
-                            }
-                          }}
-                        >
-                          {vi ? "Đã đối chiếu" : "Mark Verified"}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
-
-        {viewHistoryAppointmentId && (
-          <MedicalRecordHistoryModal
-            idLichHen={viewHistoryAppointmentId}
-            role="admin"
-            onClose={() => setViewHistoryAppointmentId(null)}
+          <PatientAppointmentsList
+            patientId={patientId}
+            onMessage={(text) => {
+              setModalMessage(text);
+              setModalError("");
+            }}
+            onError={(text) => {
+              setModalError(text);
+              setModalMessage("");
+            }}
           />
-        )}
+        </div>
       </section>
+      <DiscardChangesDialog {...guard.dialog} />
     </div>
   );
 }

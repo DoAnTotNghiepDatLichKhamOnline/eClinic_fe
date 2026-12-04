@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  Printer,
   QrCode,
   Copy,
   Check,
@@ -14,6 +13,8 @@ import {
 import { Modal } from "@/shared/components/ui/Modal";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { FieldError } from "@/utils/passwordMatchValidator";
+import { useQrImage } from "@/hooks/useQrImage";
+import { AppointmentSlipPrintButton } from "@/shared/components/print/appointment-slip/AppointmentSlipPrintButton";
 
 /** CCCD 12 số hoặc SĐT 10 số bắt đầu bằng 0 (của người khám / người giám hộ) */
 const CCCD_PATTERN = /^\d{12}$/;
@@ -40,6 +41,8 @@ export interface ReissueTicketModalProps {
     id: number,
     data: { cccd?: string; soDienThoai?: string; cachGui: "EMAIL" | "MAN_HINH" },
   ) => Promise<ReissuedData>;
+  /** "print": verify, then print the slip; screen delivery only, no email. */
+  intent?: "reissue" | "print";
 }
 
 export function ReissueTicketModal({
@@ -49,9 +52,11 @@ export function ReissueTicketModal({
   patientName,
   onClose,
   onReissue,
+  intent = "reissue",
 }: ReissueTicketModalProps) {
   const { lang } = useLanguage();
   const vi = lang === "vi";
+  const isPrintIntent = intent === "print";
 
   const [identity, setIdentity] = useState("");
   const [identityError, setIdentityError] = useState<string | null>(null);
@@ -127,24 +132,32 @@ export function ReissueTicketModal({
     setTimeout(() => setCopiedKey(null), 2000);
   };
 
-  const qrImageUrl = result?.maSoKham
-    ? `/api/booking/so-kham/${result.maSoKham}/qr`
-    : result?.maPhieuKham
-      ? `/api/booking/phieu-kham/${result.maPhieuKham}/qr`
-      : "";
+  const { qrUrl, qrError } = useQrImage(
+    result?.maSoKham
+      ? { kind: "so-kham", code: result.maSoKham }
+      : result?.maPhieuKham
+        ? { kind: "phieu-kham", code: result.maPhieuKham }
+        : null,
+    vi,
+  );
+  const hasQr = !!(result?.maSoKham || result?.maPhieuKham);
 
   return (
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
+      closeOnBackdropClick
+      busy={isSubmitting}
       maxWidth="lg"
       title={
         <div className="flex items-center gap-2 text-slate-800">
           <FileCheck2 className="w-5 h-5 text-teal-600" />
           <span>
-            {vi
-              ? "Cấp lại Phiếu khám / Sổ khám tại quầy"
-              : "Reissue Ticket / Medical Book at Counter"}
+            {isPrintIntent
+              ? vi ? "In phiếu khám" : "Print appointment slip"
+              : vi
+                ? "Cấp lại Phiếu khám / Sổ khám tại quầy"
+                : "Reissue Ticket / Medical Book at Counter"}
           </span>
         </div>
       }
@@ -203,8 +216,16 @@ export function ReissueTicketModal({
                 ? "Hệ thống đối chiếu với CCCD trên hồ sơ, hoặc số điện thoại liên hệ của lịch hẹn / của hồ sơ, để đảm bảo bảo mật."
                 : "The system checks the ID on the patient record, or the appointment's or record's phone number, for privacy."}
             </p>
+            {isPrintIntent && (
+              <p className="text-[11px] text-amber-700 mt-0.5">
+                {vi
+                  ? "Phiếu in có mã QR mở phiếu khám điện tử, vì vậy cần xác minh CCCD hoặc số điện thoại trước khi in."
+                  : "The printed slip carries the e-ticket QR, so verify the ID or phone number first."}
+              </p>
+            )}
           </div>
 
+          {!isPrintIntent && (
           <div className="space-y-2 pt-1">
             <label className="text-xs font-bold text-slate-700 block">
               {vi ? "Phương thức cấp lại *" : "Delivery Method *"}
@@ -267,6 +288,7 @@ export function ReissueTicketModal({
               </label>
             </div>
           </div>
+          )}
 
           <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
             <button
@@ -288,7 +310,11 @@ export function ReissueTicketModal({
                   <span>{vi ? "Đang xử lý..." : "Processing..."}</span>
                 </>
               ) : (
-                <span>{vi ? "Xác nhận cấp lại" : "Reissue"}</span>
+                <span>
+                  {isPrintIntent
+                    ? vi ? "Xác minh & in" : "Verify & print"
+                    : vi ? "Xác nhận cấp lại" : "Reissue"}
+                </span>
               )}
             </button>
           </div>
@@ -408,14 +434,14 @@ export function ReissueTicketModal({
               </div>
 
               {/* QR Preview & Print */}
-              {qrImageUrl && (
+              {hasQr && (
                 <div className="p-4 bg-white border border-slate-200 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
-                    <img
-                      src={qrImageUrl}
-                      alt="QR Code"
-                      className="w-20 h-20 border border-slate-200 rounded-lg p-1 bg-white shrink-0"
-                    />
+                    {qrUrl ? (
+                      <img src={qrUrl} alt="QR Code" className="w-20 h-20 border border-slate-200 rounded-lg p-1 bg-white shrink-0" />
+                    ) : (
+                      <div className="w-[72px] h-[72px] border border-slate-200 rounded-lg bg-white shrink-0" />
+                    )}
                     <div>
                       <p className="text-xs font-bold text-slate-800 flex items-center gap-1">
                         <QrCode className="w-3.5 h-3.5 text-teal-600" />
@@ -428,17 +454,29 @@ export function ReissueTicketModal({
                           ? "Cho bệnh nhân quét bằng điện thoại hoặc in trực tiếp ra giấy."
                           : "Patient can scan with phone or print directly to paper."}
                       </p>
+                      {qrError && <p className="text-[11px] text-rose-600">{qrError}</p>}
                     </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs rounded-lg transition"
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    <span>{vi ? "In thông tin quầy" : "Print QR"}</span>
-                  </button>
+                  {result.maPhieuKham && (
+                    <div className="flex flex-col items-end gap-1">
+                      <AppointmentSlipPrintButton
+                        maPhieuKham={result.maPhieuKham}
+                        qr={
+                          qrUrl
+                            ? {
+                                src: qrUrl,
+                                caption: result.maSoKham
+                                  ? vi ? "Quét mã để mở sổ khám bệnh" : "Scan to open the medical book"
+                                  : vi ? "Quét mã để mở phiếu khám điện tử" : "Scan to open the e-ticket",
+                              }
+                            : null
+                        }
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 font-semibold text-xs rounded-lg transition"
+                        label={vi ? "In phiếu khám" : "Print slip"}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
             </div>

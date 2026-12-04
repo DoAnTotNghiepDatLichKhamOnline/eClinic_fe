@@ -1,5 +1,6 @@
 import { Activity, Clock, Pill, Stethoscope } from "lucide-react";
 import type { KetQuaKhamResponse } from "@/types/booking.type";
+import { formatFullDate } from "@/utils/dateFormatting";
 
 interface VisitResultDetailProps {
   ketQua: KetQuaKhamResponse;
@@ -127,8 +128,8 @@ export function VisitResultDetail({ ketQua, vi }: VisitResultDetailProps) {
               <Clock size={15} />
               <span>
                 {vi
-                  ? `Ngày hẹn tái khám: ${ketQua.ngayTaiKhamDeXuat}`
-                  : `Follow-up appointment date: ${ketQua.ngayTaiKhamDeXuat}`}
+                  ? `Ngày hẹn tái khám: ${formatFullDate(ketQua.ngayTaiKhamDeXuat, "vi")}`
+                  : `Follow-up appointment date: ${formatFullDate(ketQua.ngayTaiKhamDeXuat, "en")}`}
               </span>
             </div>
           )}

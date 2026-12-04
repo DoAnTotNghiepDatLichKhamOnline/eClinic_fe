@@ -1,10 +1,19 @@
 import axiosClient from "@/utils/axiosClient";
 import type { ApiResponse, PageResponse } from "@/types/common.type";
 import type {
+  GetLanKhamQuanTriParams,
+  LanKhamQuanTriResponse,
+  LanKhamTruocItem,
+} from "@/types/consultation.type";
+import type {
   LichHenCuaToiResponse,
   CaLamViecResponse,
   YeuCauDoiLichResponse,
   GetLichHenQuanTriParams,
+  DemLichHenQuanTriParams,
+  SoLichHenTheoTrangThai,
+  LichHenQuanTriResponse,
+  LichHenQuanTriChiTietResponse,
   TaoCaRequest,
   SuaCaRequest,
   HuyCaRequest,
@@ -32,17 +41,33 @@ import type {
   XemTruocNhapExcelResponse,
   GuiLichLamViecRequest,
   DatLichThayRequest,
+  DatLichHotlineResponse,
   DoiLichThayRequest,
   HuyLichThayRequest,
-  LichHenChiTietCuaToiResponse,
 } from "@/types/booking.type";
 
 export const adminBookingService = {
-  /** Get all appointments with filters */
+  /** Get all appointments with filters; trangThai is sent comma-joined (Spring binds it to List<enum>) */
   getLichHenQuanTri: async (params?: GetLichHenQuanTriParams) => {
     const response = await axiosClient.get<
-      ApiResponse<PageResponse<LichHenCuaToiResponse>>
-    >("/api/booking/quan-tri/lich-hen", { params });
+      ApiResponse<PageResponse<LichHenQuanTriResponse>>
+    >("/api/booking/quan-tri/lich-hen", {
+      params: {
+        ...params,
+        trangThai: params?.trangThai?.length
+          ? params.trangThai.join(",")
+          : undefined,
+      },
+    });
+    return response.data;
+  },
+
+  /** Appointment count per status, same filters as the list (no status filter) */
+  demLichHenQuanTriTheoTrangThai: async (params: DemLichHenQuanTriParams) => {
+    const response = await axiosClient.get<ApiResponse<SoLichHenTheoTrangThai>>(
+      "/api/booking/quan-tri/lich-hen/dem-theo-trang-thai",
+      { params },
+    );
     return response.data;
   },
 
@@ -99,14 +124,33 @@ export const adminBookingService = {
     return response.data;
   },
 
-  /** Get appointments belonging to a specific patient profile */
+  /** Get appointments belonging to a specific patient profile (every status, latest first) */
   getLichHenTrongHoSoQuanTri: async (
     id: number,
     params?: { trang?: number; kichThuoc?: number },
   ) => {
     const response = await axiosClient.get<
-      ApiResponse<PageResponse<LichHenCuaToiResponse>>
+      ApiResponse<PageResponse<LichHenQuanTriResponse>>
     >(`/api/booking/quan-tri/ho-so-benh-nhan/${id}/lich-hen`, { params });
+    return response.data;
+  },
+
+  /** Completed visits of a patient profile with their exam record, newest first */
+  getLanKhamCuaHoSoQuanTri: async (
+    idHoSo: number,
+    params?: GetLanKhamQuanTriParams,
+  ) => {
+    const response = await axiosClient.get<
+      ApiResponse<PageResponse<LanKhamTruocItem>>
+    >(`/api/booking/quan-tri/ho-so-benh-nhan/${idHoSo}/lan-kham`, { params });
+    return response.data;
+  },
+
+  /** One completed visit of a profile, with its older/newer neighbours; 404 when not completed */
+  getChiTietLanKhamQuanTri: async (idHoSo: number, idLichHen: number) => {
+    const response = await axiosClient.get<ApiResponse<LanKhamQuanTriResponse>>(
+      `/api/booking/quan-tri/ho-so-benh-nhan/${idHoSo}/lan-kham/${idLichHen}`,
+    );
     return response.data;
   },
 
@@ -256,7 +300,7 @@ export const adminBookingService = {
 
   /** Lookup appointment by code for admin */
   traCuuLichHenQuanTri: async (ma: string) => {
-    const response = await axiosClient.get<ApiResponse<LichHenCuaToiResponse>>(
+    const response = await axiosClient.get<ApiResponse<LichHenQuanTriResponse>>(
       "/api/booking/quan-tri/lich-hen/tra-cuu",
       { params: { ma } },
     );
@@ -458,7 +502,7 @@ export const adminBookingService = {
 
   /** Xem chi tiết chuỗi đổi lịch và nhật ký sự kiện của một lịch hẹn */
   getChiTietLichHenQuanTri: async (id: number) => {
-    const response = await axiosClient.get<ApiResponse<LichHenChiTietCuaToiResponse>>(
+    const response = await axiosClient.get<ApiResponse<LichHenQuanTriChiTietResponse>>(
       `/api/booking/quan-tri/lich-hen/${id}`,
     );
     return response.data;
@@ -466,7 +510,7 @@ export const adminBookingService = {
 
   /** Đặt lịch khám thay người bệnh gọi đến tổng đài hoặc tại quầy */
   datLichThayQuanTri: async (data: DatLichThayRequest) => {
-    const response = await axiosClient.post<ApiResponse<LichHenCuaToiResponse>>(
+    const response = await axiosClient.post<ApiResponse<DatLichHotlineResponse>>(
       "/api/booking/quan-tri/lich-hen",
       data,
     );
@@ -475,7 +519,7 @@ export const adminBookingService = {
 
   /** Hủy lịch hẹn thay cho người bệnh */
   huyLichHenThayQuanTri: async (id: number, data: HuyLichThayRequest) => {
-    const response = await axiosClient.post<ApiResponse<void>>(
+    const response = await axiosClient.post<ApiResponse<LichHenQuanTriChiTietResponse>>(
       `/api/booking/quan-tri/lich-hen/${id}/huy`,
       data,
     );
@@ -484,7 +528,7 @@ export const adminBookingService = {
 
   /** Đổi lịch hẹn sang khung giờ khác thay cho người bệnh */
   doiLichHenThayQuanTri: async (id: number, data: DoiLichThayRequest) => {
-    const response = await axiosClient.post<ApiResponse<LichHenCuaToiResponse>>(
+    const response = await axiosClient.post<ApiResponse<LichHenQuanTriChiTietResponse>>(
       `/api/booking/quan-tri/lich-hen/${id}/doi-lich`,
       data,
     );

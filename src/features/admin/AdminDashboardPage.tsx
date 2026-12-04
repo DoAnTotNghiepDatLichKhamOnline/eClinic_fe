@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import {
@@ -56,7 +56,7 @@ const sectionLabels: Record<AdminSection, { en: string; vi: string }> = {
   schedule: { en: "Schedule Management", vi: "Quản lý lịch khám" },
   catalog: { en: "Medical Catalog", vi: "Danh mục y tế" },
   doctors: { en: "Doctor Management", vi: "Quản lý bác sĩ" },
-  patients: { en: "Patient Management", vi: "Quản lý người dùng & bệnh nhân" },
+  patients: { en: "Patient Management", vi: "Quản lý bệnh nhân" },
   accounts: { en: "Account Management", vi: "Quản lý tài khoản" },
 };
 
@@ -71,8 +71,11 @@ const sectionPaths: Record<AdminSection, string> = {
 
 export function AdminDashboardPage({
   activeSection,
+  children,
 }: {
   activeSection: AdminSection;
+  /** Replaces the section's operations panel, e.g. the patient visit detail page. */
+  children?: ReactNode;
 }) {
   const { lang } = useLanguage();
   const navigate = useNavigate();
@@ -799,11 +802,12 @@ export function AdminDashboardPage({
 
           {activeSection === "doctors" && <AdminDoctorPanel />}
 
-          {activeSection !== "dashboard" &&
-            activeSection !== "doctors" &&
-            activeSection !== "accounts" && (
-              <AdminOperationsPanel activeSection={activeSection} />
-            )}
+          {children ??
+            (activeSection !== "dashboard" &&
+              activeSection !== "doctors" &&
+              activeSection !== "accounts" && (
+                <AdminOperationsPanel activeSection={activeSection} />
+              ))}
         </div>
       </main>
 

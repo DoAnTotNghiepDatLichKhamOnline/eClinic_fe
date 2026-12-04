@@ -7,6 +7,8 @@ export type OperationsSection = Extract<
 
 export type CatalogTab = "specialties" | "clinics" | "medicines";
 
+export type PatientsPageTab = "patients" | "appointments";
+
 export interface PendingVerificationItem {
   id?: number;
   hoSo?: {

@@ -34,6 +34,11 @@ export const TRANG_THAI_LABELS: Record<
     en: "Rescheduled",
     color: "bg-slate-100 text-slate-500 border-slate-200",
   },
+  QUAN_TRI_HUY: {
+    vi: "Quản trị đã hủy",
+    en: "Cancelled by Admin",
+    color: "bg-rose-50 text-rose-700 border-rose-200",
+  },
   KHONG_DEN: {
     vi: "Không đến",
     en: "No Show",
@@ -51,6 +56,7 @@ export function noResultReason(trangThai: TrangThaiLichHen, vi: boolean): string
   switch (trangThai) {
     case "DA_HUY":
     case "BI_TU_CHOI":
+    case "QUAN_TRI_HUY":
     case "DA_HUY_DO_DOI_LICH":
       return vi
         ? "Lượt khám đã bị hủy nên không có kết quả khám."

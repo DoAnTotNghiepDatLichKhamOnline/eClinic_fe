@@ -1,6 +1,6 @@
-import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { X } from "lucide-react";
+import { useOverlayDismiss } from "@/hooks/useOverlayDismiss";
 
 export interface ModalProps {
   isOpen: boolean;
@@ -11,7 +11,12 @@ export interface ModalProps {
   footer?: ReactNode;
   maxWidth?: "sm" | "md" | "lg" | "xl";
   className?: string;
+  /** Close on a click on the backdrop itself (never on clicks bubbling from inside). */
   closeOnBackdropClick?: boolean;
+  /** Backdrop click and Escape call this instead of onClose, e.g. to confirm discarding a typed form. */
+  onDismiss?: () => void;
+  /** While true (a submit in flight) nothing closes the modal: backdrop, Escape and the X are inert. */
+  busy?: boolean;
 }
 
 export function Modal({
@@ -24,24 +29,15 @@ export function Modal({
   maxWidth = "md",
   className,
   closeOnBackdropClick = false,
+  onDismiss,
+  busy = false,
 }: ModalProps) {
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        onClose();
-      }
-    };
-
-    document.addEventListener("keydown", handleKeyDown);
-    document.body.style.overflow = "hidden";
-
-    return () => {
-      document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "unset";
-    };
-  }, [isOpen, onClose]);
+  const backdrop = useOverlayDismiss({
+    open: isOpen,
+    onDismiss: onDismiss ?? onClose,
+    disabled: busy,
+    closeOnBackdrop: closeOnBackdropClick,
+  });
 
   if (!isOpen) return null;
 
@@ -57,11 +53,7 @@ export function Modal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
       role="dialog"
       aria-modal="true"
-      onClick={(e) => {
-        if (closeOnBackdropClick && e.target === e.currentTarget) {
-          onClose();
-        }
-      }}
+      {...backdrop}
     >
       <div
         className={`w-full ${maxWidthClass} bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden transform transition-all flex flex-col max-h-[90vh] ${className ?? ""}`}
@@ -82,7 +74,8 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors"
+            disabled={busy}
+            className="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40"
             aria-label="Close modal"
           >
             <X size={20} />

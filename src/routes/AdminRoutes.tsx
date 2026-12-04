@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from "react-router-dom";
 import { LoginPageAdmin } from "@/features/auth/login/LoginPageAdmin";
 import { AdminDashboardPage } from "@/features/admin/AdminDashboardPage";
+import { AdminVisitDetailPage } from "@/features/admin/operations/components/visits/AdminVisitDetailPage";
 import type { AdminSection } from "@/features/admin/AdminSidebar";
 import { AuthGuard } from "@/shared/components/auth/AuthGuard";
 import { useAuth } from "@/shared/context/AuthContext";
@@ -52,6 +53,16 @@ export function AdminRoutes() {
           }
         />
       ))}
+      <Route
+        path="patients/:patientId/visits/:visitId"
+        element={
+          <AuthGuard allowedRoles={["admin"]} loginPath="/admin/login">
+            <AdminDashboardPage activeSection="patients">
+              <AdminVisitDetailPage />
+            </AdminDashboardPage>
+          </AuthGuard>
+        }
+      />
       <Route path="*" element={<Navigate to="dashboard" replace />} />
     </Routes>
   );

@@ -112,3 +112,11 @@ export function formatDateTimeCompact(
   const pad = (part: number) => String(part).padStart(2, "0");
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} · ${pad(date.getHours())}:${pad(date.getMinutes())}`;
 }
+
+/**
+ * Khóa ngày "YYYY-MM-DD" theo giờ địa phương (không dùng toISOString, vốn lệch ngày theo UTC+7)
+ */
+export function toDateKey(date: Date): string {
+  const pad = (part: number) => String(part).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}

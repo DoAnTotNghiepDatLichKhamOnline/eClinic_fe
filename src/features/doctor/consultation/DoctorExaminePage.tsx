@@ -7,7 +7,6 @@ import {
   AlertCircle,
   Loader2,
   CheckCircle2,
-  Printer,
   Bookmark,
   ShieldCheck,
 } from "lucide-react";
@@ -18,6 +17,8 @@ import { PatientChartPanel } from "@/features/doctor/consultation/components/Pat
 import { PatientIdentityCard } from "./components/PatientIdentityCard";
 import { ClinicalExamForm } from "./components/ClinicalExamForm";
 import { MedicalRecordHistoryModal } from "./components/MedicalRecordHistoryModal";
+import { useDoctorVisitPrintData } from "./hooks/useDoctorVisitPrintData";
+import { PrescriptionPrintButton } from "@/shared/components/print/prescription/PrescriptionPrintButton";
 
 interface DoctorExaminePageProps {
   appointmentId?: number;
@@ -53,6 +54,11 @@ export function DoctorExaminePage({
     lichSuSua,
     isLoadingLichSuSua,
   } = useConsultation();
+  const { data: printData, isLoading: isPrintDataLoading } = useDoctorVisitPrintData(hoSoKham);
+  const savedOnlyNote =
+    lang === "vi"
+      ? "In theo kết quả khám đã lưu; thay đổi chưa lưu sẽ không có trên bản in."
+      : "Prints the saved result; unsaved changes are not included.";
 
   // Load record by ID on mount or when rawId changes
   useEffect(() => {
@@ -339,14 +345,13 @@ export function DoctorExaminePage({
           <div className="flex items-center justify-end gap-2.5">
             {/* In đơn thuốc */}
             {isEdit && (
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-100 rounded-lg border border-slate-300 transition shadow-xs"
-              >
-                <Printer className="w-4 h-4 text-slate-600" />
-                {lang === "vi" ? "In đơn thuốc" : "Print Rx"}
-              </button>
+              <PrescriptionPrintButton
+                data={isPrintDataLoading ? null : printData}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-100 rounded-lg border border-slate-300 transition shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                iconClassName="w-4 h-4 text-slate-600"
+                label={lang === "vi" ? "In đơn thuốc" : "Print Rx"}
+                title={savedOnlyNote}
+              />
             )}
 
             {/* Lưu tạm */}

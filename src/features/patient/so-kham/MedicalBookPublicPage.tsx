@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
@@ -11,7 +11,6 @@ import {
   KeyRound,
   Loader2,
   Lock,
-  Printer,
   Search,
   ShieldCheck,
   User,
@@ -19,12 +18,15 @@ import {
   Star,
 } from "lucide-react";
 import { useLanguage } from "@/shared/context/LanguageContext";
+import { fromHoSoNguoiBenh } from "@/shared/components/print/visit/printVisitData";
+import { VisitRecordPrintButton } from "@/shared/components/print/visit-record/VisitRecordPrintButton";
 import {
   normalizeMedicalBookCode,
   validateMedicalBookCode,
   validatePhoneLast4,
 } from "@/utils/formValidators";
 import { FieldError } from "@/utils/passwordMatchValidator";
+import { formatFullDate } from "@/utils/dateFormatting";
 import { usePatientRecord } from "./hooks/usePatientRecord";
 import { RecordVisitList } from "./components/RecordVisitList";
 
@@ -62,6 +64,7 @@ export function MedicalBookPublicPage() {
   const [last4Error, setLast4Error] = useState<string | null>(null);
 
   const maLuotKhamChon = searchParams.get("luot") || summary?.maLuotKhamChon || null;
+  const printVisits = useMemo(() => (detail ? fromHoSoNguoiBenh(detail) : null), [detail]);
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -220,7 +223,7 @@ export function MedicalBookPublicPage() {
                 </div>
                 <div>
                   <span className="text-xs text-slate-500">{vi ? "Lần khám gần nhất" : "Last visit"}</span>
-                  <p className="text-sm font-bold text-slate-900">{summary.ngayKhamGanNhat ?? "—"}</p>
+                  <p className="text-sm font-bold text-slate-900">{formatFullDate(summary.ngayKhamGanNhat, lang)}</p>
                 </div>
               </div>
             </div>
@@ -287,14 +290,15 @@ export function MedicalBookPublicPage() {
                       {vi ? "Thông tin người bệnh" : "Patient Information"}
                     </h3>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => window.print()}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition print:hidden"
-                  >
-                    <Printer size={14} />
-                    <span>{vi ? "In hồ sơ" : "Print Record"}</span>
-                  </button>
+                  {/* In cả hồ sơ (mọi lượt, mỗi lượt một trang); in riêng từng lượt ở nút In của dòng. */}
+                  <VisitRecordPrintButton
+                    visits={printVisits}
+                    documentTitle={`ho-so-${summary?.maNguoiBenh ?? ma}`}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition disabled:opacity-50 print:hidden"
+                    iconClassName="h-3.5 w-3.5"
+                    label={vi ? "In toàn bộ hồ sơ" : "Print full record"}
+                    title={vi ? `In ${detail.luotKham.length} lượt khám` : `Print ${detail.luotKham.length} visits`}
+                  />
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-xs">
@@ -309,7 +313,7 @@ export function MedicalBookPublicPage() {
                   <div>
                     <span className="text-slate-500">{vi ? "Ngày sinh / Giới tính" : "Birth Date / Gender"}</span>
                     <p className="text-sm font-bold text-slate-900 mt-0.5">
-                      {detail.benhNhan.ngaySinh ?? "—"}
+                      {formatFullDate(detail.benhNhan.ngaySinh, lang)}
                       {detail.benhNhan.gioiTinh ? ` (${detail.benhNhan.gioiTinh})` : ""}
                     </p>
                   </div>
@@ -320,7 +324,13 @@ export function MedicalBookPublicPage() {
                 </div>
               </div>
 
-              <RecordVisitList key={ma} luotKham={detail.luotKham} maLuotKhamChon={maLuotKhamChon} vi={vi} />
+              <RecordVisitList
+                key={ma}
+                luotKham={detail.luotKham}
+                maLuotKhamChon={maLuotKhamChon}
+                printVisits={printVisits}
+                vi={vi}
+              />
 
               {/* QR Code and Actions footer */}
               {qrUrl && (
@@ -338,14 +348,6 @@ export function MedicalBookPublicPage() {
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 print:hidden">
-                    <button
-                      type="button"
-                      onClick={() => window.print()}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-                    >
-                      <Printer size={14} />
-                      <span>{vi ? "In hồ sơ" : "Print Record"}</span>
-                    </button>
                     <a
                       href={qrUrl}
                       download={`ho-so-${summary.maNguoiBenh}.png`}

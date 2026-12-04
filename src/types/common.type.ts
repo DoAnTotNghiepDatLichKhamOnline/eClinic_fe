@@ -31,7 +31,18 @@ export type TrangThaiLichHen =
   | "DA_HUY"
   | "DA_HUY_DO_DOI_LICH"
   | "KHONG_DEN"
+  | "QUAN_TRI_HUY"
   | "DA_KHAM";
+export type KenhDatLich = "KHACH" | "TAI_KHOAN" | "HOTLINE";
+export type SuKienLichHen =
+  | "DAT_LICH"
+  | "DOI_LICH"
+  | "HUY"
+  | "CA_BI_HUY"
+  | "DOI_BAC_SI"
+  | "CA_THAY_DOI"
+  | "CAP_LAI_LIEN_KET";
+export type LoaiNguoiThucHien = "KHACH" | "TAI_KHOAN" | "BAC_SI" | "QUAN_TRI_VIEN";
 export type TrangThaiLichLamViec = "HOAT_DONG" | "DANG_HOAT_DONG" | "DA_HUY";
 export type TrangThaiYeuCau =
   | "CHO_DONG_Y"

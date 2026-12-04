@@ -8,7 +8,10 @@ import type {
 	LocLichHen,
 	PhamViLichHen,
 	NguoiDatLich,
-	QuanHeGiamHo
+	QuanHeGiamHo,
+	KenhDatLich,
+	SuKienLichHen,
+	LoaiNguoiThucHien
 } from './common.type';
 
 // Re-export common types
@@ -22,7 +25,10 @@ export type {
 	LocLichHen,
 	PhamViLichHen,
 	NguoiDatLich,
-	QuanHeGiamHo
+	QuanHeGiamHo,
+	KenhDatLich,
+	SuKienLichHen,
+	LoaiNguoiThucHien
 };
 
 // ==========================================
@@ -723,12 +729,98 @@ export interface GetLichHenParams {
 }
 
 export interface GetLichHenQuanTriParams {
-	tuKhoa?: string;
+	/** YYYY-MM-DD; mặc định hôm nay */
+	tuNgay?: string;
+	/** YYYY-MM-DD; mặc định tuNgay + 30, tối đa 366 ngày */
+	denNgay?: string;
+	idChuyenKhoa?: number;
 	idBacSi?: number;
-	ngay?: string;
-	trangThai?: TrangThaiLichHen;
+	idPhongKham?: number;
+	/** Rỗng/không gửi = mọi trạng thái; service gửi dạng "A,B" */
+	trangThai?: TrangThaiLichHen[];
+	kenhDat?: KenhDatLich;
+	canDoiLich?: boolean;
+	canDoiChieu?: boolean;
+	tuKhoa?: string;
 	trang?: number;
 	kichThuoc?: number;
+}
+
+export type DemLichHenQuanTriParams = Omit<GetLichHenQuanTriParams, "trangThai" | "trang" | "kichThuoc">;
+
+/** Số lịch hẹn theo từng trạng thái (GET /quan-tri/lich-hen/dem-theo-trang-thai) */
+export type SoLichHenTheoTrangThai = Partial<Record<TrangThaiLichHen, number>>;
+
+/** Admin list row (backend LichHenTrongCaResponse, kemBacSi = true) */
+export interface LichHenQuanTriResponse {
+	id: number;
+	maTraCuu: string;
+	idLichLamViec: number;
+	trangThai: TrangThaiLichHen;
+	soThuTu: number;
+	/** LocalDateTime "YYYY-MM-DDTHH:mm:ss" */
+	gioKhamDuKien: string;
+	gioBatDauKhung: string;
+	gioKetThucKhung: string;
+	bacSi: BacSiTomTatResponse | null;
+	phongKham: PhongKhamTomTatResponse;
+	lyDoKham: string | null;
+	ngayDat: string;
+	idHoSoBenhNhan: number;
+	benhNhan: {
+		hoTen: string;
+		ngaySinh: string | null;
+		tuoi: number | null;
+		gioiTinh: GioiTinh;
+		soDienThoai: string | null;
+	};
+	nguoiGiamHo: {
+		hoTen: string;
+		quanHe: QuanHeGiamHo;
+		soDienThoai: string;
+	} | null;
+	doiChieu: {
+		canDoiChieu: boolean;
+		hoTenDaNhap: string | null;
+		ngaySinhDaNhap: string | null;
+		gioiTinhDaNhap: GioiTinh | null;
+		hoTenGiamHoDaNhap: string | null;
+	};
+	lyDoHuy: string | null;
+	canDoiLich: boolean;
+	kenhDat: KenhDatLich;
+	/** Tên theo ngôn ngữ của request */
+	chuyenKhoa: { id: number; ten: string } | null;
+	maLuotKham: string | null;
+}
+
+/** Chi tiết 1 lịch hẹn cho quản trị viên (backend LichHenQuanTriChiTietResponse) */
+export interface LichHenQuanTriChiTietResponse {
+	lichHen: LichHenQuanTriResponse;
+	emailLienHe: string | null;
+	taiKhoanDat: { id: number; hoTen: string; email: string } | null;
+	ngonNgu: "VI" | "EN";
+	quanTriHuyDoiDuoc: boolean;
+	chuoiDoiLich: {
+		id: number;
+		maTraCuu: string;
+		trangThai: TrangThaiLichHen;
+		gioKhamDuKien: string;
+		laLichNay: boolean;
+	}[];
+	lichSu: {
+		thoiDiem: string;
+		maTraCuu: string;
+		suKien: SuKienLichHen;
+		nguoiThucHien: {
+			loai: LoaiNguoiThucHien;
+			/** null khi loai = KHACH */
+			idTaiKhoan: number | null;
+			hoTen: string | null;
+		};
+		lyDo: string | null;
+		maTraCuuLienQuan: string | null;
+	}[];
 }
 
 export interface GetDanhGiaQuanTriParams {
@@ -974,21 +1066,35 @@ export interface GuiLichLamViecRequest {
 	guiThongBao?: boolean;
 }
 
+/**
+ * POST /api/booking/quan-tri/lich-hen: mirrors the backend's QuanTriDatLichRequest.
+ * Send exactly one of `idLichLamViec` (a named shift) or `idChuyenKhoa` (any doctor of the specialty).
+ * `nguoiGiamHo` is required when the patient is under 18 on the exam date (else THIEU_NGUOI_GIAM_HO).
+ * There is no note field: the backend stores only `lyDoKham`.
+ */
 export interface DatLichThayRequest {
-	idCa: number;
-	idHoSoBenhNhan?: number;
-	hoTen: string;
-	soDienThoai: string;
-	ngaySinh: string;
-	gioiTinh: 'NAM' | 'NU';
-	diaChi?: string;
-	lyDoKham?: string;
-	ghiChu?: string;
+	idLichLamViec?: number | null;
+	idChuyenKhoa?: number | null;
+	/** LocalDateTime "YYYY-MM-DDTHH:mm:ss": a slot's `gioBatDau` from /api/booking/khung-gio */
+	gioBatDauKhung: string;
+	benhNhan: BenhNhanRequest;
+	nguoiGiamHo?: NguoiGiamHoRequest | null;
+	/** Required, at most 500 characters */
+	lyDoKham: string;
+	ngonNgu?: 'VI' | 'EN';
+}
+
+/** Response of POST /api/booking/quan-tri/lich-hen (backend DatLichHotlineResponse). */
+export interface DatLichHotlineResponse {
+	idLichHen: number;
+	phieuKham: DatLichResponse;
 }
 
 export interface DoiLichThayRequest {
-	idCaMoi: number;
-	lyDo?: string;
+	idLichLamViec: number;
+	/** LocalDateTime "YYYY-MM-DDTHH:mm:ss" của khung giờ mới */
+	gioBatDauKhung: string;
+	lyDo: string;
 }
 
 export interface HuyLichThayRequest {
