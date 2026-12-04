@@ -28,7 +28,7 @@ export function LatestVitalsSection({ visits }: LatestVitalsSectionProps) {
             {formatFullDate(latest.measuredAt, lang)} ·{" "}
             {vi ? "BS." : "Dr."} {latest.doctorName}
           </p>
-          <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-2">
+          <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
             {buildCells(latest.sinhHieu, vi).map((cell) => (
               <div
                 key={cell.label}

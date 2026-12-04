@@ -56,6 +56,25 @@
   box-shadow: 0 8px 26px rgb(23 49 39 / 6%);
 }
 
+.cardPrimary {
+  grid-column: 1 / -1;
+  border-color: color-mix(in srgb, var(--navy) 35%, var(--line));
+}
+
+.secondaryHeading {
+  grid-column: 1 / -1;
+  margin: 6px 0 -6px;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.fieldRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 160px;
+  gap: 12px;
+}
+
 .cardTitle {
   display: flex;
   align-items: center;
@@ -185,6 +204,10 @@
 
 @media (max-width: 640px) {
   .cards {
+    grid-template-columns: 1fr;
+  }
+
+  .fieldRow {
     grid-template-columns: 1fr;
   }
 

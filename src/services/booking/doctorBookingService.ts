@@ -18,6 +18,7 @@ import type {
   XinNghiNhieuCaRequest,
   YeuCauNhuongCaResponse,
   XuLyYeuCauRequest,
+  HoSoNguoiBenhResponse,
 } from "@/types/booking.type";
 
 export const doctorBookingService = {
@@ -64,6 +65,14 @@ export const doctorBookingService = {
     const response = await axiosClient.get<ApiResponse<unknown>>(
       "/api/booking/bac-si/toi/lich-hen/tra-cuu/ho-so-kham",
       { params: { ma } },
+    );
+    return response.data;
+  },
+
+  /** GET …/lich-hen/{id}/ho-so-nguoi-benh - Full patient record (same as /ho-so/:ma) of my appointment's patient */
+  getHoSoNguoiBenhCuaLichHen: async (idLichHen: number) => {
+    const response = await axiosClient.get<ApiResponse<HoSoNguoiBenhResponse>>(
+      `/api/booking/bac-si/toi/lich-hen/${idLichHen}/ho-so-nguoi-benh`,
     );
     return response.data;
   },
@@ -304,6 +313,14 @@ export const doctorBookingService = {
   danhDauVangMat: async (idLichHen: number) => {
     const response = await axiosClient.post<ApiResponse<HangDoiResponse>>(
       `/api/booking/bac-si/toi/lich-hen/${idLichHen}/vang-mat`,
+    );
+    return response.data;
+  },
+
+  /** Return an absent patient to the end of the shift's waiting line (today only) */
+  xepLaiHangDoi: async (idLichHen: number) => {
+    const response = await axiosClient.post<ApiResponse<HangDoiResponse>>(
+      `/api/booking/bac-si/toi/lich-hen/${idLichHen}/xep-lai-hang-doi`,
     );
     return response.data;
   },

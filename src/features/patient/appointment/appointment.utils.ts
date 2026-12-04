@@ -38,54 +38,60 @@ export function getSpecialtyIcon(name?: string | null): LucideIcon {
   return Activity;
 }
 
+export interface BookingDay {
+  dateStr: string;
+  dayNameVi: string;
+  dayNameEn: string;
+  displayDate: string;
+  isToday: boolean;
+}
+
+const VI_DAY_NAMES = [
+  "Chủ nhật",
+  "Thứ 2",
+  "Thứ 3",
+  "Thứ 4",
+  "Thứ 5",
+  "Thứ 6",
+  "Thứ 7",
+];
+const EN_DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+function toDateKey(d: Date) {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+/**
+ * Thẻ chọn ngày cho 1 ngày "YYYY-MM-DD" (giờ địa phương): thứ + dd/MM, hôm nay ghi "Hôm nay"
+ */
+export function getBookingDay(dateStr: string): BookingDay {
+  const [yyyy, mm, dd] = dateStr.split("-");
+  const d = new Date(Number(yyyy), Number(mm) - 1, Number(dd));
+  const isToday = dateStr === toDateKey(new Date());
+  return {
+    dateStr,
+    dayNameVi: isToday ? "Hôm nay" : VI_DAY_NAMES[d.getDay()],
+    dayNameEn: isToday ? "Today" : EN_DAY_NAMES[d.getDay()],
+    displayDate: `${dd}/${mm}`,
+    isToday,
+  };
+}
+
 /**
  * Tạo danh sách ngày sắp tới để chọn nhanh (mặc định 7 ngày tới)
  */
 export function getUpcomingBookingDays(numDays = 7) {
-  const days: {
-    dateStr: string;
-    dayNameVi: string;
-    dayNameEn: string;
-    displayDate: string;
-    isToday: boolean;
-  }[] = [];
   const today = new Date();
-
-  const viDays = [
-    "Chủ nhật",
-    "Thứ 2",
-    "Thứ 3",
-    "Thứ 4",
-    "Thứ 5",
-    "Thứ 6",
-    "Thứ 7",
-  ];
-  const enDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
-
-  for (let i = 0; i < numDays; i++) {
-    const d = new Date();
-    d.setDate(today.getDate() + i);
-
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, "0");
-    const dd = String(d.getDate()).padStart(2, "0");
-    const dateStr = `${yyyy}-${mm}-${dd}`;
-
-    const dayIdx = d.getDay();
-    const dayNameVi = i === 0 ? "Hôm nay" : viDays[dayIdx];
-    const dayNameEn = i === 0 ? "Today" : enDays[dayIdx];
-    const displayDate = `${dd}/${mm}`;
-
-    days.push({
-      dateStr,
-      dayNameVi,
-      dayNameEn,
-      displayDate,
-      isToday: i === 0,
-    });
-  }
-
-  return days;
+  return Array.from({ length: numDays }, (_, i) =>
+    getBookingDay(
+      toDateKey(
+        new Date(today.getFullYear(), today.getMonth(), today.getDate() + i),
+      ),
+    ),
+  );
 }
 
 /**

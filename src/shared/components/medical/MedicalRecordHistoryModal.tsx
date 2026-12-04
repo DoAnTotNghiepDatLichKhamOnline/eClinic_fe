@@ -1,9 +1,16 @@
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { History, X, Clock, User, AlertCircle, Check } from "lucide-react";
 import { useLanguage } from "@/shared/context/LanguageContext";
+import { useOverlayDismiss } from "@/hooks/useOverlayDismiss";
 import { doctorBookingService, adminBookingService } from "@/services/booking";
-import type { LanSuaBenhAn, SinhHieu, DonThuoc } from "@/types/booking.type";
-import { formatDateTime } from "@/utils/dateFormatting";
+import type {
+  DonThuoc,
+  KetQuaKhamResponse,
+  LanSuaBenhAn,
+  SinhHieu,
+} from "@/types/booking.type";
+import { formatDateTime, formatFullDate } from "@/utils/dateFormatting";
 
 interface MedicalRecordHistoryModalProps {
   idLichHen: number | null;
@@ -29,6 +36,8 @@ export function MedicalRecordHistoryModal({
 }: MedicalRecordHistoryModalProps) {
   const { lang } = useLanguage();
   const vi = lang === "vi";
+  // Escape and a click on the backdrop close it.
+  const backdrop = useOverlayDismiss({ open: Boolean(idLichHen), onDismiss: onClose });
 
   const { data: response, isLoading, isError } = useQuery({
     queryKey: ["medical-record-history", role, idLichHen],
@@ -76,9 +85,48 @@ export function MedicalRecordHistoryModal({
     );
   };
 
+  const EMPTY = <span className="text-slate-400">—</span>;
+  const renderText = (value?: string | null) =>
+    value?.trim() ? <span className="whitespace-pre-line break-words">{value}</span> : EMPTY;
+
+  /** One field of a record snapshot, rendered for the before/after columns. */
+  const renderField = (field: string, record?: Partial<KetQuaKhamResponse> | null): ReactNode => {
+    if (!record) return EMPTY;
+    switch (field) {
+      case "LY_DO_KHAM":
+        return renderText(record.lyDoKham);
+      case "KHAM_LAM_SANG":
+        return renderText(record.khamLamSang);
+      case "CHAN_DOAN_KEM_THEO":
+        return renderText(record.chanDoanKemTheo);
+      case "GHI_CHU":
+        return renderText(record.ghiChu);
+      case "CHAN_DOAN":
+        return record.chanDoan || record.maIcdChinh ? (
+          <span className="break-words">
+            {record.chanDoan || "—"}
+            {record.maIcdChinh && (
+              <span className="ml-1 font-mono text-[11px] text-teal-700">[{record.maIcdChinh}]</span>
+            )}
+          </span>
+        ) : (
+          EMPTY
+        );
+      case "SINH_HIEU":
+        return record.sinhHieu ? renderVitals(record.sinhHieu) : EMPTY;
+      case "NGAY_TAI_KHAM":
+        return record.ngayTaiKhamDeXuat ? formatFullDate(record.ngayTaiKhamDeXuat, lang) : EMPTY;
+      case "DON_THUOC":
+        return renderMedicineList(record.donThuoc);
+      default:
+        return EMPTY;
+    }
+  };
+
   return (
     <div
       className="fixed inset-0 z-[150] grid place-items-center bg-slate-950/60 p-4 backdrop-blur-sm"
+      {...backdrop}
     >
       <div
         role="dialog"
@@ -106,6 +154,7 @@ export function MedicalRecordHistoryModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label={vi ? "Đóng" : "Close"}
             className="flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-200/60 hover:text-slate-700 transition"
           >
             <X size={18} />
@@ -166,71 +215,37 @@ export function MedicalRecordHistoryModal({
                       <strong>{vi ? "Lý do sửa:" : "Reason for edit:"}</strong> {lan.lyDo || (vi ? "Không ghi rõ" : "Not specified")}
                     </div>
 
-                    {/* Changed fields tags */}
+                    {/* Field by field: before | after */}
                     {lan.cacTruongDoi && lan.cacTruongDoi.length > 0 && (
-                      <div className="mt-3 flex flex-wrap items-center gap-1.5">
-                        <span className="text-[11px] text-slate-500 font-medium">{vi ? "Các trường đã đổi:" : "Changed fields:"}</span>
-                        {lan.cacTruongDoi.map((field) => (
-                          <span
-                            key={field}
-                            className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700"
-                          >
-                            {FIELD_LABELS[field]?.[vi ? "vi" : "en"] ?? field}
-                          </span>
-                        ))}
+                      <div className="mt-4 overflow-x-auto">
+                        <table className="w-full min-w-[480px] text-xs">
+                          <thead>
+                            <tr className="border-b border-slate-200 text-left text-[11px] text-slate-500">
+                              <th scope="col" className="w-1/5 py-1.5 pr-3 font-semibold">
+                                {vi ? "Trường" : "Field"}
+                              </th>
+                              <th scope="col" className="w-2/5 py-1.5 pr-3 font-semibold text-rose-700">
+                                {vi ? "Trước" : "Before"}
+                              </th>
+                              <th scope="col" className="w-2/5 py-1.5 font-semibold text-emerald-800">
+                                {vi ? "Sau" : "After"}
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 align-top text-slate-800">
+                            {lan.cacTruongDoi.map((field) => (
+                              <tr key={field}>
+                                <th scope="row" className="py-2 pr-3 text-left font-semibold text-slate-600">
+                                  {FIELD_LABELS[field]?.[vi ? "vi" : "en"] ?? field}
+                                </th>
+                                <td className="py-2 pr-3">{renderField(field, lan.truoc)}</td>
+                                <td className="py-2">{renderField(field, lan.sau)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
                       </div>
                     )}
-
-                    {/* Before vs After Detailed Diff Table */}
-                    <div className="mt-4 grid gap-3 sm:grid-cols-2 text-xs">
-                      {/* Before */}
-                      <div className="rounded-lg bg-slate-50 p-3 border border-slate-200/70">
-                        <div className="mb-2 font-bold text-rose-700 flex items-center gap-1">
-                          <span>{vi ? "Trước khi sửa" : "Before Edit"}</span>
-                        </div>
-                        <div className="space-y-2">
-                          <div>
-                            <span className="text-slate-500 block text-[11px]">{vi ? "Chẩn đoán:" : "Diagnosis:"}</span>
-                            <span className="font-medium text-slate-800">{lan.truoc?.chanDoan || "—"}</span>
-                            {lan.truoc?.maIcdChinh && (
-                              <span className="ml-1 text-[11px] text-teal-700 font-mono">[{lan.truoc.maIcdChinh}]</span>
-                            )}
-                          </div>
-                          <div>
-                            <span className="text-slate-500 block text-[11px]">{vi ? "Sinh hiệu:" : "Vitals:"}</span>
-                            <div className="text-[11px] text-slate-700">{renderVitals(lan.truoc?.sinhHieu)}</div>
-                          </div>
-                          <div>
-                            <span className="text-slate-500 block text-[11px]">{vi ? "Đơn thuốc:" : "Prescription:"}</span>
-                            {renderMedicineList(lan.truoc?.donThuoc)}
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* After */}
-                      <div className="rounded-lg bg-emerald-50/50 p-3 border border-emerald-200/70">
-                        <div className="mb-2 font-bold text-emerald-800 flex items-center gap-1">
-                          <span>{vi ? "Sau khi sửa" : "After Edit"}</span>
-                        </div>
-                        <div className="space-y-2">
-                          <div>
-                            <span className="text-slate-500 block text-[11px]">{vi ? "Chẩn đoán:" : "Diagnosis:"}</span>
-                            <span className="font-medium text-slate-800">{lan.sau?.chanDoan || "—"}</span>
-                            {lan.sau?.maIcdChinh && (
-                              <span className="ml-1 text-[11px] text-teal-700 font-mono">[{lan.sau.maIcdChinh}]</span>
-                            )}
-                          </div>
-                          <div>
-                            <span className="text-slate-500 block text-[11px]">{vi ? "Sinh hiệu:" : "Vitals:"}</span>
-                            <div className="text-[11px] text-slate-700">{renderVitals(lan.sau?.sinhHieu)}</div>
-                          </div>
-                          <div>
-                            <span className="text-slate-500 block text-[11px]">{vi ? "Đơn thuốc:" : "Prescription:"}</span>
-                            {renderMedicineList(lan.sau?.donThuoc)}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
                   </div>
                 </div>
               ))}

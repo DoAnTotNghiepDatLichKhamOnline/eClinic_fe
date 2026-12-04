@@ -5,7 +5,13 @@ import type {
   LichHenTrongNgayItem,
   LichHenTrongNgayParams,
 } from "@/types/consultation.type";
-import { TRANG_THAI_LABELS } from "@/features/doctor/consultation/appointmentStatus";
+import type { TrangThaiHangDoi } from "@/types/booking.type";
+import {
+  TRANG_THAI_HANG_DOI_LABELS,
+  TRANG_THAI_LABELS,
+} from "@/features/doctor/consultation/appointmentStatus";
+import { getTodayString } from "@/hooks/useConsultation";
+import { PatientQueueActions, type QueueAction } from "./PatientQueueActions";
 
 export interface ShiftOption {
   idLichLamViec: number;
@@ -21,13 +27,35 @@ interface TodayPatientsTableProps {
   filters: LichHenTrongNgayParams;
   onFilterChange: (filters: LichHenTrongNgayParams) => void;
   onSelectPatient: (id: number) => void;
+  /** "Khám bệnh" / "Xem bệnh án": gọi bệnh nhân vào khám khi cần rồi mở trang khám. */
+  onExaminePatient: (p: LichHenTrongNgayItem) => void;
+  /** "Vắng mặt": bệnh nhân đang chờ / đang khám hôm nay không có mặt. */
+  onMarkAbsent: (p: LichHenTrongNgayItem) => void;
+  /** "Đưa lại hàng đợi": người vắng mặt hôm nay về cuối hàng chờ của ca. */
+  onRequeue: (p: LichHenTrongNgayItem) => void;
+  /** Thao tác hàng đợi đang chạy (các nút của dòng đó bị khoá). */
+  busyAction?: { id: number; action: QueueAction } | null;
   selectedAppointmentId?: number;
   shifts?: ShiftOption[];
   onCallNext?: () => void;
   isCallingNext?: boolean;
 }
 
-type StatusTabKey = "ALL" | "WAITING" | "IN_PROGRESS" | "DONE";
+type StatusTabKey = "ALL" | "WAITING" | "IN_PROGRESS" | "ABSENT" | "DONE";
+
+const TAB_THEO_HANG_DOI: Record<
+  TrangThaiHangDoi,
+  Exclude<StatusTabKey, "ALL">
+> = {
+  CHO_KHAM: "WAITING",
+  DANG_KHAM: "IN_PROGRESS",
+  VANG_MAT: "ABSENT",
+  DA_KHAM: "DONE",
+};
+
+/** Tab của 1 lịch hẹn; null khi không thuộc hàng đợi (chỉ hiện ở "Tất cả"). */
+const tabOf = (p: LichHenTrongNgayItem) =>
+  p.trangThaiHangDoi ? TAB_THEO_HANG_DOI[p.trangThaiHangDoi] : null;
 
 export function TodayPatientsTable({
   patients,
@@ -35,6 +63,10 @@ export function TodayPatientsTable({
   filters,
   onFilterChange,
   onSelectPatient,
+  onExaminePatient,
+  onMarkAbsent,
+  onRequeue,
+  busyAction = null,
   selectedAppointmentId,
   shifts = [],
   onCallNext,
@@ -80,7 +112,7 @@ export function TodayPatientsTable({
 
   const handleReset = () => {
     const defaultFilters: LichHenTrongNgayParams = {
-      ngay: new Date().toISOString().split("T")[0],
+      ngay: getTodayString(),
       idLichLamViec: undefined,
       soThuTu: undefined,
       tuKhoa: "",
@@ -92,51 +124,34 @@ export function TodayPatientsTable({
 
   // Status Counts
   const counts = useMemo(() => {
-    const total = patients.length;
-    let waiting = 0;
-    let inProgress = 0;
-    let done = 0;
-
+    const byTab: Record<Exclude<StatusTabKey, "ALL">, number> = {
+      WAITING: 0,
+      IN_PROGRESS: 0,
+      ABSENT: 0,
+      DONE: 0,
+    };
     for (const p of patients) {
-      if (p.trangThai === "DA_HOAN_THANH" || p.trangThai === "DA_KHAM") {
-        done++;
-      } else if (
-        (p as any).trangThaiHangDoi === "DANG_KHAM" ||
-        (p as any).trangThaiHangDoi === "CHO_KET_QUA_CLS"
-      ) {
-        inProgress++;
-      } else {
-        waiting++;
-      }
+      const tab = tabOf(p);
+      if (tab) byTab[tab]++;
     }
-    return { total, waiting, inProgress, done };
+    return {
+      total: patients.length,
+      waiting: byTab.WAITING,
+      inProgress: byTab.IN_PROGRESS,
+      absent: byTab.ABSENT,
+      done: byTab.DONE,
+    };
   }, [patients]);
 
-  // Filtered list by status tab
+  // Filtered list by status tab; the waiting tab follows the queue order (re-queued patients last, by re-queue time)
   const filteredPatients = useMemo(() => {
     if (selectedTab === "ALL") return patients;
-    if (selectedTab === "WAITING") {
-      return patients.filter(
-        (p) =>
-          p.trangThai !== "DA_HOAN_THANH" &&
-          p.trangThai !== "DA_KHAM" &&
-          (p as any).trangThaiHangDoi !== "DANG_KHAM" &&
-          (p as any).trangThaiHangDoi !== "CHO_KET_QUA_CLS",
-      );
-    }
-    if (selectedTab === "IN_PROGRESS") {
-      return patients.filter(
-        (p) =>
-          (p as any).trangThaiHangDoi === "DANG_KHAM" ||
-          (p as any).trangThaiHangDoi === "CHO_KET_QUA_CLS",
-      );
-    }
-    if (selectedTab === "DONE") {
-      return patients.filter(
-        (p) => p.trangThai === "DA_HOAN_THANH" || p.trangThai === "DA_KHAM",
-      );
-    }
-    return patients;
+    const list = patients.filter((p) => tabOf(p) === selectedTab);
+    return selectedTab === "WAITING"
+      ? [...list].sort((a, b) =>
+          (a.xepLaiLuc ?? "").localeCompare(b.xepLaiLuc ?? ""),
+        )
+      : list;
   }, [patients, selectedTab]);
 
   return (
@@ -233,6 +248,21 @@ export function TodayPatientsTable({
           <span>{lang === "vi" ? "Đang khám / Chờ CLS" : "In Progress / Labs"}</span>
           <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/25">
             {counts.inProgress}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setSelectedTab("ABSENT")}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+            selectedTab === "ABSENT"
+              ? "bg-purple-600 text-white shadow-xs"
+              : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+          }`}
+        >
+          <span>{lang === "vi" ? "Vắng mặt" : "Absent"}</span>
+          <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-white/25">
+            {counts.absent}
           </span>
         </button>
 
@@ -366,7 +396,7 @@ export function TodayPatientsTable({
               <th className="py-2.5 px-3 w-36">
                 {lang === "vi" ? "Mã tra cứu" : "Lookup Code"}
               </th>
-              <th className="py-2.5 px-3 w-28 text-center">
+              <th className="py-2.5 px-3 w-44 text-center">
                 {lang === "vi" ? "Thao tác" : "Action"}
               </th>
             </tr>
@@ -397,12 +427,14 @@ export function TodayPatientsTable({
             ) : (
               filteredPatients.map((p) => {
                 const isSelected = selectedAppointmentId === p.id;
-                const statusMeta =
-                  TRANG_THAI_LABELS[p.trangThai] || {
-                    vi: p.trangThai,
-                    en: p.trangThai,
-                    color: "bg-slate-100 text-slate-600 border-slate-200",
-                  };
+                const appointmentMeta = TRANG_THAI_LABELS[p.trangThai] ?? {
+                  vi: p.trangThai,
+                  en: p.trangThai,
+                  color: "bg-slate-100 text-slate-600 border-slate-200",
+                };
+                const statusMeta = p.trangThaiHangDoi
+                  ? TRANG_THAI_HANG_DOI_LABELS[p.trangThaiHangDoi]
+                  : appointmentMeta;
                 return (
                   <tr
                     key={p.id}
@@ -445,31 +477,29 @@ export function TodayPatientsTable({
                     </td>
                     <td className="py-2.5 px-3">
                       <span
+                        title={lang === "vi" ? appointmentMeta.vi : appointmentMeta.en}
                         className={`inline-block px-2 py-0.5 text-[11px] font-semibold rounded-full border ${statusMeta.color}`}
                       >
                         {lang === "vi" ? statusMeta.vi : statusMeta.en}
                       </span>
+                      {p.trangThaiHangDoi === "CHO_KHAM" && p.xepLaiLuc && (
+                        <div className="mt-0.5 text-[10px] text-amber-700">
+                          {lang === "vi" ? "Xếp lại" : "Re-queued"}{" "}
+                          {p.xepLaiLuc.slice(11, 16)}
+                        </div>
+                      )}
                     </td>
                     <td className="py-2.5 px-3 font-mono text-[11px] text-slate-500">
                       {p.maTraCuu}
                     </td>
-                    <td className="py-2.5 px-3 text-center">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onSelectPatient(p.id);
-                        }}
-                        className={`inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-bold rounded-lg transition ${
-                          p.trangThai === "DA_KHAM" || p.trangThai === "DA_HOAN_THANH"
-                            ? "bg-slate-100 hover:bg-slate-200 text-slate-700"
-                            : "bg-teal-600 hover:bg-teal-700 text-white shadow-xs"
-                        }`}
-                      >
-                        {p.trangThai === "DA_KHAM" || p.trangThai === "DA_HOAN_THANH"
-                          ? lang === "vi" ? "Xem bệnh án" : "View Record"
-                          : lang === "vi" ? "Khám bệnh" : "Examine"}
-                      </button>
+                    <td className="py-2.5 px-3 w-44 text-center">
+                      <PatientQueueActions
+                        patient={p}
+                        busyAction={busyAction}
+                        onExamine={onExaminePatient}
+                        onMarkAbsent={onMarkAbsent}
+                        onRequeue={onRequeue}
+                      />
                     </td>
                   </tr>
                 );

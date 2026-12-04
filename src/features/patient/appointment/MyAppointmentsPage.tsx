@@ -14,6 +14,7 @@ import { Footer } from "@/features/landing/components/footer/Footer";
 import { Container } from "@/shared/components/layout/Container";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { patientBookingService } from "@/services/booking";
+import { TicketCodeLookupCard } from "./components/TicketCodeLookupCard";
 import styles from "./MyAppointmentsPage.module.css";
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -47,8 +48,8 @@ export function MyAppointmentsPage() {
     if (!/^[a-zA-Z0-9_-]{43}$/.test(code)) {
       setLookupError(
         t({
-          en: "Enter the secure 43-character appointment link code, not the short ECL lookup code.",
-          vi: "Vui lòng nhập mã liên kết bảo mật đúng 43 ký tự, không phải mã tra cứu ECL-...",
+          en: "The link code is exactly 43 characters. Have an ECL-… code? Use the booking code form above.",
+          vi: "Mã liên kết gồm đúng 43 ký tự. Có mã ECL-…? Dùng ô mã tra cứu ở trên.",
         }),
       );
       return;
@@ -158,22 +159,31 @@ export function MyAppointmentsPage() {
               </h1>
               <p className={styles.description}>
                 {t({
-                  en: "Open your appointment ticket to review, cancel, or reschedule your visit. No account is needed.",
-                  vi: "Mở phiếu khám để xem, hủy hoặc đổi lịch. Bạn không cần tạo tài khoản.",
+                  en: "Open your appointment ticket with the ECL booking code and the last 4 phone digits to review, cancel, or reschedule your visit. No account is needed.",
+                  vi: "Mở phiếu khám bằng mã tra cứu ECL và 4 số cuối số điện thoại để xem, hủy hoặc đổi lịch. Bạn không cần tạo tài khoản.",
                 })}
               </p>
             </section>
 
             <div className={styles.cards}>
+              <TicketCodeLookupCard />
+
+              <p className={styles.secondaryHeading}>
+                {t({ en: "Other options", vi: "Cách khác" })}
+              </p>
+
               <section className={styles.card}>
                 <h2 className={styles.cardTitle}>
                   <Search size={19} aria-hidden="true" />
-                  {t({ en: "Open appointment ticket", vi: "Mở phiếu khám" })}
+                  {t({
+                    en: "Have the 43-character link code?",
+                    vi: "Có mã liên kết 43 ký tự?",
+                  })}
                 </h2>
                 <p className={styles.cardDescription}>
                   {t({
-                    en: "Enter the 43-character secure link code from your confirmation email or booking page. The short ECL lookup code is used below to request a replacement link.",
-                    vi: "Nhập mã liên kết bảo mật gồm 43 ký tự trong email xác nhận hoặc trang đặt lịch. Mã tra cứu ECL ngắn dùng ở mục bên dưới để yêu cầu gửi lại liên kết.",
+                    en: "Enter the secure link code from your confirmation email or booking page.",
+                    vi: "Nhập mã liên kết bảo mật trong email xác nhận hoặc trang đặt lịch.",
                   })}
                 </p>
                 <form className={styles.form} onSubmit={handleLookup} noValidate>
@@ -206,8 +216,8 @@ export function MyAppointmentsPage() {
                     />
                     <span id="appointment-code-hint" className={styles.hint}>
                       {t({
-                        en: "Use the case-sensitive link token; the short ECL code cannot open a ticket.",
-                        vi: "Mã liên kết phân biệt chữ hoa/thường; mã ECL ngắn không mở trực tiếp phiếu khám.",
+                        en: "The link code is case-sensitive.",
+                        vi: "Mã liên kết phân biệt chữ hoa/thường.",
                       })}
                     </span>
                   </label>

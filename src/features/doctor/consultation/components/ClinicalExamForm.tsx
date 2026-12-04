@@ -8,9 +8,10 @@ import {
   Lock,
   History,
   AlertCircle,
-  Printer,
   ArrowUpDown,
 } from "lucide-react";
+import { VisitRecordPrintButton } from "@/shared/components/print/visit-record/VisitRecordPrintButton";
+import { useDoctorVisitPrintData } from "../hooks/useDoctorVisitPrintData";
 import { useQuery } from "@tanstack/react-query";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { notifyAuth } from "@/utils/authNotification";
@@ -46,6 +47,7 @@ export function ClinicalExamForm({
 }: ClinicalExamFormProps) {
   const { lang } = useLanguage();
   const { lichHen, hoSoBenhNhan, ketQua } = hoSoKham;
+  const { data: printData, isLoading: isPrintDataLoading } = useDoctorVisitPrintData(hoSoKham);
 
   const isEdit = Boolean(ketQua);
   // Kiểm tra hạn sửa EMR (7 ngày kể từ lần lưu đầu)
@@ -428,14 +430,14 @@ export function ClinicalExamForm({
           )}
 
           {isEdit && (
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition"
-            >
-              <Printer className="w-3.5 h-3.5 text-slate-600" />
-              {lang === "vi" ? "In sổ khám EMR" : "Print Record"}
-            </button>
+            <VisitRecordPrintButton
+              visits={printData && !isPrintDataLoading ? [printData] : null}
+              documentTitle={`ho-so-kham-${lichHen.maLuotKham ?? lichHen.maTraCuu}`}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition disabled:opacity-50"
+              iconClassName="w-3.5 h-3.5 text-slate-600"
+              label={lang === "vi" ? "In sổ khám EMR" : "Print Record"}
+              title={lang === "vi" ? "In theo kết quả khám đã lưu; thay đổi chưa lưu sẽ không có trên bản in." : "Prints the saved result; unsaved changes are not included."}
+            />
           )}
         </div>
       </div>

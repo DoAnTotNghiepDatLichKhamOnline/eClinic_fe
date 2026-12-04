@@ -1,14 +1,8 @@
-import { useSearchParams } from "react-router-dom";
-import { DatePicker } from "antd";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { DatePicker, Modal } from "antd";
+import { useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   CalendarDays,
   Calendar,
@@ -16,11 +10,11 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
+  ExternalLink,
   MapPin,
   Search,
   Stethoscope,
   User,
-  X,
   CheckCircle,
   Clock3,
   Ban,
@@ -31,19 +25,13 @@ import { PatientPortal } from "@/features/patient/PatientPortal";
 import type { LichHenCuaToiResponse } from "@/types/booking.type";
 import type { TrangThaiLichHen, LocLichHen } from "@/types/common.type";
 import { formatFullDateWithWeekday } from "@/utils/dateFormatting";
-import {
-  useBookingActions,
-  useChiTietLichHen,
-  useDanhSachLichHen,
-  useLichSuKham,
-} from "@/hooks/useBooking";
+import { useDanhSachLichHen, useLichSuKham } from "@/hooks/useBooking";
 import { formatDateTimeCompact } from "@/utils/dateFormatting";
 import { formatSlotRange } from "@/features/patient/appointment/appointment.utils";
 import { matchesAppointmentSearch } from "@/features/patient/my-appointments/myAppointments.utils";
 import { TicketCodeBadge } from "@/features/patient/my-appointments/components/TicketCodeBadge";
-import { AppointmentReviewSection } from "./components/AppointmentReviewSection";
-import { ExamResultRecord } from "@/shared/components/medical/ExamResultRecord";
-import { TicketDetailModal } from "./TicketDetailModal";
+import { CancelAppointmentForm } from "@/features/patient/appointment/components/CancelAppointmentForm";
+import { VisitResultModal } from "./components/VisitResultModal";
 import styles from "./MyAppointmentsPage.module.css";
 
 type TabStatus = "upcoming" | "done" | "cancelled";
@@ -111,14 +99,32 @@ export function MyAppointmentsPage() {
   const [scope, setScope] = useState<"TAT_CA" | "BAN_THAN" | "NGUOI_KHAC">(
     "TAT_CA",
   );
-  const [actionError, setActionError] = useState("");
-  const [newShiftId, setNewShiftId] = useState("");
-  const [newSpecialtyId, setNewSpecialtyId] = useState("");
-  const [newSlot, setNewSlot] = useState("");
-  const selectedTicket = searchParams.get("ticket") || null;
-  const dialogRef = useRef<HTMLElement>(null);
   const calendarFilterFocusKey = useRef("");
+  const queryClient = useQueryClient();
 
+  // "Hủy lịch" on an upcoming card: the slip's cancel form in a dialog. The Modal stays mounted and
+  // closes through `open`, so antd returns focus to the card's button.
+  const [cancelTarget, setCancelTarget] = useState<LichHenCuaToiResponse | null>(null);
+  const [isCancelOpen, setIsCancelOpen] = useState(false);
+  const [isCancelBusy, setIsCancelBusy] = useState(false);
+  const openCancel = (appt: LichHenCuaToiResponse) => {
+    setCancelTarget(appt);
+    setIsCancelOpen(true);
+  };
+  const closeCancel = () => {
+    if (!isCancelBusy) setIsCancelOpen(false);
+  };
+  const handleCancelled = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["booking", "lich-hen"] }),
+      queryClient.invalidateQueries({ queryKey: ["booking", "trang-ca-nhan"] }),
+    ]);
+    setIsCancelOpen(false);
+  };
+
+  // "Kết quả & đánh giá" of a completed visit, deep-linked by ?ticket=<code> (the slip's review link
+  // lands here). Opening pushes, so browser Back closes it.
+  const selectedTicket = searchParams.get("ticket") || null;
   const setSelectedTicket = useCallback((ticket: string | null) => {
     const nextParams = new URLSearchParams(searchParams);
     if (ticket) {
@@ -129,77 +135,8 @@ export function MyAppointmentsPage() {
     setSearchParams(nextParams, { replace: ticket === null });
   }, [searchParams, setSearchParams]);
 
-  // "Chi tiết": the ticket modal, deep-linked by ?phieu=<code> (opening pushes, so browser Back closes it)
-  const selectedPhieu = searchParams.get("phieu") || null;
-  const setSelectedPhieu = useCallback(
-    (phieu: string | null, replace = phieu === null) => {
-      const nextParams = new URLSearchParams(searchParams);
-      if (phieu) {
-        nextParams.set("phieu", phieu);
-      } else {
-        nextParams.delete("phieu");
-      }
-      setSearchParams(nextParams, { replace });
-    },
-    [searchParams, setSearchParams],
-  );
-
-  const handleCloseModal = useCallback(
-    () => setSelectedTicket(null),
-    [setSelectedTicket],
-  );
-
-  useEffect(() => {
-    setActionError("");
-    setNewShiftId("");
-    setNewSpecialtyId("");
-    setNewSlot("");
-  }, [selectedTicket]);
-
-  useEffect(() => {
-    if (!selectedTicket) return;
-
-    const previouslyFocused =
-      document.activeElement instanceof HTMLElement
-        ? document.activeElement
-        : null;
-    dialogRef.current?.focus();
-
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") handleCloseModal();
-      if (event.key !== "Tab") return;
-
-      const dialog = dialogRef.current;
-      if (!dialog) return;
-
-      const focusable = dialog.querySelectorAll<HTMLElement>(
-        'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])',
-      );
-      const first = focusable[0];
-      const last = focusable[focusable.length - 1];
-      if (!first || !last) return;
-
-      if (
-        event.shiftKey &&
-        (document.activeElement === first || document.activeElement === dialog)
-      ) {
-        event.preventDefault();
-        last.focus();
-      } else if (
-        !event.shiftKey &&
-        (document.activeElement === last || document.activeElement === dialog)
-      ) {
-        event.preventDefault();
-        first.focus();
-      }
-    };
-    document.addEventListener("keydown", handleEscape);
-
-    return () => {
-      document.removeEventListener("keydown", handleEscape);
-      previouslyFocused?.focus();
-    };
-  }, [handleCloseModal, selectedTicket]);
+  // Old "Chi tiết" deep link ?phieu=<code>: the slip page is now the only ticket view.
+  const legacyPhieu = searchParams.get("phieu");
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -255,65 +192,18 @@ export function MyAppointmentsPage() {
       matchesAppointmentSearch(appointment, debouncedSearch),
     );
   }, [activeTab, debouncedSearch, lichSu, listedAppointments]);
-  const {
-    chiTiet,
-    isLoading: loadingDetail,
-    isError: isDetailError,
-    refetch: refetchDetail,
-  } = useChiTietLichHen(selectedTicket ?? undefined);
-  const {
-    huyLich,
-    isCancelling,
-    doiLich,
-    isRescheduling,
-  } = useBookingActions();
-
-
-
-  const handleCancel = async (maPhieuKham: string) => {
-    if (
-      !window.confirm(
-        vi ? "Bạn có chắc muốn hủy lịch hẹn này?" : "Cancel this appointment?",
-      )
-    )
-      return;
-    setActionError("");
-    try {
-      await huyLich({ maPhieuKham, data: {} });
-    } catch (error) {
-      setActionError(
-        (error as { response?: { data?: { thongDiep?: string } } }).response
-          ?.data?.thongDiep ??
-          (vi
-            ? "Không thể hủy lịch hẹn."
-            : "Could not cancel the appointment."),
-      );
-    }
-  };
-
-  const handleReschedule = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!selectedTicket || !newSlot) return;
-    setActionError("");
-    try {
-      await doiLich({
-        maPhieuKham: selectedTicket,
-        data: {
-          ...(newShiftId
-            ? { idLichLamViec: Number(newShiftId) }
-            : { idChuyenKhoa: Number(newSpecialtyId) }),
-          gioBatDauKhung: newSlot,
-        },
-      });
-      handleCloseModal();
-    } catch (error) {
-      setActionError(
-        (error as { response?: { data?: { thongDiep?: string } } }).response
-          ?.data?.thongDiep ??
-          (vi ? "Không thể đổi lịch." : "Could not reschedule."),
-      );
-    }
-  };
+  // Cancel and reschedule happen on the slip, in another tab, and the app does not refetch on
+  // window focus: refresh the lists when the user comes back to this tab.
+  useEffect(() => {
+    const handleVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      void refetchAllAppointments();
+      void refetchListedAppointments();
+      if (activeTab === "done") void refetchHistory();
+    };
+    document.addEventListener("visibilitychange", handleVisible);
+    return () => document.removeEventListener("visibilitychange", handleVisible);
+  }, [activeTab, refetchAllAppointments, refetchHistory, refetchListedAppointments]);
 
   const filtered = useMemo<LichHenCuaToiResponse[]>(
     () =>
@@ -462,6 +352,23 @@ export function MyAppointmentsPage() {
     const d = new Date(appt.ngay);
     const category = getApptCategory(appt.trangThai);
     const cfg = STATUS_CONFIG[category];
+    const ticketLabel = appt.maTraCuu || appt.maPhieuKham;
+    const slipLink = (variantClass: string) => (
+      <Link
+        to={`/phieu-kham/${encodeURIComponent(appt.maPhieuKham)}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={`${styles.btnSmall} ${variantClass}`}
+        aria-label={
+          vi
+            ? `Xem phiếu khám ${ticketLabel} (mở trong tab mới)`
+            : `View ticket ${ticketLabel} (opens in a new tab)`
+        }
+      >
+        {vi ? "Xem phiếu khám" : "View ticket"}
+        <ExternalLink size={12} aria-hidden="true" />
+      </Link>
+    );
     return (
       <div
         key={appt.maPhieuKham}
@@ -523,64 +430,49 @@ export function MyAppointmentsPage() {
             {cfg.icon}
             {cfg.label[lang]}
           </span>
-          {category === "upcoming" && (
-            <>
-              <button
-                type="button"
-                className={`${styles.btnSmall} ${styles.btnSmallOutline}`}
-                onClick={() => setSelectedPhieu(appt.maPhieuKham)}
-                aria-label={`${vi ? "Chi tiết lịch hẹn" : "Appointment details"} ${appt.maPhieuKham}`}
-              >
-                {vi ? "Chi tiết" : "Details"}
-              </button>
-              {appt.duocHuyDoi && (
-                <button
-                  type="button"
-                  className={`${styles.btnSmall} ${styles.btnSmallOutline}`}
-                  onClick={() => setSelectedTicket(appt.maPhieuKham)}
-                  aria-label={`${vi ? "Đổi lịch hẹn" : "Reschedule appointment"} ${appt.maPhieuKham}`}
-                >
-                  {vi ? "Đổi lịch" : "Reschedule"}
-                </button>
-              )}
-              {appt.duocHuyDoi && (
-                <button
-                  type="button"
-                  className={`${styles.btnSmall} ${styles.btnSmallDanger}`}
-                  disabled={isCancelling}
-                  onClick={() => void handleCancel(appt.maPhieuKham)}
-                  aria-label={`${vi ? "Hủy lịch hẹn" : "Cancel appointment"} ${appt.maPhieuKham}`}
-                >
-                  <X size={11} />
-                  {vi ? "Hủy lịch" : "Cancel"}
-                </button>
-              )}
-            </>
-          )}
-          {category === "done" && (
+          {/* One primary action per card. Upcoming cards may also cancel in place (quiet, secondary);
+              reschedule and calendar live on the slip. */}
+          {category === "done" ? (
             <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                className={`${styles.btnSmall} ${styles.btnSmallOutline}`}
-                onClick={() => setSelectedTicket(appt.maPhieuKham)}
-                aria-label={`${vi ? "Đánh giá lịch hẹn" : "Review appointment"} ${appt.maPhieuKham}`}
-              >
-                {vi ? "Đánh giá" : "Review"}
-              </button>
               <button
                 type="button"
                 className={`${styles.btnSmall} ${styles.btnSmallPrimary}`}
                 onClick={() => setSelectedTicket(appt.maPhieuKham)}
-                aria-label={`${vi ? "Xem kết quả lịch hẹn" : "View appointment result"} ${appt.maPhieuKham}`}
+                aria-label={`${vi ? "Kết quả & đánh giá lượt khám" : "Results & review of visit"} ${ticketLabel}`}
               >
-                {vi ? "Xem kết quả" : "View result"}
+                {vi ? "Kết quả & đánh giá" : "Results & review"}
               </button>
+              {slipLink(styles.btnSmallOutline)}
             </div>
+          ) : category === "upcoming" ? (
+            <div className="flex items-center gap-1.5">
+              {slipLink(styles.btnSmallPrimary)}
+              {appt.duocHuyDoi && (
+                <button
+                  type="button"
+                  className={`${styles.btnSmall} ${styles.btnSmallGhostDanger}`}
+                  onClick={() => openCancel(appt)}
+                  aria-label={
+                    vi
+                      ? `Hủy lịch hẹn ${ticketLabel} với ${appt.bacSi.hoTen} lúc ${formatDateTimeCompact(appt.gioKhamDuKien)}`
+                      : `Cancel appointment ${ticketLabel} with ${appt.bacSi.hoTen} at ${formatDateTimeCompact(appt.gioKhamDuKien)}`
+                  }
+                >
+                  {vi ? "Hủy lịch" : "Cancel"}
+                </button>
+              )}
+            </div>
+          ) : (
+            slipLink(styles.btnSmallOutline)
           )}
         </div>
       </div>
     );
   };
+
+  if (legacyPhieu) {
+    return <Navigate to={`/phieu-kham/${encodeURIComponent(legacyPhieu)}`} replace />;
+  }
 
   return (
     <PatientPortal>
@@ -991,321 +883,54 @@ export function MyAppointmentsPage() {
         )}
         </div>
       </div>
-      {actionError && !selectedTicket && (
-        <p
-          role="alert"
-          className="mx-auto max-w-5xl px-5 pb-4 text-sm text-rose-700"
-        >
-          {actionError}
-        </p>
-      )}
       {selectedTicket && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
-          onClick={(event) => {
-            if (event.target === event.currentTarget) handleCloseModal();
-          }}
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="appointment-dialog-title"
-            aria-busy={loadingDetail}
-            tabIndex={-1}
-            ref={dialogRef}
-            className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-2xl"
-          >
-            <header className="flex flex-shrink-0 items-center justify-between gap-4 border-b border-slate-100 bg-white px-6 py-4">
-              <div>
-                <p className="text-xs font-bold uppercase text-emerald-800">
-                  {vi ? "Phiếu khám" : "Appointment ticket"}
-                </p>
-                <h2
-                  id="appointment-dialog-title"
-                  className="mt-1 text-lg font-bold text-slate-900 sm:text-xl"
-                >
-                  {vi ? "Chi tiết lịch hẹn khám" : "Appointment Details"}
-                </h2>
-                <p className="mt-1 text-xs font-mono font-semibold text-slate-500">
-                  #{selectedTicket}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="rounded-full p-2 text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-                onClick={handleCloseModal}
-                aria-label={vi ? "Đóng chi tiết lịch hẹn" : "Close appointment details"}
-              >
-                <X size={20} aria-hidden="true" />
-              </button>
-            </header>
-            <div
-              className="flex-1 space-y-5 overflow-y-auto p-6"
-              aria-live="polite"
-            >
-            {loadingDetail ? (
-              <div
-                role="status"
-                className="flex flex-col items-center justify-center gap-3 py-12 text-slate-500"
-              >
-                <Loader2
-                  size={32}
-                  className="animate-spin text-emerald-700"
-                  aria-hidden="true"
-                />
-                <p className="text-sm">
-                  {vi
-                    ? "Đang tải thông tin phiếu khám..."
-                    : "Loading appointment details..."}
-                </p>
-              </div>
-            ) : isDetailError ? (
-              <div role="alert" className="py-8 text-center">
-                <p className="text-sm text-rose-700">
-                  {vi
-                    ? "Không thể tải chi tiết lịch hẹn."
-                    : "Could not load appointment details."}
-                </p>
-                <button
-                  type="button"
-                  className="mt-3 rounded-lg px-3 py-2 text-sm font-semibold text-emerald-800 underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
-                  onClick={() => void refetchDetail()}
-                >
-                  {vi ? "Thử lại" : "Try again"}
-                </button>
-              </div>
-            ) : chiTiet ? (
-              <div className="space-y-5">
-                    {/* Guest linked banner */}
-                    {chiTiet.lichHen.nguoiDat === "KHACH" && (
-                      <div className="p-3.5 rounded-xl bg-emerald-50/80 border border-emerald-200 text-xs text-emerald-950 font-medium flex items-center gap-2.5">
-                        <span className="font-bold flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-700 text-white text-[11px]">✓</span>
-                        <span>
-                          {vi
-                            ? "Lượt khám này ban đầu được đặt dưới dạng Khách và đã được tự động liên kết thành công vào tài khoản theo số CCCD."
-                            : "This visit was originally booked as a Guest and has been automatically linked to your account via National ID."}
-                        </span>
-                      </div>
-                    )}
-
-                    {/* Section 1: Thông tin Lịch hẹn & Bác sĩ */}
-                    <div className="rounded-2xl border border-slate-200/80 bg-slate-50/60 p-4 space-y-3">
-                      <div className="flex items-center justify-between pb-3 border-b border-slate-200/60 flex-wrap gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wide bg-emerald-100 text-emerald-800">
-                            STT: {chiTiet.lichHen.soThuTu || "—"}
-                          </span>
-                          <span className="text-xs text-slate-500 font-medium">
-                            {formatFullDateWithWeekday(chiTiet.lichHen.ngay, lang)}
-                          </span>
-                        </div>
-                        <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">
-                          {chiTiet.lichHen.trangThai}
-                        </span>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                        <div className="flex items-start gap-2.5 p-2.5 bg-white rounded-xl border border-slate-100">
-                          <Stethoscope size={16} className="text-emerald-700 mt-0.5 shrink-0" />
-                          <div>
-                            <span className="text-[11px] text-slate-400 block font-medium uppercase">
-                              {vi ? "Bác sĩ phụ trách" : "Doctor"}
-                            </span>
-                            <strong className="text-slate-800 text-sm">
-                              {chiTiet.lichHen.bacSi.hoTen}
-                            </strong>
-                            <span className="text-[11px] text-emerald-800 block font-semibold mt-0.5">
-                              {chiTiet.lichHen.tenChuyenKhoa}
-                            </span>
-                          </div>
-                        </div>
-
-                        <div className="flex items-start gap-2.5 p-2.5 bg-white rounded-xl border border-slate-100">
-                          <Clock size={16} className="text-emerald-700 mt-0.5 shrink-0" />
-                          <div>
-                            <span className="text-[11px] text-slate-400 block font-medium uppercase">
-                              {vi ? "Giờ khám dự kiến" : "Estimated Time"}
-                            </span>
-                            <strong className="text-slate-800 text-sm">
-                              {formatDateTimeCompact(chiTiet.lichHen.gioKhamDuKien)}
-                            </strong>
-                            {chiTiet.lichHen.phongKham && (
-                              <span className="text-[11px] text-slate-600 block mt-0.5">
-                                <MapPin size={11} className="inline mr-1 text-slate-400" />
-                                {chiTiet.lichHen.phongKham.tenPhong} {chiTiet.lichHen.phongKham.tang ? `(${chiTiet.lichHen.phongKham.tang})` : ""}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    {/* Section 2: Thông tin Người khám */}
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4 space-y-3">
-                      <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide flex items-center gap-2">
-                        <User size={15} className="text-emerald-700" />
-                        {vi ? "Thông tin người đến khám" : "Patient Information"}
-                      </h3>
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 text-xs">
-                        <div className="p-2.5 bg-slate-50 rounded-xl">
-                          <span className="text-slate-400 block text-[11px]">{vi ? "Họ và tên" : "Full Name"}</span>
-                          <strong className="text-slate-800 text-sm">{chiTiet.lichHen.hoTenBenhNhan}</strong>
-                        </div>
-                        <div className="p-2.5 bg-slate-50 rounded-xl">
-                          <span className="text-slate-400 block text-[11px]">{vi ? "Ngày sinh" : "Date of Birth"}</span>
-                          <span className="text-slate-800 font-semibold">{chiTiet.ngaySinhBenhNhan || "—"}</span>
-                        </div>
-                        <div className="p-2.5 bg-slate-50 rounded-xl">
-                          <span className="text-slate-400 block text-[11px]">{vi ? "Giới tính" : "Gender"}</span>
-                          <span className="text-slate-800 font-semibold">
-                            {chiTiet.gioiTinhBenhNhan === "NAM" ? (vi ? "Nam" : "Male") : chiTiet.gioiTinhBenhNhan === "NU" ? (vi ? "Nữ" : "Female") : (vi ? "Khác" : "Other")}
-                          </span>
-                        </div>
-                        {chiTiet.soDienThoaiLienHe && (
-                          <div className="p-2.5 bg-slate-50 rounded-xl">
-                            <span className="text-slate-400 block text-[11px]">{vi ? "Điện thoại liên hệ" : "Phone"}</span>
-                            <span className="text-slate-800 font-semibold font-mono">{chiTiet.soDienThoaiLienHe}</span>
-                          </div>
-                        )}
-                        {chiTiet.lichHen.lyDoKham && (
-                          <div className="p-2.5 bg-slate-50 rounded-xl sm:col-span-2">
-                            <span className="text-slate-400 block text-[11px]">{vi ? "Lý do khám" : "Reason"}</span>
-                            <span className="text-slate-700">{chiTiet.lichHen.lyDoKham}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  {chiTiet.ketQua && <ExamResultRecord ketQua={chiTiet.ketQua} maLuotKham={chiTiet.lichHen.maLuotKham} />}
-                  {chiTiet.lichHen.duocHuyDoi && (
-                    <form
-                      className="grid gap-3 border-t border-slate-200 pt-4 sm:grid-cols-2"
-                      onSubmit={(event) => void handleReschedule(event)}
-                    >
-                      <h3 className="font-semibold sm:col-span-2">
-                        {vi ? "Đổi sang khung giờ khác" : "Reschedule"}
-                      </h3>
-                      <label className="grid gap-1 text-xs">
-                        {vi
-                          ? "Mã ca (hoặc dùng chuyên khoa)"
-                          : "Shift ID (or use specialty)"}
-                        <input
-                          type="number"
-                          min="1"
-                          inputMode="numeric"
-                          aria-label={vi ? "Mã ca" : "Shift ID"}
-                          className="border border-slate-300 px-3 py-2 text-sm"
-                          value={newShiftId}
-                          onChange={(event) =>
-                            setNewShiftId(event.target.value)
-                          }
-                        />
-                      </label>
-                      {!newShiftId && (
-                        <label className="grid gap-1 text-xs">
-                          {vi ? "Mã chuyên khoa" : "Specialty ID"}
-                          <input
-                            required
-                            type="number"
-                            min="1"
-                            inputMode="numeric"
-                            aria-label={vi ? "Mã chuyên khoa" : "Specialty ID"}
-                            className="border border-slate-300 px-3 py-2 text-sm"
-                            value={newSpecialtyId}
-                            onChange={(event) =>
-                              setNewSpecialtyId(event.target.value)
-                            }
-                          />
-                        </label>
-                      )}
-                      <label className="grid gap-1 text-xs">
-                        <span>{vi ? "Khung giờ bắt đầu *" : "Slot start *"}</span>
-                        <DatePicker
-                          showTime={{ format: "HH:mm", minuteStep: 5 }}
-                          format="DD/MM/YYYY HH:mm"
-                          placeholder={vi ? "Chọn ngày và giờ khám" : "Select date & time"}
-                          value={newSlot ? dayjs(newSlot) : null}
-                          disabledDate={(current) =>
-                            current && current.isBefore(dayjs().startOf("day"))
-                          }
-                          onChange={(val) => {
-                            setNewSlot(val ? val.format("YYYY-MM-DDTHH:mm") : "");
-                          }}
-                          className="w-full px-3 py-2 text-sm border-slate-300 rounded-lg"
-                        />
-                      </label>
-                      <button
-                        type="submit"
-                        className="self-end bg-emerald-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
-                        disabled={isRescheduling}
-                        aria-busy={isRescheduling}
-                        aria-label={
-                          isRescheduling
-                            ? vi
-                              ? "Đang đổi lịch"
-                              : "Rescheduling"
-                            : vi
-                              ? "Xác nhận đổi lịch"
-                              : "Confirm reschedule"
-                        }
-                      >
-                        {isRescheduling ? (
-                          <Loader2
-                            size={16}
-                            className="animate-spin"
-                            aria-label={vi ? "Đang đổi lịch" : "Rescheduling"}
-                          />
-                        ) : vi ? (
-                          "Xác nhận đổi lịch"
-                        ) : (
-                          "Confirm reschedule"
-                        )}
-                      </button>
-                    </form>
-                  )}
-                  <AppointmentReviewSection
-                    maPhieuKham={chiTiet.lichHen.maPhieuKham}
-                    trangThai={chiTiet.lichHen.trangThai}
-                    duocDanhGia={chiTiet.duocDanhGia}
-                    danhGia={chiTiet.danhGia}
-                    tenBacSi={chiTiet.lichHen.bacSi?.hoTen}
-                  />
-                  {actionError && (
-                    <p id="appointment-action-error" role="alert" className="text-sm text-rose-700">
-                      {actionError}
-                    </p>
-                  )}
-              </div>
-            ) : (
-              <p role="status" className="py-8 text-center text-sm text-slate-500">
-                {vi
-                  ? "Không tìm thấy chi tiết lịch hẹn."
-                  : "Appointment details were not found."}
-              </p>
-            )}
-            </div>
-          </section>
-        </div>
-      )}
-
-      {selectedPhieu && (
-        <TicketDetailModal
-          maPhieuKham={selectedPhieu}
-          linkPhieuKham={
-            allAppointments.find((appt) => appt.maPhieuKham === selectedPhieu)
-              ?.linkPhieuKham
-          }
-          onClose={() => {
-            setSelectedPhieu(null);
-            // The ticket view may have cancelled or rescheduled
-            void refetchAllAppointments();
-            void refetchListedAppointments();
-          }}
-          onChangeTicket={(maMoi) => {
-            setSelectedPhieu(maMoi, true);
-            void refetchAllAppointments();
-            void refetchListedAppointments();
-          }}
+        <VisitResultModal
+          maPhieuKham={selectedTicket}
+          onClose={() => setSelectedTicket(null)}
         />
       )}
+      <Modal
+        open={isCancelOpen}
+        onCancel={closeCancel}
+        afterClose={() => {
+          // After a cancel the card's button is gone, so antd cannot return focus to it.
+          if (!document.activeElement || document.activeElement === document.body) {
+            document.getElementById("appointments-panel")?.focus();
+          }
+        }}
+        footer={null}
+        width={480}
+        centered
+        destroyOnHidden
+        title={
+          cancelTarget
+            ? `${vi ? "Hủy lịch hẹn" : "Cancel appointment"} ${cancelTarget.maTraCuu || cancelTarget.maPhieuKham}`
+            : undefined
+        }
+      >
+        {cancelTarget && (
+          <div className="space-y-4">
+            <p className="text-sm text-slate-600">
+              <strong className="text-slate-800">{cancelTarget.bacSi.hoTen}</strong>
+              {" · "}
+              {cancelTarget.tenChuyenKhoa}
+              {" · "}
+              {formatDateTimeCompact(cancelTarget.gioKhamDuKien)}
+              {" · "}
+              {cancelTarget.hoTenBenhNhan}
+            </p>
+            <CancelAppointmentForm
+              key={cancelTarget.maPhieuKham}
+              maPhieuKham={cancelTarget.maPhieuKham}
+              isPatientAccount
+              variant="dialog"
+              onClose={closeCancel}
+              onCancelled={handleCancelled}
+              onBusyChange={setIsCancelBusy}
+            />
+          </div>
+        )}
+      </Modal>
     </PatientPortal>
   );
 }

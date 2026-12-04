@@ -11,7 +11,7 @@ import type {
   LichSuSuaBenhAnResponse,
 } from "@/types/consultation.type";
 
-function getTodayString() {
+export function getTodayString() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -121,6 +121,7 @@ export function useConsultation(initialParams?: { id?: number; ma?: string }) {
         setHoSoKham(res.duLieu);
       }
       queryClient.invalidateQueries({ queryKey: ["consultation", "daily-patients"] });
+      queryClient.invalidateQueries({ queryKey: ["consultation", "patient-record"] });
       notifyAuth(
         "success",
         lang === "vi" ? "Cập nhật hồ sơ bệnh nhân" : "Patient profile updated",
@@ -184,6 +185,7 @@ export function useConsultation(initialParams?: { id?: number; ma?: string }) {
         await moHoSoTheoId(hoSoKham.lichHen.id);
       }
       queryClient.invalidateQueries({ queryKey: ["consultation", "daily-patients"] });
+      queryClient.invalidateQueries({ queryKey: ["consultation", "patient-record"] });
       queryClient.invalidateQueries({ queryKey: ["booking", "doctor-hang-doi"] });
       queryClient.invalidateQueries({ queryKey: ["booking", "doctor-summary"] });
       notifyAuth(

@@ -7,8 +7,11 @@ import { notifyAuth } from "@/utils/authNotification";
 import { consultationService } from "@/services/consultationService";
 import { patientBookingService, doctorBookingService } from "@/services/booking";
 import { useConsultation } from "@/hooks/useConsultation";
+import type { LichHenTrongNgayItem } from "@/types/consultation.type";
 import { ConsultationLookupCard } from "./components/ConsultationLookupCard";
 import { TodayPatientsTable } from "./components/TodayPatientsTable";
+import type { QueueAction } from "./components/PatientQueueActions";
+import { isInTodayQueue } from "./appointmentStatus";
 import styles from "../DoctorWorkspace.module.css";
 
 export function DoctorConsultationPage() {
@@ -20,6 +23,10 @@ export function DoctorConsultationPage() {
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [isCallingNext, setIsCallingNext] = useState(false);
+  const [busyAction, setBusyAction] = useState<{
+    id: number;
+    action: QueueAction;
+  } | null>(null);
 
   // Parse URL search params
   const paramId = searchParams.get("id");
@@ -128,6 +135,95 @@ export function DoctorConsultationPage() {
     navigate(`/doctor/consultation/${id}`);
   };
 
+  const invalidateQueue = () => {
+    void queryClient.invalidateQueries({
+      queryKey: ["consultation", "daily-patients"],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["booking", "doctor-hang-doi"],
+    });
+    void queryClient.invalidateQueries({
+      queryKey: ["booking", "doctor-sidebar-hang-doi"],
+    });
+  };
+
+  // "Khám bệnh": a confirmed patient of today is called in (DANG_KHAM) before the exam page opens
+  const handleExaminePatient = async (p: LichHenTrongNgayItem) => {
+    if (!isInTodayQueue(p)) {
+      navigate(`/doctor/consultation/${p.id}`);
+      return;
+    }
+
+    try {
+      setBusyAction({ id: p.id, action: "examine" });
+      await doctorBookingService.goiKham(p.id);
+      invalidateQueue();
+      navigate(`/doctor/consultation/${p.id}`);
+    } catch (err: unknown) {
+      notifyAuth(
+        "error",
+        lang === "vi" ? "Lỗi gọi khám" : "Call error",
+        (err as { response?: { data?: { thongDiep?: string } } }).response
+          ?.data?.thongDiep ||
+          (lang === "vi"
+            ? "Không gọi được bệnh nhân vào khám"
+            : "Could not call the patient in"),
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  // "Vắng mặt" / "Đưa lại hàng đợi": change a today patient's queue status, then refresh the list and queue
+  const runQueueAction = async (
+    p: LichHenTrongNgayItem,
+    action: QueueAction,
+    call: () => Promise<unknown>,
+    successVi: string,
+    successEn: string,
+  ) => {
+    try {
+      setBusyAction({ id: p.id, action });
+      await call();
+      invalidateQueue();
+      notifyAuth(
+        "success",
+        lang === "vi" ? successVi : successEn,
+        p.benhNhan.hoTen,
+      );
+    } catch (err: unknown) {
+      notifyAuth(
+        "error",
+        lang === "vi" ? "Lỗi cập nhật hàng đợi" : "Queue update error",
+        (err as { response?: { data?: { thongDiep?: string } } }).response
+          ?.data?.thongDiep ||
+          (lang === "vi"
+            ? "Không cập nhật được hàng đợi"
+            : "Could not update the queue"),
+      );
+    } finally {
+      setBusyAction(null);
+    }
+  };
+
+  const handleMarkAbsent = (p: LichHenTrongNgayItem) =>
+    runQueueAction(
+      p,
+      "absent",
+      () => doctorBookingService.danhDauVangMat(p.id),
+      "Đã đánh dấu vắng mặt",
+      "Marked absent",
+    );
+
+  const handleRequeue = (p: LichHenTrongNgayItem) =>
+    runQueueAction(
+      p,
+      "requeue",
+      () => doctorBookingService.xepLaiHangDoi(p.id),
+      "Đã đưa lại hàng đợi",
+      "Returned to queue",
+    );
+
   const handleCallNext = async () => {
     const shiftId =
       filters.idLichLamViec ??
@@ -159,6 +255,9 @@ export function DoctorConsultationPage() {
         });
         await queryClient.invalidateQueries({
           queryKey: ["booking", "doctor-hang-doi"],
+        });
+        await queryClient.invalidateQueries({
+          queryKey: ["booking", "doctor-sidebar-hang-doi"],
         });
       }
     } catch (err: unknown) {
@@ -222,6 +321,10 @@ export function DoctorConsultationPage() {
           filters={filters}
           onFilterChange={setFilters}
           onSelectPatient={handleSelectPatient}
+          onExaminePatient={handleExaminePatient}
+          onMarkAbsent={handleMarkAbsent}
+          onRequeue={handleRequeue}
+          busyAction={busyAction}
           shifts={shifts}
           onCallNext={handleCallNext}
           isCallingNext={isCallingNext}
@@ -230,4 +333,3 @@ export function DoctorConsultationPage() {
     </div>
   );
 }
-

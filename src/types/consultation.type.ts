@@ -1,4 +1,5 @@
 import type { GioiTinh, QuanHeGiamHo, TrangThaiLichHen } from "./common.type";
+import type { BacSiTomTatResponse, LichHenQuanTriResponse, TrangThaiHangDoi } from "./booking.type";
 
 export interface SinhHieu {
   mach?: number;
@@ -106,6 +107,8 @@ export interface ExamResultRecordData {
     soNgayDung?: number | null;
     soLuong?: number | null;
     donVi?: string | null;
+    /** Mã đường dùng (backend DuongDungThuoc: UONG, TIEM, …) hoặc chữ tự do. */
+    duongDung?: string | null;
   }> | null;
 }
 
@@ -144,7 +147,13 @@ export interface LichHenEMR {
   phongKham?: {
     id: number;
     tenPhong: string;
+    tang?: string | null;
   } | null;
+  maLuotKham?: string | null;
+  /** null trong hồ sơ khám của chính bác sĩ (backend không gửi). */
+  bacSi?: BacSiTomTatResponse | null;
+  /** null trong hồ sơ khám của chính bác sĩ (backend không gửi). */
+  chuyenKhoa?: { id: number; ten: string } | null;
   lyDoKham: string;
   doiChieu: DoiChieuThongTin;
   benhNhan: {
@@ -166,11 +175,33 @@ export interface LanKhamTruocItem {
   bacSi: {
     id: number;
     hoTen: string;
+    hocVi?: string | null;
   };
   tenChuyenKhoa: string;
   trangThai: TrangThaiLichHen;
   lyDoKham?: string | null;
   ketQua?: KetQuaKhamChiTiet | null;
+}
+
+/** Bộ lọc danh sách lượt đã khám của 1 hồ sơ (quản trị viên). Ngày dạng YYYY-MM-DD. */
+export interface GetLanKhamQuanTriParams {
+  idBacSi?: number;
+  idChuyenKhoa?: number;
+  tuNgay?: string;
+  denNgay?: string;
+  trang?: number;
+  kichThuoc?: number;
+}
+
+/** 1 lượt đã khám xong cho quản trị viên (backend LanKhamQuanTriResponse). */
+export interface LanKhamQuanTriResponse {
+  lichHen: LichHenQuanTriResponse;
+  /** Tuổi tính tại giờ khám. */
+  hoSoBenhNhan: HoSoBenhNhanEMR;
+  /** null khi bác sĩ chưa nhập hồ sơ khám. */
+  ketQua: KetQuaKhamChiTiet | null;
+  idLanKhamCuHon: number | null;
+  idLanKhamMoiHon: number | null;
 }
 
 /** Chẩn đoán lặp lại (≥ 2 lần khám trước) hoặc mạn tính, gom theo mã ICD hay nội dung chẩn đoán. */
@@ -234,6 +265,10 @@ export interface LichHenTrongNgayItem {
   gioKhamDuKien: string;
   maTraCuu: string;
   trangThai: TrangThaiLichHen;
+  /** Trạng thái trong hàng đợi khám; null khi lịch hẹn không thuộc hàng đợi (đã hủy, chờ đổi lịch). */
+  trangThaiHangDoi: TrangThaiHangDoi | null;
+  /** Lúc được đưa lại hàng đợi sau khi vắng mặt (xếp sau cùng); null nếu không. */
+  xepLaiLuc: string | null;
   lyDoKham: string;
   benhNhan: {
     id?: number;

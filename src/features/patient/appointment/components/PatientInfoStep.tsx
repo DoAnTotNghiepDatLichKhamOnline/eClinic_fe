@@ -30,6 +30,8 @@ interface PatientInfoStepProps {
   onChange: (field: keyof AppointmentFormValues, value: any) => void;
   errors?: Partial<Record<keyof AppointmentFormValues, string>>;
   isPediatric?: boolean;
+  // "Có thẻ BHYT" được chọn sẵn theo thông tin đã lưu của người khám
+  healthInsurancePreselected?: boolean;
 }
 
 const QUICK_REASONS = [
@@ -45,6 +47,7 @@ export function PatientInfoStep({
   onChange,
   errors = {},
   isPediatric = false,
+  healthInsurancePreselected = false,
 }: PatientInfoStepProps) {
   // Bệnh nhân là vị thành niên nếu khám khoa nhi hoặc ngày sinh < 18 tuổi
   const effectiveDob = isPediatric
@@ -399,6 +402,13 @@ export function PatientInfoStep({
                 </button>
               </div>
             </div>
+            {healthInsurancePreselected && (
+              <p className="text-[11px] text-slate-500 sm:text-right">
+                {lang === "vi"
+                  ? "Đã chọn sẵn theo thông tin đã lưu của người khám."
+                  : "Preselected from this person's saved details."}
+              </p>
+            )}
           </div>
 
           {/* Lý do khám / Triệu chứng - Không bắt buộc + Quick-select Chips gợi ý nhanh */}

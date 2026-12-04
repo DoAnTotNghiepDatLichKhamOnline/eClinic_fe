@@ -26,6 +26,8 @@ import type {
   NgayNghiCongKhaiResponse,
   QuyTacDatLichResponse,
   CapLaiLienKetRequest,
+  TraCuuPhieuKhamTheoMaRequest,
+  TraCuuPhieuKhamTheoMaResponse,
   SoKhamTomTatResponse,
   XacMinhSoKhamRequest,
   SoKhamChiTietResponse,
@@ -304,6 +306,14 @@ export const patientBookingService = {
       "/api/booking/cap-lai-lien-ket",
       data,
     );
+    return response.data;
+  },
+
+  /** POST /api/booking/phieu-kham/tra-cuu - Open a ticket with the ECL code + last 4 phone digits */
+  moPhieuKhamTheoMaTraCuu: async (data: TraCuuPhieuKhamTheoMaRequest) => {
+    const response = await axiosClient.post<
+      ApiResponse<TraCuuPhieuKhamTheoMaResponse>
+    >("/api/booking/phieu-kham/tra-cuu", data);
     return response.data;
   },
 

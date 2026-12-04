@@ -383,18 +383,15 @@ export function DoctorScheduleSection({
         tuNgay: scheduleFrom,
         denNgay: scheduleTo,
       });
-      if (data instanceof Blob) {
-        const url = window.URL.createObjectURL(data);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `lich-lam-viec-${scheduleFrom}-${scheduleTo}.pdf`;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-      } else {
-        window.print();
-      }
+      if (!(data instanceof Blob)) throw new Error("pdf-not-blob");
+      const url = window.URL.createObjectURL(data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `lich-lam-viec-${scheduleFrom}-${scheduleTo}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
       notifyAuth(
         "success",
         lang === "vi" ? "Xuất lịch thành công" : "Export successful",
@@ -402,14 +399,26 @@ export function DoctorScheduleSection({
           ? "Tệp PDF lịch làm việc đã sẵn sàng để tải hoặc in."
           : "Work schedule PDF is ready.",
       );
-    } catch {
-      window.print();
+    } catch (cause) {
+      // The PDF endpoint answers with a Blob even on error; its JSON body holds thongDiep.
+      let message = "";
+      const body = (cause as { response?: { data?: unknown } })?.response?.data;
+      if (body instanceof Blob) {
+        try {
+          const parsed: unknown = JSON.parse(await body.text());
+          const thongDiep = (parsed as { thongDiep?: unknown } | null)?.thongDiep;
+          if (typeof thongDiep === "string") message = thongDiep;
+        } catch {
+          message = "";
+        }
+      }
       notifyAuth(
-        "info",
-        lang === "vi" ? "In lịch làm việc" : "Print schedule",
-        lang === "vi"
-          ? "Mở hộp thoại in lịch làm việc trực tiếp trên trình duyệt."
-          : "Opened browser print dialog.",
+        "error",
+        lang === "vi" ? "Không xuất được PDF" : "PDF export failed",
+        message ||
+          (lang === "vi"
+            ? "Máy chủ không tạo được tệp PDF lịch làm việc. Vui lòng thử lại sau."
+            : "The server could not create the schedule PDF. Please try again later."),
       );
     } finally {
       setIsExportingPdf(false);

@@ -13,6 +13,7 @@ import {
 import type { Lang } from "@/types/i18n";
 import type { AppointmentFormValues } from "../appointment.types";
 import {
+  getBookingDay,
   getUpcomingBookingDays,
   getSpecialtyIcon,
   isSpecialtyPediatric,
@@ -27,6 +28,7 @@ import {
 } from "../specialtyGroups";
 import { useDanhSachChuyenKhoa, useDanhSachBacSi } from "@/hooks/useCatalog";
 import { AvatarImage } from "@/shared/components/ui/AvatarImage";
+import { BookingDateChips } from "./BookingDateChips";
 import {
   useCaKhamTheoNgay,
   useKhungGioGop,
@@ -45,6 +47,10 @@ interface ServiceTimeStepProps {
   // Tăng lên mỗi lần trang cha muốn cuộn lại bước này vào tầm nhìn
   revealRequest?: number;
 }
+
+// Số ngày xin số chỗ (server cắt về số ngày đặt trước tối đa); số ngày tạm khi quy tắc đặt lịch chưa tải
+const AVAILABILITY_FETCH_DAYS = 365;
+const DEFAULT_BOOKING_WINDOW_DAYS = 60;
 
 function dateToKey(date: Date) {
   const year = date.getFullYear();
@@ -154,29 +160,40 @@ export function ServiceTimeStep({
   const idBacSiNum = formValues.doctorId
     ? Number(formValues.doctorId)
     : undefined;
-  const dateRange = {
-    tuNgay: upcomingDays[0].dateStr,
+  const today = upcomingDays[0].dateStr;
+  // Khung giờ nhiều ngày (/nhieu-ngay) chỉ nhận tối đa 7 ngày: ngày sau tuần đầu tải theo từng ngày
+  const firstWeek = {
+    tuNgay: today,
     denNgay: upcomingDays[upcomingDays.length - 1].dateStr,
   };
+  // Số chỗ theo ngày cho cả thời gian được đặt trước, 1 lần gọi. Server tự cắt về hôm nay + số ngày đặt trước
+  // tối đa, nên xin hẳn 1 năm để khoá truy vấn không đổi khi quy tắc đặt lịch tải xong (không tải lại, không chớp).
+  const availabilityFetchEnd = dayjs(today)
+    .add(AVAILABILITY_FETCH_DAYS, "day")
+    .format("YYYY-MM-DD");
   const availabilityParams =
     idBacSiNum || idChuyenKhoaNum
       ? {
-          ...dateRange,
+          tuNgay: today,
+          denNgay: availabilityFetchEnd,
           idBacSi: idBacSiNum,
           idChuyenKhoa: idBacSiNum ? undefined : idChuyenKhoaNum,
         }
       : undefined;
-  const isDateInQuickRange =
+  const isDateInFirstWeek =
     Boolean(formValues.date) &&
-    formValues.date >= dateRange.tuNgay &&
-    formValues.date <= dateRange.denNgay;
+    formValues.date >= firstWeek.tuNgay &&
+    formValues.date <= firstWeek.denNgay;
   const {
     danhSachNgay: availableDays,
     isError: availabilityError,
     isSuccess: availabilityLoaded,
   } = useNgayConCho(availabilityParams);
   const { quyTac, isError: policyError } = useQuyTacDatLich();
-  const holidayRangeEnd = new Date(`${dateRange.tuNgay}T00:00:00`);
+  const bookingWindowEnd = dayjs(today)
+    .add(quyTac?.soNgayDatTruocToiDa ?? DEFAULT_BOOKING_WINDOW_DAYS, "day")
+    .format("YYYY-MM-DD");
+  const holidayRangeEnd = new Date(`${today}T00:00:00`);
   holidayRangeEnd.setDate(
     holidayRangeEnd.getDate() +
       Math.min(quyTac?.soNgayDatTruocToiDa ?? 365, 365),
@@ -185,7 +202,7 @@ export function ServiceTimeStep({
     danhSachNgayNghi,
     isError: holidaysError,
   } = useNgayNghi({
-    tuNgay: dateRange.tuNgay,
+    tuNgay: today,
     denNgay: dateToKey(holidayRangeEnd),
   });
   const {
@@ -205,15 +222,27 @@ export function ServiceTimeStep({
   // API trả mọi ngày có ca (kể cả hết chỗ); ngày không có trong danh sách là không có ca.
   // Chỉ ẩn khi đã tải được số chỗ, để lỗi API không làm mất cả hàng ngày.
   const availabilityKnown = Boolean(availabilityParams) && availabilityLoaded;
-  // Đổi bác sĩ/chuyên khoa: chờ số chỗ mới thay vì hiện tạm cả 7 ngày rồi mới lọc (bị chớp)
+  // Đổi bác sĩ/chuyên khoa: chờ số chỗ mới thay vì hiện tạm các ngày rồi mới lọc (bị chớp)
   const availabilityLoading =
     Boolean(availabilityParams) && !availabilityLoaded && !availabilityError;
   const hasOpenSlots = (dateStr: string) =>
     !holidays.has(dateStr) && (availableDates.get(dateStr) ?? 0) > 0;
-  const quickDays = availabilityKnown
-    ? upcomingDays.filter(
-        (day) => day.dateStr === formValues.date || hasOpenSlots(day.dateStr),
-      )
+  // Thẻ chọn nhanh: mọi ngày còn chỗ từ hôm nay tới hết thời gian được đặt trước (tuần này thiếu thì lấy tiếp
+  // tuần sau), cộng ngày đang chọn nếu ngày đó không còn chỗ. Chưa biết số chỗ thì hiện 7 ngày tới.
+  const chipDays = availabilityKnown
+    ? [
+        ...new Set([
+          ...availableDays
+            .map((day) => day.ngay)
+            .filter(
+              (ngay) =>
+                ngay >= today && ngay <= bookingWindowEnd && hasOpenSlots(ngay),
+            ),
+          ...(formValues.date >= today ? [formValues.date] : []),
+        ]),
+      ]
+        .sort()
+        .map(getBookingDay)
     : upcomingDays;
 
   const {
@@ -222,8 +251,8 @@ export function ServiceTimeStep({
     isError: caKhamNhieuNgayError,
     refetch: refetchCaKhamNhieuNgay,
   } = useKhungGioNhieuNgay(
-    idBacSiNum && isDateInQuickRange
-      ? { idBacSi: idBacSiNum, ...dateRange }
+    idBacSiNum && isDateInFirstWeek
+      ? { idBacSi: idBacSiNum, ...firstWeek }
       : undefined,
   );
   const {
@@ -232,11 +261,11 @@ export function ServiceTimeStep({
     isError: caKhamTheoNgayError,
     refetch: refetchCaKhamTheoNgay,
   } = useCaKhamTheoNgay(
-    formValues.date && idBacSiNum && !isDateInQuickRange
+    formValues.date && idBacSiNum && !isDateInFirstWeek
       ? { ngay: formValues.date, idBacSi: idBacSiNum }
       : undefined,
   );
-  const danhSachCaKham = isDateInQuickRange
+  const danhSachCaKham = isDateInFirstWeek
     ? caKhamNhieuNgay.filter((ca) => ca.ngay === formValues.date)
     : caKhamTheoNgay;
 
@@ -253,17 +282,17 @@ export function ServiceTimeStep({
   );
 
   const loadingSlots = idBacSiNum
-    ? isDateInQuickRange
+    ? isDateInFirstWeek
       ? loadingCaKhamNhieuNgay
       : loadingCaKhamTheoNgay
     : loadingKhungGioGop;
   const slotsError = idBacSiNum
-    ? isDateInQuickRange
+    ? isDateInFirstWeek
       ? caKhamNhieuNgayError
       : caKhamTheoNgayError
     : khungGioGopError;
   const refetchSlots = idBacSiNum
-    ? isDateInQuickRange
+    ? isDateInFirstWeek
       ? refetchCaKhamNhieuNgay
       : refetchCaKhamTheoNgay
     : refetchKhungGioGop;
@@ -764,8 +793,8 @@ export function ServiceTimeStep({
               {quyTac && (
                 <p className="mt-1 text-[11px] text-slate-500">
                   {lang === "vi"
-                    ? `Đặt trước tối đa ${quyTac.soNgayDatTruocToiDa} ngày; cần đặt trước ít nhất ${quyTac.datTruocToiThieuPhut} phút.`
-                    : `Book up to ${quyTac.soNgayDatTruocToiDa} days ahead; at least ${quyTac.datTruocToiThieuPhut} minutes in advance.`}
+                    ? `Đặt trước tối đa ${quyTac.soNgayDatTruocToiDa} ngày; cần đặt trước ít nhất ${quyTac.datTruocToiThieuPhut} phút; mỗi người khám tối đa ${quyTac.soLichHieuLucToiDaMoiHoSo} lịch hẹn mỗi tuần (thứ Hai–Chủ nhật).`
+                    : `Book up to ${quyTac.soNgayDatTruocToiDa} days ahead; at least ${quyTac.datTruocToiThieuPhut} minutes in advance; at most ${quyTac.soLichHieuLucToiDaMoiHoSo} appointments per patient per week (Monday–Sunday).`}
                 </p>
               )}
             </div>
@@ -814,81 +843,23 @@ export function ServiceTimeStep({
           </button>
         )}
 
-        {/* Quick select pills */}
-        {availabilityLoading ? (
-          <div className="mb-4 flex h-[74px] items-center justify-center gap-2 rounded-xl border border-dashed border-slate-200 text-xs text-slate-500">
-            <Loader2 className="w-4 h-4 animate-spin text-navy" />
-            {lang === "vi" ? "Đang tải ngày còn chỗ..." : "Loading available dates..."}
-          </div>
-        ) : (
-        <>
-        {quickDays.length === 0 && (
-          <p className="mb-4 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600">
-            {lang === "vi"
-              ? "7 ngày tới đã hết chỗ. Vui lòng chọn ngày khác bên dưới."
-              : "No slots left in the next 7 days. Please choose another date below."}
-          </p>
-        )}
-        <div className="grid grid-cols-3 sm:grid-cols-7 gap-2 mb-4">
-          {quickDays.map((item) => {
-            const isSelected = formValues.date === item.dateStr;
-            const isHoliday = holidays.has(item.dateStr);
-            const remaining = availableDates.get(item.dateStr);
-
-            return (
-              <button
-                key={item.dateStr}
-                type="button"
-                disabled={isHoliday}
-                onClick={() => {
-                  onChange("date", item.dateStr);
-                  onChange("slotId", "");
-                  onChange("slotTime", "");
-                  onChange("gioBatDauKhung", "");
-                }}
-                className={`flex flex-col items-center py-2.5 px-1.5 rounded-xl text-center transition-all ${
-                  isSelected
-                    ? "border-2 border-emerald-800 bg-white text-slate-900 shadow-sm ring-2 ring-emerald-600/20"
-                    : isHoliday
-                      ? "border border-slate-200 bg-slate-100 text-slate-400 cursor-not-allowed"
-                      : "border border-slate-200 bg-white hover:border-emerald-600 hover:bg-white text-slate-800"
-                }`}
-              >
-                <span
-                  className={`text-xs ${
-                    isSelected ? "font-bold text-emerald-800" : "font-semibold text-slate-500"
-                  }`}
-                >
-                  {lang === "vi" ? item.dayNameVi : item.dayNameEn}
-                </span>
-                <span className="text-base font-extrabold mt-0.5 text-slate-900">
-                  {item.displayDate}
-                </span>
-                <span
-                  className={`text-[10px] mt-1 px-1.5 py-0.5 rounded font-semibold ${
-                    isSelected
-                      ? "bg-emerald-100 text-emerald-900"
-                      : "bg-emerald-50 text-emerald-700"
-                  }`}
-                >
-                  {isHoliday
-                    ? lang === "vi"
-                      ? "Ngày nghỉ"
-                      : "Closed"
-                    : remaining !== undefined
-                      ? lang === "vi"
-                        ? `Còn ${remaining} chỗ`
-                        : `${remaining} left`
-                      : lang === "vi"
-                        ? "Xem ca"
-                        : "View"}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-        </>
-        )}
+        {/* Thẻ chọn nhanh ngày còn chỗ, 7 ngày mỗi trang */}
+        <BookingDateChips
+          lang={lang}
+          days={chipDays}
+          selectedDate={formValues.date}
+          holidays={holidays}
+          availableDates={availableDates}
+          loading={availabilityLoading}
+          resetKey={`${idBacSiNum ?? ""}|${idChuyenKhoaNum ?? ""}`}
+          windowDays={quyTac?.soNgayDatTruocToiDa}
+          onSelect={(dateStr) => {
+            onChange("date", dateStr);
+            onChange("slotId", "");
+            onChange("slotTime", "");
+            onChange("gioBatDauKhung", "");
+          }}
+        />
 
         {/* Custom date picker */}
         <div className="flex items-center gap-3 pt-2 border-t border-slate-100">
@@ -905,17 +876,17 @@ export function ServiceTimeStep({
             value={formValues.date ? dayjs(formValues.date, "YYYY-MM-DD") : null}
             disabledDate={(current) => {
               if (!current) return false;
-              const today = dayjs().startOf("day");
-              if (current.isBefore(today)) return true;
+              const startOfToday = dayjs().startOf("day");
+              if (current.isBefore(startOfToday)) return true;
               if (quyTac?.soNgayDatTruocToiDa) {
-                const maxDate = today.add(quyTac.soNgayDatTruocToiDa, "day");
+                const maxDate = startOfToday.add(quyTac.soNgayDatTruocToiDa, "day");
                 if (current.isAfter(maxDate)) return true;
               }
               const key = current.format("YYYY-MM-DD");
               if (
                 availabilityKnown &&
-                key >= dateRange.tuNgay &&
-                key <= dateRange.denNgay &&
+                key >= today &&
+                key <= availabilityFetchEnd &&
                 !hasOpenSlots(key)
               ) {
                 return true;

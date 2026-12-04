@@ -66,7 +66,7 @@ const menuGroups: MenuGroup[] = [
       {
         id: "patients",
         en: "Patient Management",
-        vi: "Bệnh nhân & Tiếp nhận",
+        vi: "Quản lý bệnh nhân",
         icon: UsersRound,
       },
     ],
