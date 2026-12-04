@@ -330,6 +330,10 @@ export interface ThongTinDatLichResponse {
 	emailTaiKhoan: string;
 	nguoiThan: NguoiThanDaLuuResponse[];
 	lanDatGanNhat: LanDatGanNhat | null;
+	/** Lịch hẹn đặt gần nhất cho bản thân có khai BHYT */
+	banThanCoBaoHiemYTeGanNhat: boolean;
+	/** Id các người thân đã lưu mà lịch hẹn tài khoản đặt gần nhất cho họ có khai BHYT */
+	nguoiThanCoBaoHiemYTeGanNhat: number[];
 }
 
 export interface LichSapToi {
@@ -859,6 +863,15 @@ export interface QuyTacDatLichResponse {
 export interface CapLaiLienKetRequest {
 	maTraCuu: string;
 	soDienThoai: string;
+}
+
+export interface TraCuuPhieuKhamTheoMaRequest {
+	maTraCuu: string;
+	bonSoCuoi: string;
+}
+
+export interface TraCuuPhieuKhamTheoMaResponse {
+	maPhieuKham: string;
 }
 
 export interface SoKhamTomTatResponse {

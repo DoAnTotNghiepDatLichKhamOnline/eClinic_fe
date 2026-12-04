@@ -13,7 +13,7 @@ import {
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { notifyAuth } from "@/utils/authNotification";
 import { useConsultation } from "@/hooks/useConsultation";
-import { PatientChartPanel } from "@/features/doctor/consultation/components/PatientChartPanel";
+import { PatientRecordBanner } from "./components/PatientRecordBanner";
 import { PatientIdentityCard } from "./components/PatientIdentityCard";
 import { ClinicalExamForm } from "./components/ClinicalExamForm";
 import { MedicalRecordHistoryModal } from "./components/MedicalRecordHistoryModal";
@@ -293,35 +293,30 @@ export function DoctorExaminePage({
         </div>
       </div>
 
-      {/* 2. Main area: patient chart (left) & examination blocks (right) */}
-      <div className="max-w-[1536px] mx-auto px-4 sm:px-6 pt-5">
-        <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[320px_minmax(0,1fr)] 2xl:grid-cols-[360px_minmax(0,1fr)]">
-          {/* Hồ sơ bệnh nhân: định danh, liên hệ, tiền sử, chẩn đoán lặp lại, sinh hiệu trước */}
-          <PatientChartPanel
-            hoSoKham={hoSoKham}
-            onOpenHistory={(id) => setSelectedHistoryId(id)}
-          />
+      {/* 2. Main area: record banner (tiền sử, chẩn đoán lặp lại, nút xem hồ sơ), identity card & exam form */}
+      <div className="max-w-[1536px] mx-auto px-4 sm:px-6 pt-5 space-y-6">
+        <PatientRecordBanner
+          hoSoKham={hoSoKham}
+          onOpenHistory={(id) => setSelectedHistoryId(id)}
+        />
 
-          <div className="min-w-0 space-y-6">
-            {/* Block A: Đối chiếu giấy tờ tùy thân & cập nhật hành chính */}
-            <PatientIdentityCard
-              hoSoKham={hoSoKham}
-              onUpdatePatient={updatePatient}
-              onMarkVerified={markVerified}
-              isUpdating={isUpdatingPatient}
-              isMarkingVerified={isMarkingVerified}
-            />
+        {/* Block A: Đối chiếu giấy tờ tùy thân & cập nhật hành chính */}
+        <PatientIdentityCard
+          hoSoKham={hoSoKham}
+          onUpdatePatient={updatePatient}
+          onMarkVerified={markVerified}
+          isUpdating={isUpdatingPatient}
+          isMarkingVerified={isMarkingVerified}
+        />
 
-            {/* Block B: Form khám lâm sàng, sinh hiệu, ICD-10 và kê đơn thuốc */}
-            <ClinicalExamForm
-              hoSoKham={hoSoKham}
-              onSaveExamResult={saveExamResult}
-              onOpenHistory={(id) => setSelectedHistoryId(id)}
-              isSaving={isSavingExamResult}
-              onSaveSuccess={handleExamSuccess}
-            />
-          </div>
-        </div>
+        {/* Block B: Form khám lâm sàng, sinh hiệu, ICD-10 và kê đơn thuốc */}
+        <ClinicalExamForm
+          hoSoKham={hoSoKham}
+          onSaveExamResult={saveExamResult}
+          onOpenHistory={(id) => setSelectedHistoryId(id)}
+          isSaving={isSavingExamResult}
+          onSaveSuccess={handleExamSuccess}
+        />
       </div>
 
       {/* 4. Fixed / Sticky Action Bar at the Bottom */}

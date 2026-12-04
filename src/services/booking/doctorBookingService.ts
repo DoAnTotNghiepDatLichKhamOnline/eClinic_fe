@@ -18,6 +18,7 @@ import type {
   XinNghiNhieuCaRequest,
   YeuCauNhuongCaResponse,
   XuLyYeuCauRequest,
+  HoSoNguoiBenhResponse,
 } from "@/types/booking.type";
 
 export const doctorBookingService = {
@@ -64,6 +65,14 @@ export const doctorBookingService = {
     const response = await axiosClient.get<ApiResponse<unknown>>(
       "/api/booking/bac-si/toi/lich-hen/tra-cuu/ho-so-kham",
       { params: { ma } },
+    );
+    return response.data;
+  },
+
+  /** GET …/lich-hen/{id}/ho-so-nguoi-benh - Full patient record (same as /ho-so/:ma) of my appointment's patient */
+  getHoSoNguoiBenhCuaLichHen: async (idLichHen: number) => {
+    const response = await axiosClient.get<ApiResponse<HoSoNguoiBenhResponse>>(
+      `/api/booking/bac-si/toi/lich-hen/${idLichHen}/ho-so-nguoi-benh`,
     );
     return response.data;
   },

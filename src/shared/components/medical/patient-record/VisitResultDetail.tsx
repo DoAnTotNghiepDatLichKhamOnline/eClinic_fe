@@ -97,6 +97,13 @@ export function VisitResultDetail({ ketQua, vi }: VisitResultDetailProps) {
         </div>
 
         <div className="space-y-3">
+          {ketQua.lyDoKham && (
+            <div>
+              <span className="text-xs text-slate-500">{vi ? "Lý do khám" : "Reason for visit"}</span>
+              <p className="text-xs font-semibold text-slate-700 mt-0.5">{ketQua.lyDoKham}</p>
+            </div>
+          )}
+
           <div>
             <span className="text-xs text-slate-500">{vi ? "Chẩn đoán chính" : "Primary Diagnosis"}</span>
             <p className="text-base font-bold text-slate-900 mt-0.5">

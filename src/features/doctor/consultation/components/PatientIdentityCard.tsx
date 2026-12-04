@@ -4,6 +4,7 @@ import {
   Save,
   CheckCircle2,
   Sparkles,
+  PencilLine,
 } from "lucide-react";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { nhanQuanHeGiamHo } from "@/utils/guardianRelationship";
@@ -12,6 +13,7 @@ import type {
   SuaHoSoBenhNhanEMRRequest,
 } from "@/types/consultation.type";
 import type { GioiTinh } from "@/types/common.type";
+import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { IdentityRequirementBanner } from "./IdentityRequirementBanner";
 
 interface PatientIdentityCardProps {
@@ -40,6 +42,10 @@ export function PatientIdentityCard({
     !hoSoBenhNhan.cccd && tuoi != null && tuoi < 14 && Boolean(lichHen.nguoiGiamHo);
   // Trẻ dưới 14 mặc định chưa có CCCD: ô CCCD là của người giám hộ; bác sĩ bấm chuyển nếu trẻ có CCCD riêng
   const [treCoCccdRieng, setTreCoCccdRieng] = useState(false);
+  // Hồ sơ đã có CCCD: ô CCCD chỉ đọc, bác sĩ bấm "Sửa CCCD" mới sửa được, lưu số khác thì phải xác nhận
+  const cccdDaLuu = hoSoBenhNhan.cccd || "";
+  const [moKhoaCccd, setMoKhoaCccd] = useState(false);
+  const [xacNhanDoiCccd, setXacNhanDoiCccd] = useState(false);
 
   // Form state
   const [formData, setFormData] = useState<SuaHoSoBenhNhanEMRRequest>({
@@ -64,6 +70,7 @@ export function PatientIdentityCard({
       diaChi: hoSoBenhNhan.diaChi || "",
       cccdGiamHo: cccdGiamHo || "",
     });
+    setMoKhoaCccd(false);
   }, [hoSoBenhNhan, cccdGiamHo]);
 
   // Điền nhanh thông tin người đặt đã nhập vào form sửa
@@ -76,17 +83,32 @@ export function PatientIdentityCard({
     }));
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
+  const luuHoSo = async () => {
     // CCCD người giám hộ chỉ gửi khi ô đó đang hiện (lịch hẹn không có người giám hộ thì backend trả 400)
     // Đang nhập CCCD người giám hộ thì không gửi CCCD của trẻ, tránh ghi nhầm vào hồ sơ trẻ
     const { cccdGiamHo: cccdGiamHoNhap, cccd, ...thongTin } = formData;
     const dangNhapChoGiamHo = hienCccdGiamHo && !treCoCccdRieng;
     await onUpdatePatient({
       ...thongTin,
-      cccd: dangNhapChoGiamHo ? hoSoBenhNhan.cccd || "" : cccd,
+      cccd: dangNhapChoGiamHo ? cccdDaLuu : cccd,
       ...(dangNhapChoGiamHo && cccdGiamHoNhap ? { cccdGiamHo: cccdGiamHoNhap } : {}),
     });
+  };
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    // Đổi số CCCD đã lưu: hỏi lại trước khi gửi
+    if (cccdDaLuu && moKhoaCccd && formData.cccd !== cccdDaLuu) {
+      setXacNhanDoiCccd(true);
+      return;
+    }
+    await luuHoSo();
+  };
+
+  const handleConfirmDoiCccd = () => {
+    setXacNhanDoiCccd(false);
+    // Lỗi (vd 409 số CCCD đã thuộc hồ sơ khác) đã được báo ở onError của mutation; form giữ nguyên số vừa nhập
+    void luuHoSo().catch(() => undefined);
   };
 
   return (
@@ -282,23 +304,52 @@ export function PatientIdentityCard({
                   : "National ID"}
               {batBuocCccd && " *"}
             </label>
-            <input
-              type="text"
-              maxLength={12}
-              disabled={Boolean(hoSoBenhNhan.cccd)}
-              placeholder={
-                hoSoBenhNhan.cccd
-                  ? lang === "vi"
-                    ? "Đã có CCCD (khóa)"
-                    : "Locked"
-                  : "12 chữ số..."
-              }
-              value={formData.cccd || ""}
-              onChange={(e) =>
-                setFormData({ ...formData, cccd: e.target.value })
-              }
-              className="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-100 focus:border-teal-500 outline-none disabled:bg-slate-100 disabled:text-slate-400"
-            />
+            <div className="flex items-center gap-1.5">
+              <input
+                type="text"
+                inputMode="numeric"
+                maxLength={12}
+                pattern={moKhoaCccd ? "[0-9]{12}" : undefined}
+                required={Boolean(cccdDaLuu) && moKhoaCccd}
+                readOnly={Boolean(cccdDaLuu) && !moKhoaCccd}
+                aria-label={lang === "vi" ? "Số CCCD" : "National ID"}
+                placeholder="12 chữ số..."
+                value={formData.cccd || ""}
+                onChange={(e) =>
+                  setFormData({ ...formData, cccd: e.target.value.replace(/\D/g, "") })
+                }
+                className="min-w-0 flex-1 px-3 py-1.5 text-xs rounded-lg border border-slate-200 focus:ring-2 focus:ring-teal-100 focus:border-teal-500 outline-none read-only:bg-slate-50 read-only:text-slate-600"
+              />
+              {cccdDaLuu && !moKhoaCccd && (
+                <button
+                  type="button"
+                  onClick={() => setMoKhoaCccd(true)}
+                  className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-teal-600"
+                >
+                  <PencilLine className="h-3 w-3" aria-hidden />
+                  {lang === "vi" ? "Sửa CCCD" : "Edit ID"}
+                </button>
+              )}
+              {cccdDaLuu && moKhoaCccd && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoKhoaCccd(false);
+                    setFormData({ ...formData, cccd: cccdDaLuu });
+                  }}
+                  className="shrink-0 rounded-lg px-2 py-1.5 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-teal-600"
+                >
+                  {lang === "vi" ? "Hủy sửa" : "Cancel"}
+                </button>
+              )}
+            </div>
+            {cccdDaLuu && moKhoaCccd && (
+              <p className="mt-1 text-[11px] text-amber-700">
+                {lang === "vi"
+                  ? "Chỉ sửa khi đã đối chiếu giấy tờ. Số đã thuộc hồ sơ khác sẽ bị từ chối."
+                  : "Only change it after checking the ID card. A number that belongs to another record is refused."}
+              </p>
+            )}
             {hienCccdGiamHo && (
               <button
                 type="button"
@@ -324,7 +375,7 @@ export function PatientIdentityCard({
             <input
               type="text"
               maxLength={15}
-              placeholder="DN4797912345601"
+              placeholder={lang === "vi" ? "VD: DN4797912345601" : "e.g. DN4797912345601"}
               value={formData.soBaoHiemYTe || ""}
               onChange={(e) =>
                 setFormData({
@@ -387,6 +438,23 @@ export function PatientIdentityCard({
           )}
         </div>
       </form>
+
+      <ConfirmDialog
+        isOpen={xacNhanDoiCccd}
+        variant="primary"
+        icon={<PencilLine size={22} />}
+        title={lang === "vi" ? "Đổi số CCCD của người bệnh" : "Change the patient's national ID"}
+        message={
+          lang === "vi"
+            ? `Đổi CCCD từ ${cccdDaLuu} sang ${formData.cccd}? Chỉ đổi khi đã đối chiếu giấy tờ tùy thân.`
+            : `Change the national ID from ${cccdDaLuu} to ${formData.cccd}? Only do this after checking the ID card.`
+        }
+        confirmLabel={lang === "vi" ? "Đổi CCCD" : "Change ID"}
+        cancelLabel={lang === "vi" ? "Quay lại" : "Go back"}
+        isLoading={isUpdating}
+        onConfirm={handleConfirmDoiCccd}
+        onCancel={() => setXacNhanDoiCccd(false)}
+      />
     </div>
   );
 }

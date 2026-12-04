@@ -50,34 +50,3 @@ export const TRANG_THAI_LABELS: Record<
     color: "bg-blue-50 text-blue-700 border-blue-200",
   },
 };
-
-/** Câu giải thích vì sao một lượt khám không có kết quả, theo trạng thái của nó. */
-export function noResultReason(trangThai: TrangThaiLichHen, vi: boolean): string {
-  switch (trangThai) {
-    case "DA_HUY":
-    case "BI_TU_CHOI":
-    case "QUAN_TRI_HUY":
-    case "DA_HUY_DO_DOI_LICH":
-      return vi
-        ? "Lượt khám đã bị hủy nên không có kết quả khám."
-        : "This visit was cancelled, so there is no result.";
-    case "KHONG_DEN":
-      return vi
-        ? "Bệnh nhân không đến khám nên không có kết quả khám."
-        : "The patient did not attend, so there is no result.";
-    case "CHO_XAC_NHAN":
-    case "DA_XAC_NHAN":
-      return vi
-        ? "Lượt khám này chưa được khám."
-        : "This visit has not been examined yet.";
-    case "DA_HOAN_THANH":
-    case "DA_KHAM":
-      return vi
-        ? "Lượt khám đã kết thúc nhưng bác sĩ chưa ghi kết quả."
-        : "The visit ended but no result was recorded.";
-    default: {
-      const unhandled: never = trangThai;
-      return unhandled;
-    }
-  }
-}

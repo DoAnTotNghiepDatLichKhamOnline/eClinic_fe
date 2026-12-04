@@ -5,8 +5,9 @@ import { useLanguage } from "@/shared/context/LanguageContext";
 const COPIED_RESET_MS = 2000;
 
 /**
- * Mã phiếu khám (maTraCuu) trên thẻ lịch hẹn, kèm nút sao chép.
- * Mỗi thẻ giữ trạng thái "đã sao chép" riêng.
+ * Mã phiếu khám (maTraCuu) trên thẻ lịch hẹn.
+ * Mã hiển thị dạng chữ; nút bên cạnh sao chép mã. Mỗi thẻ giữ trạng thái "đã sao chép" riêng.
+ * Phiếu khám mở bằng nút "Xem phiếu khám" của thẻ lịch hẹn, không phải bằng mã.
  */
 export function TicketCodeBadge({ code }: { code: string }) {
   const { lang } = useLanguage();
@@ -41,7 +42,7 @@ export function TicketCodeBadge({ code }: { code: string }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1.5 rounded border border-slate-200 bg-white px-2 py-0.5 text-[11px]">
       <span className="text-slate-500">{vi ? "Mã phiếu khám" : "Ticket code"}</span>
-      <code className="font-mono font-semibold text-slate-800 select-all">{code}</code>
+      <code className="select-all font-mono font-semibold text-slate-800">{code}</code>
       <button
         type="button"
         aria-label={copyLabel}

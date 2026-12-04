@@ -327,6 +327,15 @@
 }
 .btnSmallDanger:hover { background: #fbd0ce; }
 
+/* Quiet destructive secondary (card "Hủy lịch"): text button, no border or fill. */
+.btnSmallGhostDanger {
+  border: none;
+  background: transparent;
+  color: #b42318;
+  padding: 0 8px;
+}
+.btnSmallGhostDanger:hover { background: #fef2f2; color: #912018; }
+
 .btnSmallPrimary {
   border: none;
   background: #15553e;

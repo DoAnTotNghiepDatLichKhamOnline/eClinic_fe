@@ -1,34 +1,27 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   AlertCircle,
   ArrowLeft,
-  Calendar,
-  CheckCircle2,
-  ClipboardList,
-  Download,
   FileText,
   KeyRound,
   Loader2,
   Lock,
   Search,
   ShieldCheck,
-  User,
   LogIn,
   Star,
 } from "lucide-react";
 import { useLanguage } from "@/shared/context/LanguageContext";
-import { fromHoSoNguoiBenh } from "@/shared/components/print/visit/printVisitData";
-import { VisitRecordPrintButton } from "@/shared/components/print/visit-record/VisitRecordPrintButton";
 import {
   normalizeMedicalBookCode,
   validateMedicalBookCode,
   validatePhoneLast4,
 } from "@/utils/formValidators";
 import { FieldError } from "@/utils/passwordMatchValidator";
-import { formatFullDate } from "@/utils/dateFormatting";
 import { usePatientRecord } from "./hooks/usePatientRecord";
-import { RecordVisitList } from "./components/RecordVisitList";
+import { RecordSummaryCard } from "@/shared/components/medical/patient-record/RecordSummaryCard";
+import { PatientRecordDetails } from "@/shared/components/medical/patient-record/PatientRecordDetails";
 
 /**
  * Hồ sơ người bệnh dùng chung: /ho-so/:ma (mã người bệnh BN… hoặc token QR hồ sơ)
@@ -64,7 +57,6 @@ export function MedicalBookPublicPage() {
   const [last4Error, setLast4Error] = useState<string | null>(null);
 
   const maLuotKhamChon = searchParams.get("luot") || summary?.maLuotKhamChon || null;
-  const printVisits = useMemo(() => (detail ? fromHoSoNguoiBenh(detail) : null), [detail]);
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
@@ -175,59 +167,7 @@ export function MedicalBookPublicPage() {
       {/* Content when summary loaded */}
       {summary && !loading && (
         <div className="space-y-6">
-          {/* Summary Card */}
-          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-100 bg-slate-50/80 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                  {vi ? "Mã người bệnh" : "Patient Record Code"}
-                </span>
-                <p className="text-lg font-mono font-black text-slate-900">{summary.maNguoiBenh}</p>
-              </div>
-
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
-                <CheckCircle2 size={13} />
-                {summary.soLuotKham > 0
-                  ? vi ? "Đã có kết quả khám" : "Results Available"
-                  : vi ? "Chưa có lượt khám" : "No visits yet"}
-              </span>
-            </div>
-
-            <div className="p-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="flex items-start gap-3">
-                <div className="rounded-xl bg-slate-100 p-2.5 text-slate-600">
-                  <User size={20} />
-                </div>
-                <div>
-                  <span className="text-xs text-slate-500">{vi ? "Người bệnh" : "Patient"}</span>
-                  <p className="text-sm font-bold text-slate-900">{summary.hoTenChe}</p>
-                  <p className="text-xs text-slate-500">
-                    {vi ? "Năm sinh" : "Birth year"}: {summary.namSinh ?? "—"}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="rounded-xl bg-slate-100 p-2.5 text-slate-600">
-                  <ClipboardList size={20} />
-                </div>
-                <div>
-                  <span className="text-xs text-slate-500">{vi ? "Số lượt đã khám" : "Completed visits"}</span>
-                  <p className="text-sm font-bold text-slate-900">{summary.soLuotKham}</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="rounded-xl bg-slate-100 p-2.5 text-slate-600">
-                  <Calendar size={20} />
-                </div>
-                <div>
-                  <span className="text-xs text-slate-500">{vi ? "Lần khám gần nhất" : "Last visit"}</span>
-                  <p className="text-sm font-bold text-slate-900">{formatFullDate(summary.ngayKhamGanNhat, lang)}</p>
-                </div>
-              </div>
-            </div>
-          </div>
+          <RecordSummaryCard tomTat={summary} />
 
           {/* Verification section to unlock the full record */}
           {!detail ? (
@@ -281,89 +221,7 @@ export function MedicalBookPublicPage() {
           ) : (
             /* Full record view */
             <div className="space-y-6 animate-fade-in">
-              {/* Patient Full Details Card */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                  <div className="flex items-center gap-2">
-                    <User size={18} className="text-emerald-700" />
-                    <h3 className="text-base font-bold text-slate-900">
-                      {vi ? "Thông tin người bệnh" : "Patient Information"}
-                    </h3>
-                  </div>
-                  {/* In cả hồ sơ (mọi lượt, mỗi lượt một trang); in riêng từng lượt ở nút In của dòng. */}
-                  <VisitRecordPrintButton
-                    visits={printVisits}
-                    documentTitle={`ho-so-${summary?.maNguoiBenh ?? ma}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition disabled:opacity-50 print:hidden"
-                    iconClassName="h-3.5 w-3.5"
-                    label={vi ? "In toàn bộ hồ sơ" : "Print full record"}
-                    title={vi ? `In ${detail.luotKham.length} lượt khám` : `Print ${detail.luotKham.length} visits`}
-                  />
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4 text-xs">
-                  <div>
-                    <span className="text-slate-500">{vi ? "Mã người bệnh" : "Patient Record Code"}</span>
-                    <p className="text-sm font-mono font-bold text-slate-900 mt-0.5">{detail.tomTat.maNguoiBenh}</p>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">{vi ? "Họ và tên" : "Full Name"}</span>
-                    <p className="text-sm font-bold text-slate-900 mt-0.5">{detail.benhNhan.hoTen}</p>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">{vi ? "Ngày sinh / Giới tính" : "Birth Date / Gender"}</span>
-                    <p className="text-sm font-bold text-slate-900 mt-0.5">
-                      {formatFullDate(detail.benhNhan.ngaySinh, lang)}
-                      {detail.benhNhan.gioiTinh ? ` (${detail.benhNhan.gioiTinh})` : ""}
-                    </p>
-                  </div>
-                  <div>
-                    <span className="text-slate-500">{vi ? "Số CCCD" : "National ID"}</span>
-                    <p className="text-sm font-bold text-slate-900 mt-0.5">{detail.benhNhan.cccdChe || "—"}</p>
-                  </div>
-                </div>
-              </div>
-
-              <RecordVisitList
-                key={ma}
-                luotKham={detail.luotKham}
-                maLuotKhamChon={maLuotKhamChon}
-                printVisits={printVisits}
-                vi={vi}
-              />
-
-              {/* QR Code and Actions footer */}
-              {qrUrl && (
-                <div className="rounded-2xl border border-slate-200 bg-white p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <img src={qrUrl} alt="QR hồ sơ người bệnh" className="h-20 w-20 rounded-lg border border-slate-200 p-1" />
-                    <div>
-                      <p className="text-xs font-bold text-slate-900">
-                        {vi ? "Mã QR hồ sơ người bệnh" : "Patient Record QR Code"}
-                      </p>
-                      <p className="text-[11px] text-slate-500">
-                        {vi ? "Quét để mở nhanh hồ sơ người bệnh" : "Scan to quickly open this patient record"}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2 print:hidden">
-                    <a
-                      href={qrUrl}
-                      download={`ho-so-${summary.maNguoiBenh}.png`}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-                    >
-                      <Download size={14} />
-                      {vi ? "Tải ảnh QR" : "Download QR"}
-                    </a>
-                  </div>
-                </div>
-              )}
-              {qrError && (
-                <p role="alert" className="text-sm text-rose-700">
-                  {qrError}
-                </p>
-              )}
+              <PatientRecordDetails record={detail} maLuotKhamChon={maLuotKhamChon} qrUrl={qrUrl} qrError={qrError} />
 
               {/* Guest Account Sync CTA Banner */}
               {!summary.laChuHoSo && (

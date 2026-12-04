@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Calendar, ChevronDown, ChevronRight, ClipboardList, Search, Stethoscope, User } from "lucide-react";
 import type { LuotKhamHoSoResponse } from "@/types/booking.type";
 import type { PrintVisitData } from "@/shared/components/print/visit/printVisitData";
@@ -13,6 +13,8 @@ interface RecordVisitListProps {
   /** Dữ liệu in của các lượt (`fromHoSoNguoiBenh`), để in riêng từng lượt. */
   printVisits: PrintVisitData[] | null;
   vi: boolean;
+  /** Nút thêm ở đầu dòng (giữa nút mở dòng và nút In), vd "Lịch sử sửa" của bác sĩ. */
+  renderVisitActions?: (luot: LuotKhamHoSoResponse) => ReactNode;
 }
 
 /** "dd/mm/yyyy HH:mm" (vi) từ ngày "YYYY-MM-DD" và giờ "HH:mm[:ss]" của lượt khám. */
@@ -22,7 +24,13 @@ const visitTimeLabel = (luot: LuotKhamHoSoResponse, lang: "vi" | "en") =>
     : formatFullDate(luot.ngayKham, lang);
 
 /** Các lượt đã khám của hồ sơ người bệnh, tìm theo mã lượt khám; mở 1 dòng để xem kết quả khám. */
-export function RecordVisitList({ luotKham, maLuotKhamChon, printVisits, vi }: RecordVisitListProps) {
+export function RecordVisitList({
+  luotKham,
+  maLuotKhamChon,
+  printVisits,
+  vi,
+  renderVisitActions,
+}: RecordVisitListProps) {
   const lang = vi ? "vi" : "en";
   const printByCode = useMemo(
     () => new Map((printVisits ?? []).map((visit) => [visit.visit.maLuotKham?.toUpperCase() ?? "", visit])),
@@ -98,7 +106,7 @@ export function RecordVisitList({ luotKham, maLuotKhamChon, printVisits, vi }: R
                 ref={isSelected ? selectedRef : undefined}
                 className={`scroll-mt-4 overflow-hidden rounded-xl border ${isSelected ? "border-emerald-300" : "border-slate-200"}`}
               >
-                {/* Nút In là anh em của nút mở dòng, không lồng vào trong: bấm In không mở/đóng dòng. */}
+                {/* Nút In (và nút thêm) là anh em của nút mở dòng, không lồng vào trong: bấm không mở/đóng dòng. */}
                 <div className="flex items-center gap-2 bg-slate-50/80 pr-3">
                   <button
                     type="button"
@@ -128,6 +136,7 @@ export function RecordVisitList({ luotKham, maLuotKhamChon, printVisits, vi }: R
                       {luot.hoTenBenhNhan}
                     </span>
                   </button>
+                  {renderVisitActions?.(luot)}
                   <VisitRecordPrintButton
                     visits={printVisit ? [printVisit] : null}
                     documentTitle={`ho-so-kham-${luot.maLuotKham}`}

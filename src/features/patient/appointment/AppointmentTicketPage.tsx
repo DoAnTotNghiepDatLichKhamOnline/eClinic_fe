@@ -28,6 +28,7 @@ import {
   formatDateTimeWithWeekday,
   formatTimeAndDate,
 } from "@/utils/dateFormatting";
+import { CancelAppointmentForm } from "./components/CancelAppointmentForm";
 import { RescheduleAppointmentModal } from "./components/RescheduleAppointmentModal";
 import { TicketPatientRecordCodes } from "./components/TicketPatientRecordCodes";
 
@@ -39,18 +40,10 @@ export function AppointmentTicketPage() {
 
 type AppointmentTicketViewProps = {
   maPhieuKham: string;
-  /** Inside a modal (My appointments): no page nav links, no page padding. */
-  embedded?: boolean;
-  /** Embedded only: called with the new ticket code after a reschedule, instead of navigating. */
-  onRescheduled?: (maPhieuKhamMoi: string) => void;
 };
 
-/** The electronic ticket: one layout for the public page and the My appointments modal. */
-export function AppointmentTicketView({
-  maPhieuKham,
-  embedded = false,
-  onRescheduled,
-}: AppointmentTicketViewProps) {
+/** The electronic ticket. My appointments links here (new tab) instead of embedding it. */
+export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProps) {
   const { lang, t } = useLanguage();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -58,11 +51,8 @@ export function AppointmentTicketView({
   const [ticket, setTicket] = useState<PhieuKhamResponse | null>(null);
   const [qrUrl, setQrUrl] = useState("");
   const [qrError, setQrError] = useState("");
-  const [phone, setPhone] = useState("");
-  const [reason, setReason] = useState("");
   const [mode, setMode] = useState<"cancel" | null>(null);
   const [isRescheduleOpen, setIsRescheduleOpen] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [calendarError, setCalendarError] = useState("");
@@ -133,35 +123,6 @@ export function AppointmentTicketView({
     };
   }, [maPhieuKham, t]);
 
-  const submitAction = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (mode !== "cancel") return;
-    setBusy(true);
-    setError("");
-    try {
-      const response =
-        isPatientAccount
-          ? await patientBookingService.huyLichHen(maPhieuKham, {
-              lyDo: reason || undefined,
-            })
-          : await patientBookingService.huyPhieuKhamKhach(maPhieuKham, {
-              soDienThoai: phone,
-              lyDo: reason || undefined,
-            });
-      if (!response.thanhCong) throw new Error(response.thongDiep);
-      await loadTicket();
-      setMode(null);
-    } catch (cause) {
-      setError(
-        (cause as { response?: { data?: { thongDiep?: string } } }).response
-          ?.data?.thongDiep ??
-          (cause instanceof Error ? cause.message : "Request failed"),
-      );
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const handleDownloadIcs = async () => {
     if (!ticket) return;
     setCalendarError("");
@@ -224,13 +185,9 @@ export function AppointmentTicketView({
     setIsRescheduleOpen(false);
     setTicket(null);
     setLoading(true);
-    if (embedded && onRescheduled) {
-      onRescheduled(result.maPhieuKham);
-    } else {
-      navigate(`/phieu-kham/${encodeURIComponent(result.maPhieuKham)}`, {
-        replace: true,
-      });
-    }
+    navigate(`/phieu-kham/${encodeURIComponent(result.maPhieuKham)}`, {
+      replace: true,
+    });
     message.success(
       t({
         en: "Appointment rescheduled successfully.",
@@ -281,21 +238,19 @@ export function AppointmentTicketView({
     }
   };
 
-  const Wrapper = embedded ? "div" : "main";
-
   if (loading)
     return (
-      <Wrapper className={`mx-auto max-w-lg px-5 ${embedded ? "py-10" : "py-20"} text-center`}>
+      <main className="mx-auto max-w-lg px-5 py-20 text-center">
         <Loader2 className="mx-auto mb-3 h-8 w-8 animate-spin text-emerald-800" />
         <p className="text-sm font-medium text-slate-600">
           {t({ en: "Loading ticket...", vi: "Đang tải phiếu khám..." })}
         </p>
-      </Wrapper>
+      </main>
     );
 
   if (!ticket)
     return (
-      <Wrapper className={`mx-auto max-w-lg px-5 ${embedded ? "py-10" : "py-20"} text-center`}>
+      <main className="mx-auto max-w-lg px-5 py-20 text-center">
         <p role="alert" className="mb-4 font-semibold text-rose-700">
           {error || (vi ? "Không tìm thấy phiếu khám." : "Ticket not found.")}
         </p>
@@ -312,14 +267,13 @@ export function AppointmentTicketView({
         >
           {t({ en: "Book an appointment", vi: "Đặt lịch khám" })}
         </Link>
-      </Wrapper>
+      </main>
     );
 
   const statusBadge = getStatusBadge(ticket.trangThai);
 
   return (
-    <Wrapper className={`mx-auto max-w-xl text-slate-800 ${embedded ? "" : "px-4 py-8"}`}>
-      {!embedded && (
+    <main className="mx-auto max-w-xl px-4 py-8 text-slate-800">
       <div className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-2">
         <Link
           to={isPatientAccount ? "/patient/my-appointments" : "/my-appointments"}
@@ -335,7 +289,6 @@ export function AppointmentTicketView({
           {t({ en: "Home", vi: "Trang chủ" })}
         </Link>
       </div>
-      )}
 
       {/* ─── E-Ticket Card Layout ─── */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50">
@@ -647,83 +600,16 @@ export function AppointmentTicketView({
               )}
             </div>
           ) : (
-            /* Cancel form */
-            <form
-              className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-4"
-              onSubmit={(event) => void submitAction(event)}
-            >
-              <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                <h2 className="text-sm font-bold text-slate-900">
-                  {t({ en: "Cancel appointment", vi: "Hủy lịch khám" })}
-                </h2>
-                <button
-                  type="button"
-                  className="text-xs text-slate-500 hover:text-slate-800"
-                  onClick={() => setMode(null)}
-                >
-                  ✕
-                </button>
-              </div>
-
-              {!isPatientAccount && (
-                <label className="grid gap-1 text-xs font-semibold text-slate-700">
-                  {t({ en: "Contact phone *", vi: "Số điện thoại liên hệ *" })}
-                  <input
-                    className="rounded-lg border bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
-                    required
-                    inputMode="numeric"
-                    maxLength={10}
-                    placeholder="VD: 0912345678"
-                    value={phone}
-                    onChange={(event) =>
-                      setPhone(event.target.value.replace(/\D/g, ""))
-                    }
-                    aria-label={t({
-                      en: "Contact phone",
-                      vi: "Số điện thoại liên hệ",
-                    })}
-                  />
-                </label>
-              )}
-
-              <label className="grid gap-1 text-xs font-semibold text-slate-700">
-                {t({
-                  en: "Reason (optional)",
-                  vi: "Lý do hủy (không bắt buộc)",
-                })}
-                <textarea
-                  rows={3}
-                  className="rounded-lg border bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
-                  placeholder={vi ? "Nhập lý do nếu có..." : "Enter reason..."}
-                  value={reason}
-                  onChange={(event) => setReason(event.target.value)}
-                />
-              </label>
-
-              {error && (
-                <p role="alert" className="text-xs font-semibold text-rose-700">
-                  {error}
-                </p>
-              )}
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
-                  onClick={() => setMode(null)}
-                >
-                  {t({ en: "Cancel", vi: "Đóng" })}
-                </button>
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-900 disabled:opacity-60"
-                >
-                  {busy && <Loader2 size={13} className="animate-spin" />}
-                  {vi ? "Xác nhận hủy" : "Confirm Cancel"}
-                </button>
-              </div>
-            </form>
+            <CancelAppointmentForm
+              maPhieuKham={maPhieuKham}
+              isPatientAccount={Boolean(isPatientAccount)}
+              variant="inline"
+              onClose={() => setMode(null)}
+              onCancelled={async () => {
+                await loadTicket();
+                setMode(null);
+              }}
+            />
           )}
         </div>
       </div>
@@ -833,6 +719,6 @@ export function AppointmentTicketView({
           </div>
         </div>
       )}
-    </Wrapper>
+    </main>
   );
 }

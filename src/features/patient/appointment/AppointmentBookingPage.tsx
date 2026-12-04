@@ -31,6 +31,7 @@ import { ServiceTimeStep } from "./components/ServiceTimeStep";
 import { PatientInfoStep } from "./components/PatientInfoStep";
 import { BookingSummaryCard } from "./components/BookingSummaryCard";
 import { BookingSuccessModal } from "./components/BookingSuccessModal";
+import { useHealthInsurancePrefill } from "./hooks/useHealthInsurancePrefill";
 import { useDanhSachChuyenKhoa, useDanhSachBacSi } from "@/hooks/useCatalog";
 import { useThongTinDatLich } from "@/hooks/useBooking";
 import { useProductTour } from "@/hooks/useProductTour";
@@ -146,7 +147,6 @@ export function AppointmentBookingPage() {
         patientEmail: bookingInfo.emailTaiKhoan || previous.patientEmail,
         childDob: profile.ngaySinh ?? previous.childDob,
         childGender: profile.gioiTinh ?? previous.childGender,
-        hasHealthInsurance: Boolean(profile.soBaoHiemYTe),
       }));
   }, [bookingInfo, user?.role, prefillRound]);
 
@@ -213,6 +213,18 @@ export function AppointmentBookingPage() {
     isPediatric ||
     (dobForAge ? calculateAgeInYears(dobForAge, formValues.date) < 18 : false);
   const accountPhone = user?.phone || bookingInfo?.banThan?.soDienThoai || "";
+  // "Có thẻ BHYT" điền sẵn theo người đang được đặt lịch (bản thân / người thân đã lưu); khách không điền sẵn
+  const { rememberManualChoice, preselected: healthInsurancePreselected } =
+    useHealthInsurancePrefill({
+      bookingInfo: user?.role === "patient" ? bookingInfo : null,
+      accountName: user?.name,
+      patientName: formValues.patientName,
+      dob: dobForAge ?? "",
+      isMinor: needsGuardian,
+      prefillRound,
+      hasHealthInsurance: Boolean(formValues.hasHealthInsurance),
+      setFormValues,
+    });
 
   // Điền sẵn thông tin khi bệnh nhân đã đăng nhập; người giám hộ mặc định là chủ tài khoản
   useEffect(() => {
@@ -313,6 +325,8 @@ export function AppointmentBookingPage() {
     value: any,
   ) => {
     setFormValues((prev) => ({ ...prev, [field]: value }));
+    // Chỉ nút BHYT ở bước thông tin người khám đổi trường này: là lựa chọn bấm tay, không điền sẵn đè lên nữa
+    if (field === "hasHealthInsurance") rememberManualChoice(Boolean(value));
     if (formErrors[field]) {
       setFormErrors((prev) => {
         const next = { ...prev };
@@ -774,6 +788,7 @@ export function AppointmentBookingPage() {
                 onChange={handleFieldChange}
                 errors={formErrors}
                 isPediatric={isPediatric}
+                healthInsurancePreselected={healthInsurancePreselected}
               />
             </div>
 
