@@ -22,6 +22,8 @@ import { Footer } from "@/features/landing/components/footer/Footer";
 import { useChiTietBacSi } from "@/hooks/useCatalog";
 import type { AnhBacSiResponse } from "@/types/catalog.type";
 import { getLoaiAnhLabel } from "@/utils/doctorPhotoType";
+import { getDoctorLanguageLabel } from "@/utils/doctorLanguages";
+import { DoctorCredentialSections } from "./DoctorCredentialSections";
 import defaultDoctorAvatar from "@/features/landing/assets/images/doctors/doctor-rafi-kot.jpg";
 import styles from "./DoctorPages.module.css";
 
@@ -213,6 +215,19 @@ export function DoctorDetailPage() {
                       </span>
                     </div>
 
+                    {doctor.ngonNguKham?.length ? (
+                      <div className={styles.sidebarTableRow}>
+                        <span className={styles.sidebarTableLabel}>
+                          {t({ en: "Languages", vi: "Ngôn ngữ khám" })}
+                        </span>
+                        <span className={styles.sidebarTableValue}>
+                          {doctor.ngonNguKham
+                            .map((code) => getDoctorLanguageLabel(code, lang === "vi"))
+                            .join(", ")}
+                        </span>
+                      </div>
+                    ) : null}
+
                     <div className={styles.sidebarTableRow}>
                       <span className={styles.sidebarTableLabel}>
                         {t({ en: "Patient Rating", vi: "Đánh giá" })}
@@ -398,6 +413,9 @@ export function DoctorDetailPage() {
                     </p>
                   )}
                 </div>
+
+                {/* CHỨNG CHỈ, GIẢI THƯỞNG, NGHIÊN CỨU, GIẤY PHÉP: ẩn thẻ không có dữ liệu */}
+                <DoctorCredentialSections doctor={doctor} />
 
                 {/* 6. CHỨNG CHỈ Y KHOA & HÌNH ẢNH HOẠT ĐỘNG */}
                 <div className={styles.contentCard}>

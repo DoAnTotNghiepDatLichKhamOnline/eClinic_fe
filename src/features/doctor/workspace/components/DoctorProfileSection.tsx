@@ -29,32 +29,16 @@ import {
   getLoaiAnhLabel,
   getLoaiAnhColor,
 } from "@/utils/doctorPhotoType";
+import {
+  DOCTOR_LANGUAGE_OPTIONS,
+  getDoctorLanguageLabel,
+} from "@/utils/doctorLanguages";
 import styles from "../../DoctorWorkspace.module.css";
-
-const AVAILABLE_LANGUAGES: { code: string; labelVi: string; labelEn: string }[] = [
-  { code: "vi", labelVi: "Tiếng Việt", labelEn: "Vietnamese" },
-  { code: "en", labelVi: "Tiếng Anh", labelEn: "English" },
-  { code: "fr", labelVi: "Tiếng Pháp", labelEn: "French" },
-  { code: "zh", labelVi: "Tiếng Trung", labelEn: "Chinese" },
-  { code: "ja", labelVi: "Tiếng Nhật", labelEn: "Japanese" },
-  { code: "ko", labelVi: "Tiếng Hàn", labelEn: "Korean" },
-  { code: "de", labelVi: "Tiếng Đức", labelEn: "German" },
-  { code: "ru", labelVi: "Tiếng Nga", labelEn: "Russian" },
-];
-
-function getLanguageLabel(code: string, lang: string) {
-  const found = AVAILABLE_LANGUAGES.find(
-    (l) => l.code.toLowerCase() === code.toLowerCase(),
-  );
-  if (found) {
-    return lang === "vi" ? found.labelVi : found.labelEn;
-  }
-  return code;
-}
+import { DoctorCertificationsReadOnly } from "./DoctorCertificationsReadOnly";
 
 function normalizeLanguageCode(input: string): string {
   const trimmed = input.trim();
-  const found = AVAILABLE_LANGUAGES.find(
+  const found = DOCTOR_LANGUAGE_OPTIONS.find(
     (l) =>
       l.code.toLowerCase() === trimmed.toLowerCase() ||
       l.labelVi.toLowerCase() === trimmed.toLowerCase() ||
@@ -153,6 +137,12 @@ export function DoctorProfileSection() {
         ngonNguKham: validLangs.length > 0 ? validLangs : undefined,
         giaiThuong: awards.length > 0 ? awards : undefined,
         congTrinhNghienCuu: researchList.length > 0 ? researchList : undefined,
+        // Not edited here, but the backend overwrites them: send back what was loaded so the
+        // English text an admin entered is kept.
+        gioiThieuNganEn: profile?.gioiThieuNganEn ?? null,
+        tieuSuEn: profile?.tieuSuEn ?? null,
+        giaiThuongEn: profile?.giaiThuongEn ?? [],
+        congTrinhNghienCuuEn: profile?.congTrinhNghienCuuEn ?? [],
       });
     },
     onSuccess: (res) => {
@@ -522,6 +512,7 @@ export function DoctorProfileSection() {
             <dt>{lang === "vi" ? "Phạm vi hành nghề" : "Practicing Scope"}</dt>
             <dd>{profile?.phamViHanhNghe || "—"}</dd>
           </div>
+          <DoctorCertificationsReadOnly profile={profile} lang={lang} />
         </dl>
       </section>
 
@@ -642,7 +633,7 @@ export function DoctorProfileSection() {
                   <option value="" disabled>
                     {lang === "vi" ? "+ Chọn ngôn ngữ" : "+ Select language"}
                   </option>
-                  {AVAILABLE_LANGUAGES.filter((al) => !languages.includes(al.code)).map((al) => (
+                  {DOCTOR_LANGUAGE_OPTIONS.filter((al) => !languages.includes(al.code)).map((al) => (
                     <option key={al.code} value={al.code}>
                       {lang === "vi" ? al.labelVi : al.labelEn}
                     </option>
@@ -682,7 +673,7 @@ export function DoctorProfileSection() {
             <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
               {(isEditing ? languages : (profile?.ngonNguKham && profile.ngonNguKham.length > 0 ? profile.ngonNguKham : ["vi"])).map((l, i) => {
                 const norm = normalizeLanguageCode(l);
-                const label = getLanguageLabel(norm, lang);
+                const label = getDoctorLanguageLabel(norm, lang === "vi");
                 return (
                   <span
                     key={i}

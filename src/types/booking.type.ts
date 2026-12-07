@@ -574,19 +574,87 @@ export interface ChiTietHoSoBenhNhanResponse {
 	lichSuKham: LanKhamCuaToiResponse[];
 }
 
+/** Follow-up of a 1–2 star review; a review nobody has touched is `CHUA_XU_LY`. */
+export type TrangThaiTheoDoiDanhGia = "CHUA_XU_LY" | "DA_LIEN_HE" | "DA_XU_LY";
+
+/** An admin action on a review, as kept in its history. */
+export type HanhDongDanhGia = "AN" | "HIEN_LAI" | "THEO_DOI";
+
+/** The admin who performed an action. */
+export interface QuanTriThucHien {
+	id: number;
+	hoTen: string;
+}
+
+/** One review in the admin list; `id` is the appointment id. */
 export interface DanhGiaQuanTriResponse {
 	id: number;
 	soSao: number;
 	nhanXet: string | null;
-	anHien: boolean;
 	ngayTao: string;
-	hoTenBacSi: string;
+	/** Equals `ngayTao` until the patient edits the review. */
+	ngayCapNhat: string;
+	maTraCuu: string;
+	ngayKham: string;
+	idHoSoBenhNhan: number;
+	tenBenhNhan: string;
+	idBacSi: number;
+	tenBacSi: string;
+	/** Localised by Accept-Language. */
 	tenChuyenKhoa: string;
-	hoTenBenhNhan: string;
-	maPhieuKham: string;
-	tenBacSi?: string;
-	tenBenhNhan?: string;
-	ngayKham?: string;
+	/** Reason, time and admin are set only while hidden. */
+	kiemDuyet: {
+		daAn: boolean;
+		lyDo: string | null;
+		luc: string | null;
+		quanTri: QuanTriThucHien | null;
+	};
+	/** Null for 3–5 star reviews. `ghiChu` is internal: never shown to the patient or doctor. */
+	theoDoi: {
+		trangThai: TrangThaiTheoDoiDanhGia;
+		ghiChu: string | null;
+		luc: string | null;
+		quanTri: QuanTriThucHien | null;
+	} | null;
+}
+
+/** Body of hide and unhide; the reason is required and kept in the history. */
+export interface LyDoKiemDuyetDanhGiaRequest {
+	lyDo: string;
+}
+
+/** Body of the follow-up save; an empty note clears it. */
+export interface TheoDoiDanhGiaRequest {
+	trangThai: TrangThaiTheoDoiDanhGia;
+	ghiChu?: string | null;
+}
+
+/**
+ * One admin action on a review, newest first. AN / HIEN_LAI: `lyDo` is the reason. THEO_DOI:
+ * `giaTriTruoc`/`giaTriSau` are the statuses before and after, `lyDo` the note as saved.
+ */
+export interface LichSuDanhGiaResponse {
+	id: number;
+	hanhDong: HanhDongDanhGia;
+	lyDo: string | null;
+	giaTriTruoc: string | null;
+	giaTriSau: string | null;
+	ngayTao: string;
+	quanTri: QuanTriThucHien;
+}
+
+/** Admin review summary for the current filters, ignoring the star filter. */
+export interface TongQuanDanhGiaQuanTriResponse {
+	diemTrungBinh: number | null;
+	soDanhGia: number;
+	/** Always holds keys "1".."5". */
+	phanBo: Record<string, number>;
+	/** Reviews of 1–2 stars. */
+	soDanhGiaThap: number;
+	/** Hidden reviews. */
+	soDaAn: number;
+	/** 1–2 star reviews whose follow-up is still `CHUA_XU_LY`. */
+	soChuaXuLy: number;
 }
 
 // ==========================================
@@ -838,15 +906,25 @@ export interface LichHenQuanTriChiTietResponse {
 	}[];
 }
 
-export interface GetDanhGiaQuanTriParams {
-	tuKhoa?: string;
+/** Filters shared by the admin review list and its summary; dates are the review date, inclusive. */
+export interface BoLocDanhGiaQuanTriParams {
 	idBacSi?: number;
-	soSao?: number;
-	soSaoToiDa?: number;
-	anHien?: boolean;
+	idChuyenKhoa?: number;
+	tuNgay?: string;
+	denNgay?: string;
+	tuKhoa?: string;
+	/** true = hidden only, false = visible only. */
+	daAn?: boolean;
+	/** Implies 1–2 stars. */
+	trangThaiTheoDoi?: TrangThaiTheoDoiDanhGia;
+}
+
+export type GetDanhGiaQuanTriParams = BoLocDanhGiaQuanTriParams & {
+	/** Exact star levels; [1, 2] = low reviews. Empty = every level. */
+	soSao?: number[];
 	trang?: number;
 	kichThuoc?: number;
-}
+};
 
 // ==========================================
 // 8. ĐẶT LỊCH & SỔ KHÁM BỔ SUNG (PATIENT & GUEST)

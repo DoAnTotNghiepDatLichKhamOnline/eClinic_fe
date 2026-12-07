@@ -163,6 +163,22 @@
   margin-top: 4px;
 }
 
+/* A stat card that also acts as a filter (admin Reviews tab) */
+.statCardButton {
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.statCardButton:hover {
+  border-color: #fda4af;
+  background: #fff1f2;
+}
+
+.statCardActive {
+  outline: 1px solid #0d9488;
+}
+
 .sectionCard {
   background: #fff;
   border-radius: 16px;
@@ -406,6 +422,16 @@
   background: #0f766e;
   border-color: #0f766e;
   color: #ffffff;
+}
+
+.actionBtnPrimary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.actionBtnPrimary:disabled:hover {
+  background: #0d9488;
+  border-color: #0d9488;
 }
 
 .filterBar {
