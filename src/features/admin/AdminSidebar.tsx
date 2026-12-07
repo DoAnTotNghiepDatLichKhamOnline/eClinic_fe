@@ -47,8 +47,8 @@ const menuGroups: MenuGroup[] = [
     items: [
       {
         id: "schedule",
-        en: "Schedule Management",
-        vi: "Quản lý lịch khám",
+        en: "Work Schedule Management",
+        vi: "Quản lý lịch làm việc",
         icon: CalendarDays,
       },
       {

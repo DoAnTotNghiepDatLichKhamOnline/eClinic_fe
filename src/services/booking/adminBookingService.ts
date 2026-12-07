@@ -15,6 +15,7 @@ import type {
   LichHenQuanTriResponse,
   LichHenQuanTriChiTietResponse,
   TaoCaRequest,
+  KetQuaTaoCaResponse,
   SuaCaRequest,
   HuyCaRequest,
   XuLyYeuCauRequest,
@@ -88,7 +89,7 @@ export const adminBookingService = {
 
   /** Create work shift */
   taoCaLamViec: async (data: TaoCaRequest) => {
-    const response = await axiosClient.post<ApiResponse<CaLamViecResponse>>(
+    const response = await axiosClient.post<ApiResponse<KetQuaTaoCaResponse>>(
       "/api/booking/quan-tri/lich-lam-viec",
       data,
     );
@@ -157,6 +158,8 @@ export const adminBookingService = {
   /** Get shift change requests pending review */
   getYeuCauDoiLichQuanTri: async (params?: {
     trangThai?: TrangThaiYeuCau;
+    /** With a waiting trangThai: false (default) = still approvable, true = past approval date. */
+    quaHan?: boolean;
     tatCa?: boolean;
     trang?: number;
     kichThuoc?: number;

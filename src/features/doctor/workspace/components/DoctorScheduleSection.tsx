@@ -22,6 +22,7 @@ import { doctorService } from "@/services/catalog/doctorService";
 import { notifyAuth } from "@/utils/authNotification";
 import { formatFullDateWithWeekday } from "@/utils/dateFormatting";
 import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
+import { PastApprovalTag } from "@/shared/components/booking/PastApprovalTag";
 import type {
   CaLamViecResponse,
   GuiYeuCauDoiLichRequest,
@@ -1158,12 +1159,15 @@ export function DoctorScheduleSection({
                                 {request.ca.gioBatDau.slice(0, 5)} -{" "}
                                 {request.ca.gioKetThuc.slice(0, 5)}
                               </strong>
-                              <span
-                                className={`${styles.status} ${statusConfig.className}`}
-                              >
-                                {lang === "vi"
-                                  ? statusConfig.labelVi
-                                  : statusConfig.labelEn}
+                              <span className="inline-flex flex-wrap items-center justify-end gap-1">
+                                <span
+                                  className={`${styles.status} ${statusConfig.className}`}
+                                >
+                                  {lang === "vi"
+                                    ? statusConfig.labelVi
+                                    : statusConfig.labelEn}
+                                </span>
+                                {request.quaHanDuyet && <PastApprovalTag />}
                               </span>
                             </div>
                             <div className={styles.requestDetails}>
@@ -1198,11 +1202,27 @@ export function DoctorScheduleSection({
                                 {request.ghiChuXuLy}
                               </p>
                             )}
+                            {request.quaHanDuyet && (
+                              <p className={`${styles.requestNote} text-orange-700`}>
+                                {lang === "vi"
+                                  ? "Ca đã bắt đầu nên không nhận được nữa. Hãy từ chối để đóng yêu cầu."
+                                  : "The shift has started, so it can no longer be accepted. Decline to close the request."}
+                              </p>
+                            )}
                           </div>
                           <div className={styles.requestActions}>
                             <button
                               type="button"
-                              className={`${styles.primaryButton} ${styles.acceptButton}`}
+                              className={`${styles.primaryButton} ${styles.acceptButton} disabled:opacity-50 disabled:cursor-not-allowed`}
+                              // Backend refuses to hand over a shift that has started (CA_KHONG_SUA_DUOC)
+                              disabled={request.quaHanDuyet}
+                              title={
+                                request.quaHanDuyet
+                                  ? lang === "vi"
+                                    ? "Ca đã bắt đầu, không nhận được nữa"
+                                    : "The shift has started; it can no longer be accepted"
+                                  : undefined
+                              }
                               onClick={() =>
                                 setConfirmTransferAction({
                                   id: request.id,
@@ -1443,6 +1463,22 @@ export function DoctorScheduleSection({
                                 <span className={`${styles.status} ${statusConfig.className}`}>
                                   {lang === "vi" ? statusConfig.labelVi : statusConfig.labelEn}
                                 </span>
+                                {request.quaHanDuyet && (
+                                  <>
+                                    <div className="mt-1">
+                                      <PastApprovalTag />
+                                    </div>
+                                    <p className={`${styles.requestNote} text-orange-700`}>
+                                      {lang === "vi"
+                                        ? "Quản trị viên không thể duyệt nữa, yêu cầu chỉ còn bị từ chối."
+                                        : "The admin can no longer approve it; it can only be rejected."}
+                                      {showWithdrawAction &&
+                                        (lang === "vi"
+                                          ? " Bạn có thể rút yêu cầu."
+                                          : " You can withdraw it.")}
+                                    </p>
+                                  </>
+                                )}
                               </td>
                               <td>
                                 {showWithdrawAction ? (

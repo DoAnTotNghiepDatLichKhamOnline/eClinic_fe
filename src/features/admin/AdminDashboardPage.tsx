@@ -53,7 +53,7 @@ import { AdminDoctorPanel } from "./AdminDoctorPanel";
 
 const sectionLabels: Record<AdminSection, { en: string; vi: string }> = {
   dashboard: { en: "Dashboard", vi: "Bảng điều khiển" },
-  schedule: { en: "Schedule Management", vi: "Quản lý lịch khám" },
+  schedule: { en: "Work Schedule Management", vi: "Quản lý lịch làm việc" },
   catalog: { en: "Medical Catalog", vi: "Danh mục y tế" },
   doctors: { en: "Doctor Management", vi: "Quản lý bác sĩ" },
   patients: { en: "Patient Management", vi: "Quản lý bệnh nhân" },

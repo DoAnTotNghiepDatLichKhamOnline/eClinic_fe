@@ -375,6 +375,8 @@ export interface CaLamViecResponse {
 	tongSoLuot: number;
 	soLuotDaDat: number;
 	soLuotConTrong: number;
+	// Email đăng nhập của bác sĩ: chỉ có ở lịch toàn viện của quản trị viên
+	emailBacSi?: string | null;
 }
 
 export interface LichHenTrongCaResponse {
@@ -426,6 +428,8 @@ export interface YeuCauDoiLichResponse {
 	ghiChuXuLy?: string | null;
 	ngayGui: string;
 	ngayXuLy?: string | null;
+	/** Còn chờ nhưng ca (hoặc ca mong muốn) đã bắt đầu: không duyệt được nữa, chỉ còn từ chối. */
+	quaHanDuyet: boolean;
 }
 
 export type TrangThaiHangDoi = 'CHO_KHAM' | 'DANG_KHAM' | 'VANG_MAT' | 'DA_KHAM';
@@ -653,7 +657,14 @@ export interface TaoCaRequest {
 	gioKetThuc: string;
 	soLuotToiDaMoiGio: number;
 	thoiLuongLuotPhut: number;
-	lapLai?: { cacThu: number[]; denNgay: string };
+	/** cacThu: thứ ISO, 1 = thứ Hai … 7 = Chủ nhật. Không có denNgay = lặp đến hết khung xếp lịch. */
+	lapLai?: { cacThu: number[]; denNgay?: string };
+}
+
+/** Kết quả xếp ca: các ca đã tạo và các ngày bị bỏ qua (ngày nghỉ, trùng lịch, quá giờ tuần). */
+export interface KetQuaTaoCaResponse {
+	daTao: CaLamViecResponse[];
+	boQua: { ngay: string; lyDo: string }[];
 }
 
 export interface SuaCaRequest {
@@ -988,6 +999,8 @@ export interface CauHinhDatLichResponse {
 	thoiLuongKhamMacDinhPhut: number;
 	tuDongHuyLichTrePhut?: number;
 	apDungTu?: string;
+	/** Số ngày tối đa được xếp ca trước; GET /api/booking/quan-tri/cau-hinh trả về. */
+	soNgayXepTruocToiDa?: number;
 }
 
 export interface CapNhatCauHinhDatLichRequest {

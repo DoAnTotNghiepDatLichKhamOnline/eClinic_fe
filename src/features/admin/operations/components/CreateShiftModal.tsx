@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Loader2, CalendarPlus } from "lucide-react";
 import { Modal } from "@/shared/components/ui/Modal";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { adminBookingService as bookingService } from "@/services/booking";
-import { notifyAuth } from "@/utils/authNotification";
-import type { TaoCaRequest } from "@/types/booking.type";
+import { formatFullDate, toDateKey } from "@/utils/dateFormatting";
+import type { KetQuaTaoCaResponse, TaoCaRequest } from "@/types/booking.type";
 import type {
   BacSiQuanTriResponse,
   PhongKhamQuanTriResponse,
@@ -13,11 +14,52 @@ import type {
 interface CreateShiftModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => Promise<void> | void;
+  onSuccess: (summary: string) => Promise<void> | void;
   doctors: BacSiQuanTriResponse[];
   clinics: PhongKhamQuanTriResponse[];
   minDate: string;
   maxDate: string;
+}
+
+const SKIPPED_SHOWN = 3;
+
+/** "Đã tạo N ca làm việc." kèm tối đa 3 ngày bị bỏ qua và lý do. */
+function buildCreateSummary(result: KetQuaTaoCaResponse, vi: boolean): string {
+  const created = result.daTao.length;
+  const skipped = result.boQua;
+  let text = vi
+    ? `Đã tạo ${created} ca làm việc.`
+    : `Created ${created} shift(s).`;
+  if (skipped.length > 0) {
+    const shown = skipped
+      .slice(0, SKIPPED_SHOWN)
+      .map((b) => `${formatFullDate(b.ngay, vi ? "vi" : "en")} (${b.lyDo})`)
+      .join("; ");
+    const more = skipped.length - SKIPPED_SHOWN;
+    text += vi
+      ? ` Bỏ qua ${skipped.length} ngày: ${shown}`
+      : ` Skipped ${skipped.length} day(s): ${shown}`;
+    if (more > 0) text += vi ? ` và ${more} ngày khác` : ` and ${more} more`;
+    text += ".";
+  }
+  return text;
+}
+
+function addDays(dateKey: string, days: number) {
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const date = new Date(y, m - 1, d + days);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+function nowTimeKey() {
+  const now = new Date();
+  return `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+}
+
+/** Some rooms store the floor as "Tầng 1", others as "1": never print "Tầng Tầng 1". */
+function floorLabel(tang: string, vi: boolean) {
+  if (/^(tầng|floor)\b/i.test(tang.trim())) return tang.trim();
+  return `${vi ? "Tầng" : "Floor"} ${tang}`;
 }
 
 export function CreateShiftModal({
@@ -34,11 +76,73 @@ export function CreateShiftModal({
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
+  const [idBacSi, setIdBacSi] = useState("");
+  const [idPhongKham, setIdPhongKham] = useState("");
 
+  const configQuery = useQuery({
+    queryKey: ["booking", "admin-config"],
+    queryFn: bookingService.getCauHinhDatLich,
+    enabled: isOpen,
+    staleTime: 5 * 60_000,
+  });
+  const horizonDays = configQuery.data?.duLieu?.soNgayXepTruocToiDa;
+  const horizonDate = (() => {
+    if (horizonDays == null) return maxDate;
+    const date = new Date();
+    date.setDate(date.getDate() + horizonDays);
+    return toDateKey(date);
+  })();
+
+  // Backend chỉ nhận bác sĩ đang công tác có tài khoản đã kích hoạt
   const activeDoctors = doctors.filter(
-    (doc) => doc.trangThai === "DANG_CONG_TAC",
+    (doc) =>
+      doc.trangThai === "DANG_CONG_TAC" &&
+      doc.trangThaiTaiKhoan === "DA_KICH_HOAT",
   );
   const activeClinics = clinics.filter((c) => c.trangThai === "HOAT_DONG");
+
+  const selectedDoctor = activeDoctors.find((d) => String(d.id) === idBacSi);
+  const selectedClinic = activeClinics.find(
+    (c) => String(c.id) === idPhongKham,
+  );
+  // Mỗi danh sách chỉ lọc theo chuyên khoa của ô còn lại
+  const doctorOptions = selectedClinic
+    ? activeDoctors.filter((d) => d.idChuyenKhoa === selectedClinic.idChuyenKhoa)
+    : activeDoctors;
+  const clinicOptions = selectedDoctor
+    ? activeClinics.filter((c) => c.idChuyenKhoa === selectedDoctor.idChuyenKhoa)
+    : activeClinics;
+
+  const handleDoctorChange = (value: string) => {
+    setIdBacSi(value);
+    const doctor = activeDoctors.find((d) => String(d.id) === value);
+    if (doctor && selectedClinic?.idChuyenKhoa !== doctor.idChuyenKhoa) {
+      setIdPhongKham("");
+    }
+  };
+
+  const handleClinicChange = (value: string) => {
+    setIdPhongKham(value);
+    const clinic = activeClinics.find((c) => String(c.id) === value);
+    if (clinic && selectedDoctor?.idChuyenKhoa !== clinic.idChuyenKhoa) {
+      setIdBacSi("");
+    }
+  };
+
+  const handleClose = () => {
+    setIdBacSi("");
+    setIdPhongKham("");
+    setFormError("");
+    onClose();
+  };
+
+  const filteredHint = (tenChuyenKhoa: string) => (
+    <span className="text-[11px] font-normal text-slate-500">
+      {vi
+        ? `Lọc theo chuyên khoa ${tenChuyenKhoa}`
+        : `Filtered to ${tenChuyenKhoa}`}
+    </span>
+  );
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -74,11 +178,20 @@ export function CreateShiftModal({
       return;
     }
 
-    if (weekDays.length > 0 && !denNgay) {
+    if (ngay === minDate && gioBatDau <= nowTimeKey()) {
       setFormError(
         vi
-          ? "Vui lòng chọn ngày kết thúc chu kỳ lặp lại."
-          : "Please select an end date for the recurrence.",
+          ? `Ca hôm nay phải bắt đầu sau ${nowTimeKey()}. Chọn giờ muộn hơn hoặc một ngày khác.`
+          : `A shift today must start after ${nowTimeKey()}. Pick a later time or another day.`,
+      );
+      return;
+    }
+
+    if (denNgay && denNgay < ngay) {
+      setFormError(
+        vi
+          ? "Ngày kết thúc lặp lại phải từ ngày làm việc trở đi."
+          : "Repeat-until date must be on or after the shift date.",
       );
       return;
     }
@@ -95,7 +208,7 @@ export function CreateShiftModal({
         ? {
             lapLai: {
               cacThu: weekDays,
-              denNgay,
+              ...(denNgay ? { denNgay } : {}),
             },
           }
         : {}),
@@ -111,18 +224,13 @@ export function CreateShiftModal({
         );
       }
 
-      notifyAuth(
-        "success",
-        vi ? "Xếp ca thành công" : "Shift created successfully",
-        result.thongDiep ||
-          (vi
-            ? "Ca làm việc mới đã được tạo vào hệ thống."
-            : "New shift has been scheduled successfully."),
-      );
-
+      const summary = result.duLieu
+        ? buildCreateSummary(result.duLieu, vi)
+        : result.thongDiep ||
+          (vi ? "Xếp ca thành công." : "Shift created successfully.");
+      await onSuccess(summary);
       form.reset();
-      await onSuccess();
-      onClose();
+      handleClose();
     } catch (cause: any) {
       const msg =
         cause?.response?.data?.thongDiep ||
@@ -140,7 +248,7 @@ export function CreateShiftModal({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       title={
         <div className="flex items-center gap-2 text-slate-800 font-bold ">
           <CalendarPlus size={20} className="text-teal-700" />
@@ -173,18 +281,20 @@ export function CreateShiftModal({
             <select
               name="idBacSi"
               required
-              defaultValue=""
+              value={idBacSi}
+              onChange={(e) => handleDoctorChange(e.target.value)}
               className="w-full px-3 py-2 text-sm"
             >
-              <option value="" disabled>
+              <option value="">
                 {vi ? "-- Chọn bác sĩ --" : "-- Select doctor --"}
               </option>
-              {activeDoctors.map((doc) => (
+              {doctorOptions.map((doc) => (
                 <option value={doc.id} key={doc.id}>
                   {doc.hoTen} · {doc.tenChuyenKhoa}
                 </option>
               ))}
             </select>
+            {selectedClinic && filteredHint(selectedClinic.tenChuyenKhoa)}
           </label>
 
           <label className="grid gap-1 text-xs font-semibold text-slate-700">
@@ -195,18 +305,29 @@ export function CreateShiftModal({
             <select
               name="idPhongKham"
               required
-              defaultValue=""
+              value={idPhongKham}
+              onChange={(e) => handleClinicChange(e.target.value)}
               className="w-full px-3 py-2 text-sm"
             >
-              <option value="" disabled>
+              <option value="">
                 {vi ? "-- Chọn phòng khám --" : "-- Select clinic --"}
               </option>
-              {activeClinics.map((c) => (
+              {clinicOptions.map((c) => (
                 <option value={c.id} key={c.id}>
-                  {c.tenPhong} {c.tang ? `(Tầng ${c.tang})` : ""}
+                  {`${c.tenPhong}${c.tang ? ` (${floorLabel(c.tang, vi)})` : ""} · ${c.tenChuyenKhoa}`}
                 </option>
               ))}
             </select>
+            {selectedDoctor &&
+              (clinicOptions.length > 0 ? (
+                filteredHint(selectedDoctor.tenChuyenKhoa)
+              ) : (
+                <span className="text-[11px] font-normal text-rose-600">
+                  {vi
+                    ? `Chuyên khoa ${selectedDoctor.tenChuyenKhoa} chưa có phòng khám đang hoạt động.`
+                    : `No active room in ${selectedDoctor.tenChuyenKhoa}.`}
+                </span>
+              ))}
           </label>
         </div>
 
@@ -221,8 +342,8 @@ export function CreateShiftModal({
               type="date"
               required
               min={minDate}
-              max={maxDate}
-              defaultValue={minDate}
+              max={horizonDate}
+              defaultValue={addDays(minDate, 1)}
               className="w-full px-3 py-2 text-sm"
             />
           </label>
@@ -293,14 +414,15 @@ export function CreateShiftModal({
               : "Weekly recurrence (optional)"}
           </legend>
           <div className="flex flex-wrap gap-3 py-1 text-xs">
+            {/* Thứ theo ISO như backend: 1 = thứ Hai … 7 = Chủ nhật */}
             {[
-              { day: 2, vi: "Thứ 2", en: "Mon" },
-              { day: 3, vi: "Thứ 3", en: "Tue" },
-              { day: 4, vi: "Thứ 4", en: "Wed" },
-              { day: 5, vi: "Thứ 5", en: "Thu" },
-              { day: 6, vi: "Thứ 6", en: "Fri" },
-              { day: 7, vi: "Thứ 7", en: "Sat" },
-              { day: 1, vi: "Chủ nhật", en: "Sun" },
+              { day: 1, vi: "Thứ 2", en: "Mon" },
+              { day: 2, vi: "Thứ 3", en: "Tue" },
+              { day: 3, vi: "Thứ 4", en: "Wed" },
+              { day: 4, vi: "Thứ 5", en: "Thu" },
+              { day: 5, vi: "Thứ 6", en: "Fri" },
+              { day: 6, vi: "Thứ 7", en: "Sat" },
+              { day: 7, vi: "Chủ nhật", en: "Sun" },
             ].map(({ day, vi: viText, en: enText }) => (
               <label
                 key={day}
@@ -323,9 +445,14 @@ export function CreateShiftModal({
               name="denNgay"
               type="date"
               min={minDate}
-              max={maxDate}
+              max={horizonDate}
               className="w-full max-w-xs rounded-lg border border-slate-300 px-3 py-1.5 text-sm text-slate-800 bg-white focus:border-emerald-600 focus:outline-none"
             />
+            <span className="text-[11px] font-normal text-slate-500">
+              {vi
+                ? `Để trống = lặp đến hết khung xếp lịch (${formatFullDate(horizonDate, "vi")})`
+                : `Leave blank to repeat to the end of the scheduling window (${formatFullDate(horizonDate, "en")})`}
+            </span>
           </label>
         </fieldset>
 
@@ -333,7 +460,7 @@ export function CreateShiftModal({
           <button
             type="button"
             disabled={isSubmitting}
-            onClick={onClose}
+            onClick={handleClose}
             className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
           >
             {vi ? "Hủy" : "Cancel"}
