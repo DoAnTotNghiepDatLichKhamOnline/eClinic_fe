@@ -61,6 +61,10 @@
   border-color: color-mix(in srgb, var(--navy) 35%, var(--line));
 }
 
+.cardWide {
+  grid-column: 1 / -1;
+}
+
 .secondaryHeading {
   grid-column: 1 / -1;
   margin: 6px 0 -6px;
@@ -186,6 +190,118 @@
   color: var(--ink-soft);
 }
 
+.qrActions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 12px;
+}
+
+.qrDropzone {
+  display: flex;
+  min-height: 96px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 16px;
+  border: 2px dashed var(--line-strong);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+.qrDropzone svg {
+  color: var(--navy);
+}
+
+.qrDropzone:hover,
+.qrDropzone[data-dragging] {
+  border-color: var(--navy);
+  background: var(--teal-soft);
+}
+
+.qrDropzone:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.qrDropzone[aria-disabled="true"] {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.qrDropHint {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.secondaryButton {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--navy);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 750;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.secondaryButton:hover {
+  background: var(--teal-soft);
+}
+
+.secondaryButton:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.qrCamera {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.qrVideoFrame {
+  position: relative;
+  width: min(100%, 320px);
+  aspect-ratio: 1;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--ink);
+}
+
+.qrVideoFrame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.qrGuide {
+  position: absolute;
+  inset: 15%;
+  border: 2px dashed var(--surface);
+  border-radius: 10px;
+  pointer-events: none;
+}
+
 .backLink {
   display: inline-flex;
   align-items: center;
@@ -213,5 +329,21 @@
 
   .card {
     padding: 18px;
+  }
+
+  .qrActions {
+    grid-template-columns: 1fr;
+  }
+
+  /* On phones the camera is the main path. */
+  .qrActions .secondaryButton {
+    order: -1;
+  }
+}
+
+/* Touch devices cannot drag files or press Ctrl+V. */
+@media (hover: none) and (pointer: coarse) {
+  .qrDropHint {
+    display: none;
   }
 }

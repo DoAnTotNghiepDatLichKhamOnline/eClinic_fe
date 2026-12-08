@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { message } from "antd";
@@ -6,16 +6,14 @@ import {
   ArrowLeft,
   Calendar,
   CalendarClock,
-  CheckCircle2,
   Clock3,
   Download,
   FileText,
   Hash,
   Loader2,
-  Mail,
   MapPin,
   QrCode,
-  X,
+  Send,
   LogIn,
   Star,
   UserPlus,
@@ -31,6 +29,7 @@ import {
 import { CancelAppointmentForm } from "./components/CancelAppointmentForm";
 import { RescheduleAppointmentModal } from "./components/RescheduleAppointmentModal";
 import { TicketPatientRecordCodes } from "./components/TicketPatientRecordCodes";
+import { useResendTicketLink } from "./hooks/useResendTicketLink";
 
 /** Public ticket page /phieu-kham/:maPhieuKham. The ticket itself is {@link AppointmentTicketView}. */
 export function AppointmentTicketPage() {
@@ -56,14 +55,7 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [calendarError, setCalendarError] = useState("");
-
-  // Gửi lại link phiếu khám qua email
-  const [showResendModal, setShowResendModal] = useState(false);
-  const [resendMaTraCuu, setResendMaTraCuu] = useState("");
-  const [resendPhone, setResendPhone] = useState("");
-  const [resendBusy, setResendBusy] = useState(false);
-  const [resendSuccess, setResendSuccess] = useState("");
-  const [resendError, setResendError] = useState("");
+  const resendLink = useResendTicketLink(maPhieuKham);
 
   const isPatientAccount = user?.role === "patient";
 
@@ -146,38 +138,6 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
               ? "Không thể tải tệp lịch."
               : "Could not download the calendar file."),
       );
-    }
-  };
-
-  const handleResendLink = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (!resendMaTraCuu || !resendPhone) return;
-    setResendBusy(true);
-    setResendError("");
-    setResendSuccess("");
-    try {
-      const res = await patientBookingService.capLaiLienKet({
-        maTraCuu: resendMaTraCuu.trim(),
-        soDienThoai: resendPhone,
-      });
-      if (!res.thanhCong) throw new Error(res.thongDiep);
-      setResendSuccess(
-        vi
-          ? "Nếu thông tin khớp, liên kết phiếu khám sẽ được gửi đến email đã dùng khi đặt lịch."
-          : "If the information matches, the appointment link will be sent to the email used when booking.",
-      );
-    } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { thongDiep?: string } } }).response
-          ?.data?.thongDiep ||
-        (err instanceof Error
-          ? err.message
-          : vi
-            ? "Không thể gửi lại liên kết. Vui lòng kiểm tra mã tra cứu và số điện thoại."
-            : "Failed to resend link. Please check the lookup code and phone number.");
-      setResendError(msg);
-    } finally {
-      setResendBusy(false);
     }
   };
 
@@ -271,6 +231,8 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
     );
 
   const statusBadge = getStatusBadge(ticket.trangThai);
+  const contactPhone = ticket.benhNhan.soDienThoai ?? ticket.nguoiGiamHo?.soDienThoai ?? null;
+  const hasContact = Boolean(contactPhone || ticket.benhNhan.email);
 
   return (
     <main className="mx-auto max-w-xl px-4 py-8 text-slate-800">
@@ -403,6 +365,18 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
               <dt className="text-xs text-slate-500">{vi ? "Lý do khám" : "Reason"}</dt>
               <dd className="mt-1 text-slate-700">{ticket.lyDoKham || (vi ? "Chưa cung cấp" : "Not provided")}</dd>
             </div>
+            {contactPhone && (
+              <div>
+                <dt className="text-xs text-slate-500">{vi ? "Số điện thoại liên hệ" : "Contact phone"}</dt>
+                <dd className="mt-1 font-semibold text-slate-800 tabular-nums">{contactPhone}</dd>
+              </div>
+            )}
+            {ticket.benhNhan.email && (
+              <div>
+                <dt className="text-xs text-slate-500">{vi ? "Email nhận thông báo" : "Notification email"}</dt>
+                <dd className="mt-1 font-semibold text-slate-800 break-all">{ticket.benhNhan.email}</dd>
+              </div>
+            )}
           </dl>
         </section>
 
@@ -575,21 +549,40 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
                     </a>
                   )}
 
-                  <button
-                    type="button"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
-                    onClick={() => {
-                      setResendSuccess("");
-                      setResendError("");
-                      setResendMaTraCuu(ticket.maTraCuu);
-                      setShowResendModal(true);
-                    }}
-                    title={vi ? "Nhận lại link phiếu khám qua email" : "Resend ticket link to email"}
-                  >
-                    <Mail size={14} className="text-sky-700" />
-                    {vi ? "Gửi lại link" : "Email link"}
-                  </button>
+                  {hasContact && (
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-emerald-700"
+                      onClick={() => void resendLink.resend()}
+                      disabled={resendLink.busy || resendLink.secondsLeft > 0}
+                      aria-busy={resendLink.busy}
+                      title={
+                        vi
+                          ? "Gửi lại link phiếu khám qua SMS và email đã đăng ký"
+                          : "Resend the ticket link by SMS and email on file"
+                      }
+                    >
+                      {resendLink.busy ? (
+                        <Loader2 size={14} className="animate-spin text-sky-700" />
+                      ) : (
+                        <Send size={14} className="text-sky-700" />
+                      )}
+                      {resendLink.secondsLeft > 0
+                        ? vi
+                          ? `Gửi lại sau ${resendLink.secondsLeft}s`
+                          : `Resend in ${resendLink.secondsLeft}s`
+                        : vi
+                          ? "Gửi lại link"
+                          : "Resend link"}
+                    </button>
+                  )}
               </div>
+
+              {resendLink.error && (
+                <p role="alert" className="text-center text-xs font-semibold text-rose-700">
+                  {resendLink.error}
+                </p>
+              )}
 
               {ticket.hanHuyDoi && ticket.duocHuyDoi && (
                 <p className="text-center text-[11px] text-slate-400">
@@ -623,101 +616,6 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
           onClose={() => setIsRescheduleOpen(false)}
           onRescheduled={handleRescheduled}
         />
-      )}
-
-      {/* ─── Modal Cấp lại liên kết qua Email ─── */}
-      {showResendModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="rounded-lg bg-sky-100 p-2 text-sky-700">
-                  <Mail size={18} />
-                </div>
-                <h3 className="text-base font-bold text-slate-900">
-                  {vi ? "Gửi lại liên kết phiếu khám" : "Resend ticket link"}
-                </h3>
-              </div>
-              <button
-                type="button"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                onClick={() => setShowResendModal(false)}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <p className="text-xs text-slate-600 leading-relaxed">
-              {vi
-                ? "Nhập mã tra cứu và số điện thoại đã dùng khi đặt lịch. Nếu thông tin khớp, liên kết sẽ được gửi đến email của lịch hẹn."
-                : "Enter the lookup code and phone number used when booking. If they match, the link will be sent to the appointment email."}
-            </p>
-
-            {resendSuccess ? (
-              <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 flex items-start gap-2.5">
-                <CheckCircle2 size={18} className="text-emerald-600 flex-shrink-0 mt-0.5" />
-                <p>{resendSuccess}</p>
-              </div>
-            ) : (
-              <form onSubmit={(e) => void handleResendLink(e)} className="space-y-3.5">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    {vi ? "Số điện thoại đặt lịch" : "Booking Phone Number"}
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={resendPhone}
-                    onChange={(e) => setResendPhone(e.target.value)}
-                    placeholder="0912345678"
-                    pattern="^0\d{9}$"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs text-slate-900 focus:border-sky-500 focus:outline-hidden"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    {vi ? "Mã tra cứu" : "Lookup Code"}
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={resendMaTraCuu}
-                    onChange={(e) => setResendMaTraCuu(e.target.value.toUpperCase())}
-                    placeholder="ECL-20261025-4198"
-                    pattern="^ECL-\d{8}-\d{4}$"
-                    maxLength={17}
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-xs text-slate-900 focus:border-sky-500 focus:outline-hidden"
-                  />
-                </div>
-
-                {resendError && (
-                  <p role="alert" className="text-xs font-semibold text-rose-700">
-                    {resendError}
-                  </p>
-                )}
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-                    onClick={() => setShowResendModal(false)}
-                  >
-                    {vi ? "Hủy bỏ" : "Cancel"}
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={resendBusy}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-sky-700 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-sky-800 disabled:opacity-60 transition"
-                  >
-                    {resendBusy && <Loader2 size={13} className="animate-spin" />}
-                    {vi ? "Gửi liên kết" : "Send link"}
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
       )}
     </main>
   );

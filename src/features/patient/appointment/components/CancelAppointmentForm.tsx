@@ -6,7 +6,7 @@ import { patientBookingService } from "@/services/booking";
 
 type CancelAppointmentFormProps = {
   maPhieuKham: string;
-  /** Signed-in patient: cancels as the account owner. Guest: needs the contact phone. */
+  /** Signed-in patient: cancels as the account owner. Guest: the slip token is enough. */
   isPatientAccount: boolean;
   /** "inline": the slip's bordered box with its own title and ✕. "dialog": a Modal supplies both. */
   variant: "inline" | "dialog";
@@ -27,7 +27,6 @@ export function CancelAppointmentForm({
 }: CancelAppointmentFormProps) {
   const { lang, t } = useLanguage();
   const vi = lang === "vi";
-  const [phone, setPhone] = useState("");
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -47,7 +46,6 @@ export function CancelAppointmentForm({
             lyDo: reason || undefined,
           })
         : await patientBookingService.huyPhieuKhamKhach(maPhieuKham, {
-            soDienThoai: phone,
             lyDo: reason || undefined,
           });
       if (!response.thanhCong) throw new Error(response.thongDiep);
@@ -90,25 +88,6 @@ export function CancelAppointmentForm({
         </div>
       )}
 
-      {!isPatientAccount && (
-        <label className="grid gap-1 text-xs font-semibold text-slate-700">
-          {t({ en: "Contact phone *", vi: "Số điện thoại liên hệ *" })}
-          <input
-            className="rounded-lg border bg-white px-3 py-2 text-xs text-slate-800 outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
-            required
-            inputMode="numeric"
-            maxLength={10}
-            placeholder="VD: 0912345678"
-            value={phone}
-            onChange={(event) => setPhone(event.target.value.replace(/\D/g, ""))}
-            aria-label={t({
-              en: "Contact phone",
-              vi: "Số điện thoại liên hệ",
-            })}
-          />
-        </label>
-      )}
-
       <label className="grid gap-1 text-xs font-semibold text-slate-700">
         {t({
           en: "Reason (optional)",
@@ -128,6 +107,13 @@ export function CancelAppointmentForm({
           {error}
         </p>
       )}
+
+      <p className="text-xs text-slate-500">
+        {t({
+          en: "A cancellation confirmation will be sent by SMS and email.",
+          vi: "Xác nhận hủy sẽ được gửi qua SMS và email của lịch hẹn.",
+        })}
+      </p>
 
       <div className="flex justify-end gap-2 pt-2">
         <button

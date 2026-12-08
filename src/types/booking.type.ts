@@ -98,6 +98,8 @@ export interface BenhNhanPhieuKhamResponse {
 	gioiTinh: GioiTinh;
 	cccd: string | null;
 	soDienThoai: string | null;
+	/** Masked, e.g. d***@example.com; null when the appointment has no email. */
+	email: string | null;
 }
 
 export interface NguoiGiamHoPhieuKhamResponse {
@@ -693,12 +695,10 @@ export interface DoiLichRequest {
 	idLichLamViec?: number;
 	idChuyenKhoa?: number;
 	gioBatDauKhung: string;
-	soDienThoai?: string;
 }
 
 export interface HuyLichRequest {
 	lyDo?: string;
-	soDienThoai?: string;
 }
 
 export interface DanhGiaRequest {
@@ -951,8 +951,16 @@ export interface QuyTacDatLichResponse {
 }
 
 export interface CapLaiLienKetRequest {
-	maTraCuu: string;
+	/** Optional; omitted → the backend sends the most recently booked appointment for this phone. */
+	maTraCuu?: string;
+	/** Full contact phone used when booking (guardian's when there is one), 0 + 9 digits. */
 	soDienThoai: string;
+}
+
+/** Where the ticket link was resent. Both are masked; null when the appointment has no such channel. */
+export interface GuiLaiLienKetResponse {
+	soDienThoaiDaGui: string | null;
+	emailDaGui: string | null;
 }
 
 export interface TraCuuPhieuKhamTheoMaRequest {

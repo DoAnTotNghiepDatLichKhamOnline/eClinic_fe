@@ -12,6 +12,41 @@ import {
 } from "lucide-react";
 import type { AppointmentFormValues } from "./appointment.types";
 
+/** Booking lookup code printed on the slip and in emails (ECL-yyyyMMdd-nnnn); surrounding spaces allowed. */
+export const ECL_CODE_PATTERN = /^\s*ECL-\d{8}-\d{4}\s*$/i;
+
+/** What a scanned QR code on a ticket, record or confirmation email points to. */
+export type LookupQrTarget =
+  | { kind: "ticket"; token: string }
+  | { kind: "record"; path: string }
+  | { kind: "booking-code"; code: string }
+  | { kind: "unknown" };
+
+const LINK_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
+const PATIENT_CODE_PATTERN = /^BN[2-9A-HJ-NP-Z]{8}$/i;
+const LOOKUP_PATH_PATTERN = /\/(phieu-kham|ho-so|so-kham)\/([A-Za-z0-9_-]+)/;
+
+/**
+ * Reads a decoded QR text. Only the `/phieu-kham|ho-so|so-kham/<code>` path is used, never the host,
+ * so callers navigate inside the app and a QR code can never redirect to another site.
+ */
+export function parseLookupQr(text: string): LookupQrTarget {
+  const value = text.trim();
+  const match = LOOKUP_PATH_PATTERN.exec(value);
+  if (match) {
+    const [, segment, code] = match;
+    if (segment === "phieu-kham") {
+      return LINK_TOKEN_PATTERN.test(code) ? { kind: "ticket", token: code } : { kind: "unknown" };
+    }
+    const isRecordCode =
+      LINK_TOKEN_PATTERN.test(code) || (segment === "ho-so" && PATIENT_CODE_PATTERN.test(code));
+    return isRecordCode ? { kind: "record", path: `/${segment}/${code}` } : { kind: "unknown" };
+  }
+  if (LINK_TOKEN_PATTERN.test(value)) return { kind: "ticket", token: value };
+  if (ECL_CODE_PATTERN.test(value)) return { kind: "booking-code", code: value.toUpperCase() };
+  return { kind: "unknown" };
+}
+
 /**
  * Phán đoán chuyên khoa có phải là Nhi khoa hay không
  */

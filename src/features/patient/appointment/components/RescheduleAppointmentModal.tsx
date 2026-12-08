@@ -78,7 +78,6 @@ export function RescheduleAppointmentModal({
   });
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedSlot, setSelectedSlot] = useState<SelectedSlot | null>(null);
-  const [phone, setPhone] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -169,7 +168,6 @@ export function RescheduleAppointmentModal({
     setSelectedDate("");
     setSelectedSlot(null);
     setSubmitError("");
-    setPhone("");
   }, [isOpen, ticket.maPhieuKham]);
 
   const changeMonth = (amount: number) => {
@@ -191,19 +189,10 @@ export function RescheduleAppointmentModal({
       );
       return;
     }
-    if (!isPatientAccount && !phone.trim()) {
-      setSubmitError(
-        lang === "vi"
-          ? "Vui lòng nhập số điện thoại liên hệ đã dùng khi đặt lịch."
-          : "Enter the contact phone number used when booking.",
-      );
-      return;
-    }
 
     const request: DoiLichRequest = {
       idLichLamViec: selectedSlot.idLichLamViec,
       gioBatDauKhung: selectedSlot.gioBatDauKhung,
-      ...(!isPatientAccount ? { soDienThoai: phone.trim() } : {}),
     };
 
     setIsSubmitting(true);
@@ -302,25 +291,6 @@ export function RescheduleAppointmentModal({
             </p>
           </div>
         </section>
-
-        {!isPatientAccount && (
-          <label className="grid gap-1.5 text-xs font-semibold text-slate-700">
-            {lang === "vi"
-              ? "Số điện thoại liên hệ đã dùng khi đặt lịch"
-              : "Contact phone used when booking"}
-            <input
-              type="tel"
-              inputMode="numeric"
-              autoComplete="tel"
-              required
-              value={phone}
-              onChange={(event) =>
-                setPhone(event.target.value.replace(/\D/g, ""))
-              }
-              className="rounded-lg border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-700/20"
-            />
-          </label>
-        )}
 
         <section
           aria-labelledby="reschedule-calendar-title"
@@ -580,8 +550,8 @@ export function RescheduleAppointmentModal({
         {selectedSlot && (
           <p className="rounded-lg border border-emerald-100 bg-emerald-50 px-3 py-2 text-xs text-emerald-900">
             {lang === "vi"
-              ? "Lịch khám hiện tại sẽ được thay thế ngay sau khi xác nhận đặt lại."
-              : "Your existing appointment will be replaced upon confirmation."}
+              ? "Lịch khám hiện tại sẽ được thay thế ngay sau khi xác nhận đặt lại. Xác nhận sẽ được gửi qua SMS và email của lịch hẹn."
+              : "Your existing appointment will be replaced upon confirmation. A confirmation will be sent by SMS and email."}
           </p>
         )}
 
