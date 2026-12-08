@@ -9,6 +9,7 @@ import {
   todayIso,
   type ProfileFieldDef,
   type ProfileFieldErrors,
+  type ProfileSectionId,
 } from "../doctorProfileFields";
 import { LanguageChecklist } from "./LanguageChecklist";
 
@@ -22,17 +23,28 @@ interface DoctorProfileFieldsProps {
   vi: boolean;
   /** Called when a control that fires no form `change` event (the date picker) is edited. */
   onEdit?: () => void;
+  /** Only these sections, in `PROFILE_SECTIONS` order; all of them when omitted. */
+  sections?: ProfileSectionId[];
 }
 
 /**
  * The bilingual profile sections, with no `<form>` and no button: render inside a
  * `grid gap-3 sm:grid-cols-2` container, VI on the left and EN on the right.
  */
-export function DoctorProfileFields({ initial, errors, vi, onEdit }: DoctorProfileFieldsProps) {
+export function DoctorProfileFields({
+  initial,
+  errors,
+  vi,
+  onEdit,
+  sections,
+}: DoctorProfileFieldsProps) {
   // Snapshot: a background refetch must not change the defaults under the user.
   const [snapshot] = useState(() => initial ?? null);
   const [licenseDate, setLicenseDate] = useState(snapshot?.ngayCapGiayPhep ?? "");
   const idPrefix = useId();
+  const shownSections = sections
+    ? PROFILE_SECTIONS.filter((section) => sections.includes(section.id))
+    : PROFILE_SECTIONS;
 
   const textOf = (field: ProfileFieldDef) => {
     const value = snapshot?.[field.name as keyof HoSoBacSiQuanTriResponse];
@@ -106,7 +118,7 @@ export function DoctorProfileFields({ initial, errors, vi, onEdit }: DoctorProfi
 
   return (
     <>
-      {PROFILE_SECTIONS.map((section, index) => (
+      {shownSections.map((section, index) => (
         <Fragment key={section.id}>
           <h4
             className={`text-[11px] font-semibold uppercase tracking-wider text-slate-500 sm:col-span-2 ${

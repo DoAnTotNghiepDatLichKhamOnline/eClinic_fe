@@ -1,17 +1,26 @@
-import { useState, useEffect, useMemo, type FormEvent } from "react";
+import { useState, useMemo, type FormEvent } from "react";
 import {
   Stethoscope,
-  Activity,
   FileCheck2,
   Trash2,
   Save,
   Lock,
   History,
   AlertCircle,
-  ArrowUpDown,
 } from "lucide-react";
 import { VisitRecordPrintButton } from "@/shared/components/print/visit-record/VisitRecordPrintButton";
 import { useDoctorVisitPrintData } from "../hooks/useDoctorVisitPrintData";
+import { useExamDraft } from "../hooks/useExamDraft";
+import { snapshotFromHoSo, useClinicalExamState } from "../hooks/useClinicalExamState";
+import { formatDraftTime } from "../examDraft.utils";
+import { ExamDraftBanner } from "./ExamDraftBanner";
+import { ExamActionBar } from "./ExamActionBar";
+import { VitalSignsFields } from "./VitalSignsFields";
+import {
+  PrescriptionFilterBar,
+  type PrescriptionFilter,
+  type PrescriptionSort,
+} from "./PrescriptionFilterBar";
 import { useQuery } from "@tanstack/react-query";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { notifyAuth } from "@/utils/authNotification";
@@ -20,12 +29,8 @@ import type {
   HoSoKhamResponse,
   GhiKetQuaKhamRequest,
   DongThuocChiTiet,
-  Icd10Item,
   ThuocGoiYItem,
 } from "@/types/consultation.type";
-
-type PrescriptionFilter = "ALL" | "BHYT" | "NON_BHYT";
-type PrescriptionSort = "DEFAULT" | "BHYT_FIRST" | "NAME_ASC";
 
 interface ClinicalExamFormProps {
   hoSoKham: HoSoKhamResponse;
@@ -58,49 +63,31 @@ export function ClinicalExamForm({
   // Ghi mới kết quả khám cần đủ giấy tờ tuỳ thân (backend chặn cùng quy tắc)
   const thieuDinhDanh = !isEdit && (hoSoKham.dinhDanhConThieu?.length ?? 0) > 0;
 
-  // Form states
-  const [lyDoKham, setLyDoKham] = useState(
-    ketQua?.lyDoKham || lichHen.lyDoKham || "",
-  );
-  const [khamLamSang, setKhamLamSang] = useState(ketQua?.khamLamSang || "");
-  const [chanDoan, setChanDoan] = useState(ketQua?.chanDoan || "");
-  const [chanDoanKemTheo, setChanDoanKemTheo] = useState(
-    ketQua?.chanDoanKemTheo || "",
-  );
-  const [ghiChu, setGhiChu] = useState(ketQua?.ghiChu || "");
-  const [ngayTaiKhamDeXuat, setNgayTaiKhamDeXuat] = useState(
-    ketQua?.ngayTaiKhamDeXuat || "",
-  );
-  const [lyDoSua, setLyDoSua] = useState("");
-
-  // Sinh hiệu
-  const [vitals, setVitals] = useState({
-    mach: ketQua?.sinhHieu?.mach ? String(ketQua.sinhHieu.mach) : "",
-    nhietDo: ketQua?.sinhHieu?.nhietDo ? String(ketQua.sinhHieu.nhietDo) : "",
-    huyetApTamThu: ketQua?.sinhHieu?.huyetApTamThu
-      ? String(ketQua.sinhHieu.huyetApTamThu)
-      : "",
-    huyetApTamTruong: ketQua?.sinhHieu?.huyetApTamTruong
-      ? String(ketQua.sinhHieu.huyetApTamTruong)
-      : "",
-    nhipTho: ketQua?.sinhHieu?.nhipTho ? String(ketQua.sinhHieu.nhipTho) : "",
-    canNang: ketQua?.sinhHieu?.canNang ? String(ketQua.sinhHieu.canNang) : "",
-    chieuCao: ketQua?.sinhHieu?.chieuCao ? String(ketQua.sinhHieu.chieuCao) : "",
+  // Bản nháp cục bộ (localStorage) — đọc một lần trước khi khởi tạo state form
+  const draft = useExamDraft({
+    appointmentId: lichHen.id,
+    ketQuaPhienBan: ketQua?.phienBan,
+    enabled: canRecord && !isLocked,
   });
 
-  // ICD-10 Search
-  const [icdKeyword, setIcdKeyword] = useState(
-    ketQua?.icdChinh?.ma || ketQua?.maIcdChinh || "",
-  );
-  const [selectedIcd, setSelectedIcd] = useState<Icd10Item | null>(
-    ketQua?.icdChinh || null,
-  );
-  const [showIcdDropdown, setShowIcdDropdown] = useState(false);
+  // Form states (dữ liệu nháp bao phủ)
+  const form = useClinicalExamState(hoSoKham, draft.initialSnapshot);
+  const {
+    lyDoKham, setLyDoKham,
+    khamLamSang, setKhamLamSang,
+    chanDoan, setChanDoan,
+    chanDoanKemTheo, setChanDoanKemTheo,
+    ghiChu, setGhiChu,
+    ngayTaiKhamDeXuat, setNgayTaiKhamDeXuat,
+    lyDoSua, setLyDoSua,
+    vitals, setVitals,
+    icdKeyword, setIcdKeyword,
+    selectedIcd, setSelectedIcd,
+    prescriptionRows, setPrescriptionRows,
+  } = form;
 
-  // Đơn thuốc
-  const [prescriptionRows, setPrescriptionRows] = useState<DongThuocChiTiet[]>(
-    ketQua?.donThuoc || [],
-  );
+  // UI-only states (không lưu vào bản nháp)
+  const [showIcdDropdown, setShowIcdDropdown] = useState(false);
   const [medicineKeyword, setMedicineKeyword] = useState("");
   const [showMedicineDropdown, setShowMedicineDropdown] = useState(false);
   const [prescriptionFilter, setPrescriptionFilter] =
@@ -108,12 +95,6 @@ export function ClinicalExamForm({
   const [prescriptionSort, setPrescriptionSort] =
     useState<PrescriptionSort>("DEFAULT");
 
-  const countBhyt = prescriptionRows.filter(
-    (row) => row.coBaoHiem === true,
-  ).length;
-  const countNonBhyt = prescriptionRows.filter(
-    (row) => row.coBaoHiem === false,
-  ).length;
   const formatVnd = useMemo(
     () =>
       new Intl.NumberFormat(lang === "vi" ? "vi-VN" : "en-US", {
@@ -146,34 +127,37 @@ export function ClinicalExamForm({
     return list;
   }, [prescriptionRows, prescriptionFilter, prescriptionSort, lang]);
 
-  // Sync when hoSoKham changes
-  useEffect(() => {
-    setLyDoKham(ketQua?.lyDoKham || lichHen.lyDoKham || "");
-    setKhamLamSang(ketQua?.khamLamSang || "");
-    setChanDoan(ketQua?.chanDoan || "");
-    setChanDoanKemTheo(ketQua?.chanDoanKemTheo || "");
-    setGhiChu(ketQua?.ghiChu || "");
-    setNgayTaiKhamDeXuat(ketQua?.ngayTaiKhamDeXuat || "");
-    setLyDoSua("");
-    setVitals({
-      mach: ketQua?.sinhHieu?.mach ? String(ketQua.sinhHieu.mach) : "",
-      nhietDo: ketQua?.sinhHieu?.nhietDo ? String(ketQua.sinhHieu.nhietDo) : "",
-      huyetApTamThu: ketQua?.sinhHieu?.huyetApTamThu
-        ? String(ketQua.sinhHieu.huyetApTamThu)
-        : "",
-      huyetApTamTruong: ketQua?.sinhHieu?.huyetApTamTruong
-        ? String(ketQua.sinhHieu.huyetApTamTruong)
-        : "",
-      nhipTho: ketQua?.sinhHieu?.nhipTho ? String(ketQua.sinhHieu.nhipTho) : "",
-      canNang: ketQua?.sinhHieu?.canNang ? String(ketQua.sinhHieu.canNang) : "",
-      chieuCao: ketQua?.sinhHieu?.chieuCao
-        ? String(ketQua.sinhHieu.chieuCao)
-        : "",
-    });
-    setIcdKeyword(ketQua?.icdChinh?.ma || ketQua?.maIcdChinh || "");
-    setSelectedIcd(ketQua?.icdChinh || null);
-    setPrescriptionRows(ketQua?.donThuoc || []);
-  }, [ketQua, lichHen]);
+  // Lưu tạm: ghi toàn bộ state form vào localStorage của trình duyệt
+  const handleSaveDraft = () => {
+    if (draft.save(form.snapshot)) {
+      const time = formatDraftTime(new Date().toISOString(), lang);
+      notifyAuth(
+        "info",
+        lang === "vi" ? "Lưu tạm thành công" : "Draft saved",
+        lang === "vi"
+          ? `Đã lưu tạm dữ liệu ca khám vào máy lúc ${time}.`
+          : `Consultation draft saved on this device at ${time}.`,
+      );
+    } else {
+      notifyAuth(
+        "error",
+        lang === "vi" ? "Không thể lưu tạm" : "Draft not saved",
+        lang === "vi"
+          ? "Trình duyệt không cho phép lưu dữ liệu (hết dung lượng hoặc chế độ riêng tư)."
+          : "The browser refused to store the draft (storage full or private mode).",
+      );
+    }
+  };
+
+  const handleRestoreDraft = () => {
+    const data = draft.restore();
+    if (data) form.applySnapshot(data);
+  };
+
+  const handleDiscardDraft = () => {
+    draft.discard();
+    form.applySnapshot(snapshotFromHoSo(hoSoKham));
+  };
 
   // Queries for autocomplete
   const icdQuery = useQuery({
@@ -228,6 +212,11 @@ export function ClinicalExamForm({
   const handleRemoveMedicine = (idThuoc: number) => {
     setPrescriptionRows((prev) => prev.filter((r) => r.idThuoc !== idThuoc));
   };
+
+  const updateRow = (idThuoc: number, patch: Partial<DongThuocChiTiet>) =>
+    setPrescriptionRows((prev) =>
+      prev.map((r) => (r.idThuoc === idThuoc ? { ...r, ...patch } : r)),
+    );
 
   // Submit Handler with full validation
   const handleSubmit = async (e: FormEvent) => {
@@ -380,7 +369,9 @@ export function ClinicalExamForm({
       phienBan: isEdit ? (ketQua?.phienBan ?? 1) : undefined,
     };
 
+    // Lưu thất bại sẽ ném lỗi trước dòng clear(), nên bản nháp được giữ lại
     await onSaveExamResult(payload, isEdit);
+    draft.clear();
     onSaveSuccess?.();
   };
 
@@ -464,6 +455,13 @@ export function ClinicalExamForm({
         </div>
       )}
 
+      <ExamDraftBanner
+        status={draft.status}
+        savedAt={draft.savedAt}
+        onRestore={handleRestoreDraft}
+        onDiscard={handleDiscardDraft}
+      />
+
       <form
         id="clinical-exam-form"
         onSubmit={handleSubmit}
@@ -490,150 +488,12 @@ export function ClinicalExamForm({
         </div>
 
         {/* 2. Chỉ số sinh hiệu (Vital Signs) */}
-        <div className="p-4 bg-slate-50/70 rounded-xl border border-slate-200/70">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xs font-bold text-slate-800 flex items-center gap-2">
-              <Activity className="w-4 h-4 text-teal-600" />
-              {lang === "vi" ? "Chỉ số sinh hiệu (Vitals)" : "Vital Signs"}
-            </h3>
-            {(hoSoBenhNhan.tuoi ?? 0) < 6 && (
-              <span className="text-[11px] font-bold text-amber-700 bg-amber-100/70 px-2 py-0.5 rounded border border-amber-300">
-                {lang === "vi"
-                  ? "Trẻ < 72 tháng: Bắt buộc cân nặng nếu kê đơn thuốc"
-                  : "Child < 6yo: Body weight required for Rx"}
-              </span>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-4 2xl:grid-cols-7 gap-2.5">
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
-                {lang === "vi" ? "Mạch (l/ph)" : "Pulse (bpm)"}
-              </label>
-              <input
-                type="number"
-                min="20"
-                max="250"
-                disabled={isLocked || !canRecord}
-                placeholder="75"
-                value={vitals.mach}
-                onChange={(e) => setVitals({ ...vitals, mach: e.target.value })}
-                className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-200 bg-white focus:ring-1 focus:ring-teal-500 outline-none disabled:bg-slate-100"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
-                {lang === "vi" ? "Nhiệt độ (°C)" : "Temp (°C)"}
-              </label>
-              <input
-                type="number"
-                step="0.1"
-                min="30"
-                max="45"
-                disabled={isLocked || !canRecord}
-                placeholder="37.0"
-                value={vitals.nhietDo}
-                onChange={(e) =>
-                  setVitals({ ...vitals, nhietDo: e.target.value })
-                }
-                className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-200 bg-white focus:ring-1 focus:ring-teal-500 outline-none disabled:bg-slate-100"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
-                {lang === "vi" ? "HA Tâm thu" : "BP Systolic"}
-              </label>
-              <input
-                type="number"
-                min="50"
-                max="300"
-                disabled={isLocked || !canRecord}
-                placeholder="120"
-                value={vitals.huyetApTamThu}
-                onChange={(e) =>
-                  setVitals({ ...vitals, huyetApTamThu: e.target.value })
-                }
-                className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-200 bg-white focus:ring-1 focus:ring-teal-500 outline-none disabled:bg-slate-100"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
-                {lang === "vi" ? "HA Tâm trương" : "BP Diastolic"}
-              </label>
-              <input
-                type="number"
-                min="20"
-                max="200"
-                disabled={isLocked || !canRecord}
-                placeholder="80"
-                value={vitals.huyetApTamTruong}
-                onChange={(e) =>
-                  setVitals({ ...vitals, huyetApTamTruong: e.target.value })
-                }
-                className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-200 bg-white focus:ring-1 focus:ring-teal-500 outline-none disabled:bg-slate-100"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
-                {lang === "vi" ? "Nhịp thở (l/ph)" : "Breathing (/min)"}
-              </label>
-              <input
-                type="number"
-                min="5"
-                max="80"
-                disabled={isLocked || !canRecord}
-                placeholder="18"
-                value={vitals.nhipTho}
-                onChange={(e) =>
-                  setVitals({ ...vitals, nhipTho: e.target.value })
-                }
-                className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-200 bg-white focus:ring-1 focus:ring-teal-500 outline-none disabled:bg-slate-100"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
-                {lang === "vi" ? "Cân nặng (kg)" : "Weight (kg)"}
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0.3"
-                max="400"
-                disabled={isLocked || !canRecord}
-                placeholder="60"
-                value={vitals.canNang}
-                onChange={(e) =>
-                  setVitals({ ...vitals, canNang: e.target.value })
-                }
-                className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-200 bg-white focus:ring-1 focus:ring-teal-500 outline-none disabled:bg-slate-100"
-              />
-            </div>
-
-            <div>
-              <label className="block text-[11px] font-medium text-slate-600 mb-0.5">
-                {lang === "vi" ? "Chiều cao (cm)" : "Height (cm)"}
-              </label>
-              <input
-                type="number"
-                step="0.1"
-                min="20"
-                max="250"
-                disabled={isLocked || !canRecord}
-                placeholder="165"
-                value={vitals.chieuCao}
-                onChange={(e) =>
-                  setVitals({ ...vitals, chieuCao: e.target.value })
-                }
-                className="w-full px-2.5 py-1.5 text-xs rounded border border-slate-200 bg-white focus:ring-1 focus:ring-teal-500 outline-none disabled:bg-slate-100"
-              />
-            </div>
-          </div>
-        </div>
+        <VitalSignsFields
+          vitals={vitals}
+          onChange={(field, value) => setVitals((prev) => ({ ...prev, [field]: value }))}
+          disabled={isLocked || !canRecord}
+          showChildWeightHint={(hoSoBenhNhan.tuoi ?? 0) < 6}
+        />
 
         {/* 3. Khám lâm sàng */}
         <div>
@@ -787,69 +647,13 @@ export function ClinicalExamForm({
             </div>
 
             {/* Bộ lọc & Sắp xếp theo BHYT */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex rounded-lg bg-white border border-slate-200 p-0.5 text-[11px]">
-                <button
-                  type="button"
-                  aria-pressed={prescriptionFilter === "ALL"}
-                  onClick={() => setPrescriptionFilter("ALL")}
-                  className={`px-2 py-1 rounded font-semibold transition ${
-                    prescriptionFilter === "ALL"
-                      ? "bg-teal-600 text-white"
-                      : "text-slate-600 hover:text-slate-900"
-                  } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500`}
-                >
-                  {lang === "vi" ? `Tất cả (${prescriptionRows.length})` : `All (${prescriptionRows.length})`}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={prescriptionFilter === "BHYT"}
-                  onClick={() => setPrescriptionFilter("BHYT")}
-                  className={`px-2 py-1 rounded font-semibold transition ${
-                    prescriptionFilter === "BHYT"
-                      ? "bg-emerald-600 text-white"
-                      : "text-slate-600 hover:text-slate-900"
-                  } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500`}
-                >
-                  {lang === "vi" ? `BHYT (${countBhyt})` : `Covered (${countBhyt})`}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={prescriptionFilter === "NON_BHYT"}
-                  onClick={() => setPrescriptionFilter("NON_BHYT")}
-                  className={`px-2 py-1 rounded font-semibold transition ${
-                    prescriptionFilter === "NON_BHYT"
-                      ? "bg-slate-700 text-white"
-                      : "text-slate-600 hover:text-slate-900"
-                  } focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500`}
-                >
-                  {lang === "vi" ? `Khác (${countNonBhyt})` : `Non-covered (${countNonBhyt})`}
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1 bg-white border border-slate-200 rounded-lg px-2 py-1 text-[11px]">
-                <ArrowUpDown size={12} className="text-slate-400" />
-                <select
-                  aria-label={lang === "vi" ? "Sắp xếp thuốc" : "Sort medications"}
-                  value={prescriptionSort}
-                  onChange={(e) => {
-                    const sort = e.currentTarget.value;
-                    if (
-                      sort === "DEFAULT" ||
-                      sort === "BHYT_FIRST" ||
-                      sort === "NAME_ASC"
-                    ) {
-                      setPrescriptionSort(sort);
-                    }
-                  }}
-                  className="bg-transparent text-slate-700 font-semibold outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-teal-500"
-                >
-                  <option value="DEFAULT">{lang === "vi" ? "Sắp xếp: Mặc định" : "Sort: Default"}</option>
-                  <option value="BHYT_FIRST">{lang === "vi" ? "Ưu tiên BHYT trước" : "Insurance first"}</option>
-                  <option value="NAME_ASC">{lang === "vi" ? "Tên thuốc (A-Z)" : "Name (A-Z)"}</option>
-                </select>
-              </div>
-            </div>
+            <PrescriptionFilterBar
+              rows={prescriptionRows}
+              filter={prescriptionFilter}
+              onFilterChange={setPrescriptionFilter}
+              sort={prescriptionSort}
+              onSortChange={setPrescriptionSort}
+            />
           </div>
 
           {/* Autocomplete tìm thuốc */}
@@ -976,14 +780,7 @@ export function ClinicalExamForm({
                           type="text"
                           disabled={isLocked || !canRecord}
                           value={row.lieuDung || ""}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setPrescriptionRows((prev) =>
-                              prev.map((r) =>
-                                r.idThuoc === row.idThuoc ? { ...r, lieuDung: val } : r,
-                              ),
-                            );
-                          }}
+                          onChange={(e) => updateRow(row.idThuoc, { lieuDung: e.target.value })}
                           className="w-full px-2 py-1 text-xs rounded border border-slate-200 outline-none"
                         />
                       </td>
@@ -996,16 +793,9 @@ export function ClinicalExamForm({
                           step="1"
                           disabled={isLocked || !canRecord}
                           value={row.soLanMoiNgay || 1}
-                          onChange={(e) => {
-                            const times = Math.max(1, Number(e.target.value));
-                            setPrescriptionRows((prev) =>
-                              prev.map((r) =>
-                                r.idThuoc === row.idThuoc
-                                  ? { ...r, soLanMoiNgay: times }
-                                  : r,
-                              ),
-                            );
-                          }}
+                          onChange={(e) =>
+                            updateRow(row.idThuoc, { soLanMoiNgay: Math.max(1, Number(e.target.value)) })
+                          }
                           className="w-full px-2 py-1 text-xs rounded border border-slate-200 outline-none"
                         />
                       </td>
@@ -1017,16 +807,9 @@ export function ClinicalExamForm({
                           max={maxAllowedDays}
                           disabled={isLocked || !canRecord}
                           value={row.soNgayDung}
-                          onChange={(e) => {
-                            const days = Math.max(1, Number(e.target.value));
-                            setPrescriptionRows((prev) =>
-                              prev.map((r) =>
-                                r.idThuoc === row.idThuoc
-                                  ? { ...r, soNgayDung: days }
-                                  : r,
-                              ),
-                            );
-                          }}
+                          onChange={(e) =>
+                            updateRow(row.idThuoc, { soNgayDung: Math.max(1, Number(e.target.value)) })
+                          }
                           className="w-full px-2 py-1 text-xs rounded border border-slate-200 outline-none"
                         />
                       </td>
@@ -1038,14 +821,9 @@ export function ClinicalExamForm({
                             min="1"
                             disabled={isLocked || !canRecord}
                             value={row.soLuong}
-                            onChange={(e) => {
-                              const qty = Math.max(1, Number(e.target.value));
-                              setPrescriptionRows((prev) =>
-                                prev.map((r) =>
-                                  r.idThuoc === row.idThuoc ? { ...r, soLuong: qty } : r,
-                                ),
-                              );
-                            }}
+                            onChange={(e) =>
+                              updateRow(row.idThuoc, { soLuong: Math.max(1, Number(e.target.value)) })
+                            }
                             className="w-16 px-2 py-1 text-xs rounded border border-slate-200 outline-none"
                           />
                           <span className="text-[11px] text-slate-500">
@@ -1069,14 +847,7 @@ export function ClinicalExamForm({
                             lang === "vi" ? "Cách dùng..." : "Instructions..."
                           }
                           value={row.ghiChuSuDung || ""}
-                          onChange={(e) => {
-                            const val = e.target.value;
-                            setPrescriptionRows((prev) =>
-                              prev.map((r) =>
-                                r.idThuoc === row.idThuoc ? { ...r, ghiChuSuDung: val } : r,
-                              ),
-                            );
-                          }}
+                          onChange={(e) => updateRow(row.idThuoc, { ghiChuSuDung: e.target.value })}
                           className="w-full px-2 py-1 text-xs rounded border border-slate-200 outline-none"
                         />
                       </td>
@@ -1190,6 +961,20 @@ export function ClinicalExamForm({
           </div>
         )}
       </form>
+
+      <ExamActionBar
+        soThuTu={lichHen.soThuTu}
+        hoTen={hoSoBenhNhan.hoTen}
+        isEdit={isEdit}
+        isLocked={isLocked}
+        canRecord={canRecord}
+        thieuDinhDanh={thieuDinhDanh}
+        isSaving={isSaving}
+        printData={printData}
+        isPrintDataLoading={isPrintDataLoading}
+        draftSavedAt={draft.savedAt}
+        onSaveDraft={handleSaveDraft}
+      />
     </div>
   );
 }

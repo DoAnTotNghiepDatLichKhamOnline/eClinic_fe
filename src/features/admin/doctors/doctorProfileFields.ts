@@ -1,4 +1,4 @@
-import type { CapNhatHoSoBacSiRequest } from "@/types/catalog.type";
+import type { CapNhatHoSoBacSiRequest, CapNhatHoSoBacSiToiRequest } from "@/types/catalog.type";
 
 /**
  * Every profile field the admin save sends. The backend overwrites all of them on each save,
@@ -123,6 +123,35 @@ export const PROFILE_FIELDS: ProfileFieldDef[] = [
     label: { vi: "Ngôn ngữ khám", en: "Consultation Languages" },
   },
 ];
+
+/** The sections a doctor edits on their own profile; the rest (degree, license, certificates) is admin-only. */
+export const SELF_EDITABLE_SECTIONS: ProfileSectionId[] = ["intro", "expertise", "awards", "languages"];
+
+export type SelfProfileFieldsValue = Required<Omit<CapNhatHoSoBacSiToiRequest, "phienBan">>;
+
+/**
+ * The doctor's own save: exactly the keys of `CapNhatHoSoCuaToiRequest`. The backend overwrites
+ * each one, so `Required` makes the compiler insist on every key.
+ */
+export function pickSelfProfileFields(value: ProfileFieldsValue): SelfProfileFieldsValue {
+  return {
+    gioiThieuNgan: value.gioiThieuNgan,
+    gioiThieuNganEn: value.gioiThieuNganEn,
+    tieuSu: value.tieuSu,
+    tieuSuEn: value.tieuSuEn,
+    ngonNguKham: value.ngonNguKham,
+    quaTrinhDaoTao: value.quaTrinhDaoTao,
+    quaTrinhDaoTaoEn: value.quaTrinhDaoTaoEn,
+    quaTrinhCongTac: value.quaTrinhCongTac,
+    quaTrinhCongTacEn: value.quaTrinhCongTacEn,
+    linhVucKhamChua: value.linhVucKhamChua,
+    linhVucKhamChuaEn: value.linhVucKhamChuaEn,
+    giaiThuong: value.giaiThuong,
+    giaiThuongEn: value.giaiThuongEn,
+    congTrinhNghienCuu: value.congTrinhNghienCuu,
+    congTrinhNghienCuuEn: value.congTrinhNghienCuuEn,
+  };
+}
 
 export const getFieldHint = (field: ProfileFieldDef): Bilingual | undefined =>
   field.hint ?? (field.kind === "lines" ? LINES_HINT : undefined);

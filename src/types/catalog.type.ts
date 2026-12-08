@@ -260,6 +260,12 @@ export interface CapNhatHoSoBacSiToiRequest {
   tieuSu?: string | null;
   tieuSuEn?: string | null;
   ngonNguKham?: string[];
+  quaTrinhDaoTao?: string[];
+  quaTrinhDaoTaoEn?: string[];
+  quaTrinhCongTac?: string[];
+  quaTrinhCongTacEn?: string[];
+  linhVucKhamChua?: string[];
+  linhVucKhamChuaEn?: string[];
   giaiThuong?: string[];
   giaiThuongEn?: string[];
   congTrinhNghienCuu?: string[];
