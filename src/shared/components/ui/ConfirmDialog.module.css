@@ -71,9 +71,23 @@
   padding-left: 58px;
 }
 
+.error {
+  margin: 0 0 0 58px;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d92d20;
+  background-color: #fee4e2;
+  border-radius: 8px;
+}
+
 @media (max-width: 640px) {
   .message {
     padding-left: 0;
+  }
+
+  .error {
+    margin-left: 0;
   }
 }
 

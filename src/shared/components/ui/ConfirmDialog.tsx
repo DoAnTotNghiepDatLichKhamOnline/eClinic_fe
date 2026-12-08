@@ -15,6 +15,8 @@ export interface ConfirmDialogProps {
   icon?: ReactNode;
   confirmIcon?: ReactNode;
   isLoading?: boolean;
+  /** A failure the user must act on: shown inside the dialog, under the message. */
+  error?: string | null;
   onConfirm: () => void;
   onCancel: () => void;
 }
@@ -29,6 +31,7 @@ export function ConfirmDialog({
   icon,
   confirmIcon,
   isLoading = false,
+  error,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
@@ -66,6 +69,11 @@ export function ConfirmDialog({
             <h3 className={styles.title}>{title}</h3>
           </div>
           <p className={styles.message}>{message}</p>
+          {error && (
+            <p role="alert" className={styles.error}>
+              {error}
+            </p>
+          )}
         </div>
 
         {/* Nút hành động */}

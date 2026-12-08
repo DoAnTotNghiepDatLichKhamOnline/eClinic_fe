@@ -174,6 +174,11 @@ export function useIdentityActions() {
     },
   });
 
+  // Không đổi dữ liệu nào đang hiển thị nên không invalidate
+  const guiLienKetDatLaiMatKhauMutation = useMutation({
+    mutationFn: (id: number) => userAdminService.guiLienKetDatLaiMatKhau(id),
+  });
+
   const xoaTaiKhoanMutation = useMutation({
     mutationFn: (id: number) => userAdminService.xoaTaiKhoan(id),
     onSuccess: () => {
@@ -214,6 +219,7 @@ export function useIdentityActions() {
 
     // Quản trị viên
     capNhatTrangThaiTaiKhoan: capNhatTrangThaiTaiKhoanMutation.mutateAsync,
+    guiLienKetDatLaiMatKhau: guiLienKetDatLaiMatKhauMutation.mutateAsync,
     xoaTaiKhoan: xoaTaiKhoanMutation.mutateAsync,
   };
 }

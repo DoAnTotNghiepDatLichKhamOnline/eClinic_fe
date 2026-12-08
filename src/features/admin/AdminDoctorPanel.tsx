@@ -40,8 +40,10 @@ export function AdminDoctorPanel() {
   // Switching tabs drops the other tab's URL filters (the reviews tab's r* params).
   const setTab = (value: DoctorTab) =>
     setSearchParams(value === "reviews" ? { tab: "reviews" } : {});
-  const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
+  // `?q=` seeds the search, e.g. from the doctor box in Quản lý tài khoản's lock modal.
+  const initialQuery = searchParams.get("q") ?? "";
+  const [query, setQuery] = useState(initialQuery);
+  const [debouncedQuery, setDebouncedQuery] = useState(initialQuery);
   const [specialtyFilter, setSpecialtyFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [page, setPage] = useState(0);
@@ -50,7 +52,23 @@ export function AdminDoctorPanel() {
   const { error, message, fail, notifySuccess } = useDoctorPanelFeedback(vi);
   const workStatus = useDoctorWorkStatus();
   const [deactivatingDoctor, setDeactivatingDoctor] = useState<DeactivationTarget | null>(null);
-  const [isAddDoctorOpen, setIsAddDoctorOpen] = useState(false);
+  // `?add=1` opens the add form, e.g. from "Thêm bác sĩ" in Quản lý tài khoản.
+  const [isAddDoctorOpen, setIsAddDoctorOpen] = useState(
+    () => searchParams.get("add") === "1",
+  );
+  const closeAddDoctor = () => {
+    setIsAddDoctorOpen(false);
+    if (searchParams.has("add")) {
+      setSearchParams(
+        (prev) => {
+          const next = new URLSearchParams(prev);
+          next.delete("add");
+          return next;
+        },
+        { replace: true },
+      );
+    }
+  };
   const [reactivatingDoctor, setReactivatingDoctor] = useState<BacSiQuanTriResponse | null>(null);
   const [isReactivating, setIsReactivating] = useState(false);
   const [justAdded, setJustAdded] = useState<HoSoBacSiQuanTriResponse | null>(null);
@@ -439,7 +457,7 @@ export function AdminDoctorPanel() {
       {isAddDoctorOpen && (
         <AddDoctorModal
           vi={vi}
-          onClose={() => setIsAddDoctorOpen(false)}
+          onClose={closeAddDoctor}
           onAdded={setJustAdded}
           notifySuccess={notifySuccess}
         />

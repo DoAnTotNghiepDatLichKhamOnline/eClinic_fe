@@ -23,6 +23,12 @@ export const userAdminService = {
     return res.data;
   },
 
+  /** Gửi liên kết đặt lại mật khẩu tới email của tài khoản; 429 kèm số phút chờ nếu vừa gửi. */
+  guiLienKetDatLaiMatKhau: async (id: number) => {
+    const res = await axiosClient.post<ApiResponse<void>>(`/api/users/${id}/password-reset-link`);
+    return res.data;
+  },
+
   xoaTaiKhoan: async (id: number) => {
     const res = await axiosClient.delete<ApiResponse<void>>(`/api/users/${id}`);
     return res.data;
