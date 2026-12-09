@@ -217,7 +217,26 @@
 }
 
 @media (max-width: 480px) {
+  .trigger {
+    width: 42px;
+    min-width: 42px;
+    justify-content: center;
+    padding: 4px;
+  }
+
   .triggerName {
-    max-width: 112px;
+    display: none;
+  }
+
+  .caret {
+    display: none;
+  }
+
+  .menu {
+    position: fixed;
+    top: 74px;
+    right: 8px;
+    width: min(340px, calc(100vw - 16px));
+    max-height: calc(100dvh - 82px);
   }
 }
