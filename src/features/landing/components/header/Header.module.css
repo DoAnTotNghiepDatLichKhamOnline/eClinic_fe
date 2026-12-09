@@ -260,6 +260,21 @@
   }
 }
 
+@media (max-width: 1024px) {
+  .row {
+    min-width: 0;
+  }
+
+  .nav {
+    gap: 12px;
+    margin-right: 12px;
+  }
+
+  .actions {
+    gap: 10px;
+  }
+}
+
 @media (max-width: 768px) {
   .row {
     height: 66px;
@@ -328,8 +343,9 @@
   }
 
   .nav.navOpen {
-    max-height: 420px;
+    max-height: calc(100dvh - 66px);
     padding: 8px 16px 18px;
+    overflow-y: auto;
   }
 
   .nav a {
@@ -352,5 +368,9 @@
     flex-shrink: 0;
     width: 36px;
     height: 36px;
+  }
+
+  .profile {
+    min-width: 0;
   }
 }
