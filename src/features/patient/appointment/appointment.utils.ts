@@ -256,6 +256,84 @@ export function readServiceTimeParams(search: string): ServiceTimeParams | null 
   };
 }
 
+/** Đặt lịch từ một lịch hẹn cũ: tái khám (lượt đã khám) hoặc đặt lại (lịch không đến). */
+export type VisitPrefillKind = "followup" | "rebook";
+
+export interface VisitBookingPathParams {
+  kind: VisitPrefillKind;
+  /** Token maPhieuKham (43 ký tự) của lịch hẹn gốc, không phải mã ECL. */
+  maPhieuKham: string;
+  idBacSi?: number | string | null;
+  idChuyenKhoa?: number | string | null;
+  /** Ngày khám mong muốn YYYY-MM-DD. */
+  ngay?: string | null;
+  /** Giờ bắt đầu mong muốn HH:mm. */
+  gio?: string | null;
+  /** Lấy ngày trống gần nhất của bác sĩ thay cho ngày hẹn tái khám. */
+  nearestDay?: boolean;
+}
+
+/**
+ * Link trang đặt lịch điền sẵn theo lịch hẹn cũ:
+ * /appointment?(followup|rebook)=<maPhieuKham>[&idBacSi][&idChuyenKhoa][&ngay][&gio][&somNhat=1]
+ */
+export function buildVisitBookingPath({
+  kind,
+  maPhieuKham,
+  idBacSi,
+  idChuyenKhoa,
+  ngay,
+  gio,
+  nearestDay,
+}: VisitBookingPathParams): string {
+  const params = new URLSearchParams();
+  params.set(kind, maPhieuKham);
+  const optional: [string, unknown][] = [
+    ["idBacSi", idBacSi],
+    ["idChuyenKhoa", idChuyenKhoa],
+    ["ngay", ngay],
+    ["gio", gio],
+  ];
+  optional.forEach(([key, value]) => {
+    if (value !== undefined && value !== null && String(value) !== "") {
+      params.set(key, String(value));
+    }
+  });
+  if (nearestDay) params.set("somNhat", "1");
+  return `/appointment?${params.toString()}`;
+}
+
+export interface VisitPrefillParams {
+  kind: VisitPrefillKind;
+  maPhieuKham: string;
+  /** Giờ mong muốn HH:mm, "" khi không có hoặc sai định dạng. */
+  preferredTime: string;
+  /** Ngày mong muốn YYYY-MM-DD, "" khi không có hoặc sai định dạng. */
+  date: string;
+  nearestDay: boolean;
+}
+
+/**
+ * Đọc marker followup= / rebook= của link đặt lịch theo lịch hẹn cũ; followup thắng khi có cả hai.
+ * Trả về null khi URL không có marker nào.
+ */
+export function readVisitPrefillParams(search: string): VisitPrefillParams | null {
+  const params = new URLSearchParams(search);
+  const followup = params.get("followup")?.trim() || "";
+  const rebook = params.get("rebook")?.trim() || "";
+  if (!followup && !rebook) return null;
+  const kind: VisitPrefillKind = followup ? "followup" : "rebook";
+  const gio = params.get("gio") || "";
+  const ngay = params.get("ngay") || "";
+  return {
+    kind,
+    maPhieuKham: followup || rebook,
+    preferredTime: /^\d{2}:\d{2}$/.test(gio) ? gio : "",
+    date: /^\d{4}-\d{2}-\d{2}$/.test(ngay) ? ngay : "",
+    nearestDay: kind === "rebook" || params.get("somNhat") === "1",
+  };
+}
+
 /**
  * Định dạng số điện thoại tách khoảng trắng dễ đọc (0912 345 678)
  */

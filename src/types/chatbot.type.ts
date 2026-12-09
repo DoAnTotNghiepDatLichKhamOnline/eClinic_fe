@@ -26,6 +26,30 @@ export interface LanKham {
   ngayTaiKhamDeXuat: string | null;
 }
 
+/** "Pick another date" button: the booking page prefilled from an old appointment (built with buildVisitBookingPath). */
+export interface ChatRebookPick {
+  /** Same values as VisitPrefillKind in appointment.utils. */
+  loai: "followup" | "rebook";
+  /** Token of the old appointment, not the ECL code. */
+  maPhieuKham: string;
+  maTraCuu: string | null;
+  idBacSi: number | null;
+  somNhat: boolean;
+}
+
+/** A proposed (not booked) slot for rebooking a missed appointment. Times are ISO. */
+export interface ChatRebookProposal {
+  maTraCuu: string | null;
+  idBacSi: number | null;
+  hoTenBacSi: string | null;
+  tenChuyenKhoa: string | null;
+  ngay: string;
+  gioBatDauKhung: string;
+  gioKetThucKhung: string | null;
+  tenPhong: string | null;
+  tang: string | null;
+}
+
 export interface ChatSuggestion {
   chuyenKhoa?: { id: number; ten: string } | null;
   bacSi?: Array<{
@@ -52,6 +76,9 @@ export interface ChatSuggestion {
   }>;
   lichHenCuaToi?: LichHenCuaToi[] | null;
   lanKham?: LanKham[] | null;
+  lichHenDaDat?: LichHenCuaToi | null;
+  chonNgayKhac?: ChatRebookPick | null;
+  deXuatDatLai?: ChatRebookProposal | null;
 }
 
 export interface ChatMessage {
