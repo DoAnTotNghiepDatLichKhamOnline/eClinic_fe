@@ -12,7 +12,7 @@ interface SectionCardProps {
 }
 
 /** One topic per card, in the page's existing card and heading style. */
-function SectionCard({ icon: Icon, title, children }: SectionCardProps) {
+export function SectionCard({ icon: Icon, title, children }: SectionCardProps) {
   return (
     <div className={styles.contentCard}>
       <h2 className={styles.sectionHeading} style={{ marginTop: 0 }}>
@@ -31,7 +31,7 @@ interface TimelineCardProps {
 }
 
 /** A line-list card; renders nothing when the list is empty. */
-function TimelineCard({ icon: Icon, title, items }: TimelineCardProps) {
+export function TimelineCard({ icon: Icon, title, items }: TimelineCardProps) {
   if (!items?.length) return null;
   return (
     <SectionCard icon={Icon} title={title}>

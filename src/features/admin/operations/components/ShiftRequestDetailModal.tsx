@@ -21,13 +21,13 @@ export function ShiftRequestDetailModal({
   const receiver = request.bacSiNhan;
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-4 backdrop-blur-xs animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-slate-950/60 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-4 backdrop-blur-xs animate-in fade-in duration-150">
       <div
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden"
+        className="w-full max-w-lg bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-100 max-h-[100dvh] overflow-y-auto overscroll-contain sm:max-h-[90vh]"
       >
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50">
+        <div className="flex items-center justify-between border-b border-slate-100 px-4 sm:px-6 py-4 bg-slate-50">
           <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
             <Info className="w-5 h-5 text-teal-600" />
             {vi ? "Chi tiết đơn yêu cầu" : "Request Details"} #{request.id}
@@ -41,7 +41,7 @@ export function ShiftRequestDetailModal({
           </button>
         </div>
 
-        <div className="p-6 space-y-4 text-xs">
+        <div className="p-4 sm:p-6 space-y-4 text-xs">
           <div>
             <span className="text-slate-500 font-medium">
               {vi ? "Bác sĩ gửi đơn:" : "Requesting Doctor:"}
@@ -143,7 +143,7 @@ export function ShiftRequestDetailModal({
           )}
         </div>
 
-        <div className="flex items-center justify-end px-6 py-3.5 bg-slate-50 border-t border-slate-100 gap-2">
+        <div className="flex flex-col-reverse gap-2 *:min-h-11 *:justify-center sm:flex-row sm:items-center sm:justify-end sm:*:min-h-0 px-4 sm:px-6 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-slate-50 border-t border-slate-100">
           <button
             type="button"
             onClick={onClose}

@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import {
   CalendarDays,
   House,
+  Menu,
   Stethoscope,
   UsersRound,
   Building2,
@@ -21,6 +22,8 @@ import type { AdminSection } from "./AdminSidebar";
 import { AdminNotificationCenter } from "./AdminNotificationCenter";
 import { AdminAnalyticsCharts } from "./components/AdminAnalyticsCharts";
 import { useCollapsibleSidebar } from "@/hooks/useCollapsibleSidebar";
+import { useSidebarDrawer } from "@/hooks/useSidebarDrawer";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import styles from "./AdminDashboardPage.module.css";
 import { adminBookingService } from "@/services/booking/adminBookingService";
 import { AdminOperationsPanel } from "./AdminOperationsPanel";
@@ -59,6 +62,8 @@ export function AdminDashboardPage({
 
   const { isCollapsed: isSidebarCollapsed, toggle: handleToggleSidebarCollapse } =
     useCollapsibleSidebar("admin_sidebar", "(max-width: 1200px)");
+  const drawer = useSidebarDrawer();
+  const isCompactTopBar = useMediaQuery("(max-width: 1024px)");
   const { data: summaryResponse, isLoading: isLoadingSummary } = useQuery({
     queryKey: ["booking", "admin-summary"],
     queryFn: () => adminBookingService.getTongQuanQuanTri(),
@@ -96,13 +101,28 @@ export function AdminDashboardPage({
     <div className={styles.pageWrapper}>
       <header className={styles.topBar}>
         <div className={styles.topBarRow}>
-          <div className={styles.brand}>
-            <span className={styles.brandTitle}>
-              eClinic Admin Control Panel
-            </span>
-            <span className={styles.brandTag}>
-              {vi ? "Quản trị hệ thống" : "System Admin"}
-            </span>
+          <div className={styles.topBarStart}>
+            {drawer.isDrawerMode && (
+              <button
+                ref={drawer.triggerRef}
+                type="button"
+                className={styles.menuBtn}
+                onClick={drawer.open}
+                aria-label={vi ? "Mở menu" : "Open menu"}
+                aria-expanded={drawer.isOpen}
+                aria-controls="admin-sidebar"
+              >
+                <Menu size={20} aria-hidden="true" />
+              </button>
+            )}
+            <div className={styles.brand}>
+              <span className={styles.brandTitle}>
+                eClinic<span className={styles.brandTitleSuffix}>{" Admin Control Panel"}</span>
+              </span>
+              <span className={styles.brandTag}>
+                {vi ? "Quản trị hệ thống" : "System Admin"}
+              </span>
+            </div>
           </div>
 
           <div className={styles.userInfo}>
@@ -114,23 +134,34 @@ export function AdminDashboardPage({
               onClick={() => {
                 navigate("/home");
               }}
+              aria-label={vi ? "Về trang chủ" : "Back to home"}
+              title={vi ? "Về trang chủ" : "Back to home"}
             >
               <House aria-hidden="true" size={15} />
             </button>
-            <UserProfile />
+            <UserProfile compact={isCompactTopBar} />
           </div>
         </div>
       </header>
 
       <main
-        className={`${styles.container} ${isSidebarCollapsed ? styles.containerCollapsed : ""}`}
+        className={`${styles.container} ${isSidebarCollapsed && !drawer.isDrawerMode ? styles.containerCollapsed : ""}`}
       >
         <AdminSidebar
           activeSection={activeSection}
-          onSelect={navigateToSection}
-          isCollapsed={isSidebarCollapsed}
-          onToggleCollapse={handleToggleSidebarCollapse}
+          onSelect={(s) => {
+            drawer.close();
+            navigateToSection(s);
+          }}
+          isCollapsed={isSidebarCollapsed && !drawer.isDrawerMode}
+          onToggleCollapse={drawer.isDrawerMode ? undefined : handleToggleSidebarCollapse}
+          isDrawer={drawer.isDrawerMode}
+          isDrawerOpen={drawer.isOpen}
+          onCloseDrawer={drawer.close}
         />
+        {drawer.isOpen && (
+          <div className={styles.drawerBackdrop} aria-hidden="true" {...drawer.backdropProps} />
+        )}
         <div className={styles.content}>
           <div className={styles.welcomeHeader}>
             <h1 className={styles.welcomeTitle}>

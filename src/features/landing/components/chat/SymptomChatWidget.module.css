@@ -455,13 +455,31 @@
   }
 }
 @media (max-width: 480px) {
+  /* The widget box spans the full width here; let taps through its empty area. */
   .widget {
-    right: 8px;
-    bottom: 8px;
+    right: max(8px, env(safe-area-inset-right));
+    bottom: max(8px, env(safe-area-inset-bottom));
+    left: max(8px, env(safe-area-inset-left));
+    width: auto;
+    pointer-events: none;
   }
+
+  .widget > * {
+    pointer-events: auto;
+  }
+
   .panel {
-    width: calc(100vw - 16px);
-    height: calc(100vh - 80px);
-    height: calc(100dvh - 80px);
+    width: 100%;
+    height: min(600px, calc(100dvh - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+    min-height: 240px;
+    max-height: calc(100dvh - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+
+  .messages {
+    min-height: 0;
+  }
+
+  .form input {
+    font-size: 16px;
   }
 }

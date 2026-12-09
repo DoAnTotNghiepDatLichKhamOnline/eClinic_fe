@@ -79,7 +79,7 @@ export function AppointmentReviewSection({
     const canEdit = !isNaN(editUntilDate.getTime()) && Date.now() <= editUntilDate.getTime();
 
     return (
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3 sticky top-0 z-10 bg-white/95 backdrop-blur-xs">
           <div className="flex items-center gap-2">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
@@ -219,7 +219,7 @@ export function AppointmentReviewSection({
     return (
       <form
         onSubmit={handleUpdateSubmit}
-        className="rounded-2xl border border-emerald-200 bg-emerald-50/30 p-5 shadow-xs space-y-4"
+        className="rounded-2xl border border-emerald-200 bg-emerald-50/30 p-4 sm:p-5 shadow-xs space-y-4"
       >
         <div className="flex items-center justify-between border-b border-emerald-100 pb-3">
           <div className="flex items-center gap-2">
@@ -315,19 +315,19 @@ export function AppointmentReviewSection({
         </div>
 
         {/* Buttons */}
-        <div className="flex items-center justify-end gap-2 pt-1">
+        <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end">
           <button
             type="button"
             disabled={isUpdatingReview}
             onClick={() => setIsEditing(false)}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50 sm:min-h-0"
           >
             {vi ? "Hủy" : "Cancel"}
           </button>
           <button
             type="submit"
             disabled={isUpdatingReview}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-800 px-5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-900 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-5 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-900 disabled:opacity-50 sm:min-h-0"
           >
             {isUpdatingReview && <Loader2 size={14} className="animate-spin" />}
             {vi ? "Cập nhật đánh giá" : "Update Review"}
@@ -371,7 +371,7 @@ export function AppointmentReviewSection({
     };
 
     return (
-      <section className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/40 via-white to-slate-50/50 p-5 shadow-xs space-y-4">
+      <section className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50/40 via-white to-slate-50/50 p-4 sm:p-5 shadow-xs space-y-4">
         <div className="flex items-center gap-2 border-b border-emerald-100 pb-3 sticky top-0 z-10 bg-white/95 backdrop-blur-xs">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-emerald-800">
             <MessageSquare size={18} />
@@ -474,7 +474,7 @@ export function AppointmentReviewSection({
             <button
               type="submit"
               disabled={isSubmittingReview}
-              className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-6 py-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-900 disabled:opacity-50"
+              className="inline-flex w-full min-h-11 items-center justify-center gap-1.5 rounded-xl bg-emerald-800 px-6 py-2.5 sm:w-auto sm:min-h-0 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-900 disabled:opacity-50"
             >
               {isSubmittingReview ? (
                 <>

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Search, X, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -13,7 +14,22 @@ export function DoctorSearchBar() {
   const [inputValue, setInputValue] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [open, setOpen] = useState(false);
+  // Phones show a search icon; tapping it opens a full-width bar over the top bar.
+  const [mobileOpen, setMobileOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const closeSearch = () => {
+    setOpen(false);
+    setMobileOpen(false);
+  };
+
+  // flushSync renders the bar before focus() so iOS opens the keyboard inside the tap.
+  const openMobileSearch = () => {
+    flushSync(() => setMobileOpen(true));
+    inputRef.current?.focus();
+    if (inputValue.trim()) setOpen(true);
+  };
 
   // Debounce 400ms
   useEffect(() => {
@@ -28,10 +44,14 @@ export function DoctorSearchBar() {
     const handleOutsideClick = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
+        setMobileOpen(false);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        setMobileOpen(false);
+      }
     };
 
     document.addEventListener("mousedown", handleOutsideClick);
@@ -64,7 +84,7 @@ export function DoctorSearchBar() {
   });
 
   const handleSelect = (appointment: LichHenCuaToiResponse) => {
-    setOpen(false);
+    closeSearch();
     if (appointment.id) {
       navigate(`/doctor/consultation/${appointment.id}`);
       return;
@@ -106,47 +126,71 @@ export function DoctorSearchBar() {
   const isTyping = inputValue.trim().length > 0;
 
   return (
-    <div ref={containerRef} className={styles.searchWrapper}>
-      <form
-        className={styles.searchForm}
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (results.length > 0) handleSelect(results[0]);
-        }}
-        role="search"
+    <div
+      ref={containerRef}
+      className={`${styles.searchWrapper} ${mobileOpen ? styles.mobileOpen : ""}`}
+    >
+      <button
+        type="button"
+        className={styles.mobileTrigger}
+        onClick={openMobileSearch}
+        aria-label={lang === "vi" ? "Mở tìm kiếm" : "Open search"}
+        aria-expanded={mobileOpen}
       >
-        <Search className={styles.searchIcon} size={16} aria-hidden="true" />
-        <input
-          type="text"
-          className={styles.searchInput}
-          value={inputValue}
-          onChange={(e) => {
-            setInputValue(e.target.value);
-            setOpen(true);
+        <Search size={18} aria-hidden="true" />
+      </button>
+
+      <div className={styles.searchPanel}>
+        <form
+          className={styles.searchForm}
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (results.length > 0) handleSelect(results[0]);
           }}
-          onFocus={() => {
-            if (inputValue.trim()) setOpen(true);
-          }}
-          placeholder={
-            lang === "vi"
-              ? "Tìm bệnh nhân, mã hẹn, lý do..."
-              : "Search patient, ID, reason..."
-          }
-          aria-label={
-            lang === "vi" ? "Tìm kiếm lịch hẹn bác sĩ" : "Search doctor appointments"
-          }
-        />
-        {inputValue && (
-          <button
-            type="button"
-            className={styles.clearBtn}
-            onClick={handleClear}
-            aria-label={lang === "vi" ? "Xóa tìm kiếm" : "Clear search"}
-          >
-            <X size={12} aria-hidden="true" />
-          </button>
-        )}
-      </form>
+          role="search"
+        >
+          <Search className={styles.searchIcon} size={16} aria-hidden="true" />
+          <input
+            ref={inputRef}
+            type="text"
+            className={styles.searchInput}
+            value={inputValue}
+            onChange={(e) => {
+              setInputValue(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => {
+              if (inputValue.trim()) setOpen(true);
+            }}
+            placeholder={
+              lang === "vi"
+                ? "Tìm bệnh nhân, mã hẹn, lý do..."
+                : "Search patient, ID, reason..."
+            }
+            aria-label={
+              lang === "vi" ? "Tìm kiếm lịch hẹn bác sĩ" : "Search doctor appointments"
+            }
+          />
+          {inputValue && (
+            <button
+              type="button"
+              className={styles.clearBtn}
+              onClick={handleClear}
+              aria-label={lang === "vi" ? "Xóa tìm kiếm" : "Clear search"}
+            >
+              <X size={12} aria-hidden="true" />
+            </button>
+          )}
+        </form>
+        <button
+          type="button"
+          className={styles.mobileClose}
+          onClick={closeSearch}
+          aria-label={lang === "vi" ? "Đóng tìm kiếm" : "Close search"}
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
+      </div>
 
       {open && isTyping && (
         <div className={styles.resultsDropdown}>

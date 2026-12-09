@@ -37,7 +37,7 @@ export function ExamActionBar({
   const draftTime = draftSavedAt ? formatDraftTime(draftSavedAt, lang) : "";
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 py-3 px-4 sm:px-6 shadow-xl">
+    <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200/90 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] px-4 sm:px-6 shadow-xl">
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <span className="text-xs text-slate-500 hidden md:inline">
@@ -52,12 +52,12 @@ export function ExamActionBar({
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2.5">
+        <div className="flex flex-wrap items-center justify-end gap-2 sm:gap-2.5">
           {/* In đơn thuốc */}
           {isEdit && (
             <PrescriptionPrintButton
               data={isPrintDataLoading ? null : printData}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-100 rounded-lg border border-slate-300 transition shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex flex-1 justify-center min-h-11 items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-100 rounded-lg border border-slate-300 transition shadow-xs disabled:opacity-50 disabled:cursor-not-allowed sm:flex-none sm:min-h-0"
               iconClassName="w-4 h-4 text-slate-600"
               label={lang === "vi" ? "In đơn thuốc" : "Print Rx"}
               title={
@@ -73,7 +73,7 @@ export function ExamActionBar({
             <button
               type="button"
               onClick={onSaveDraft}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-100 rounded-lg border border-slate-300 transition shadow-xs"
+              className="inline-flex flex-1 justify-center min-h-11 items-center gap-1.5 px-4 py-2 text-xs font-bold text-slate-700 bg-white hover:bg-slate-100 rounded-lg border border-slate-300 transition shadow-xs sm:flex-none sm:min-h-0"
             >
               <Bookmark className="w-4 h-4 text-amber-600" />
               {lang === "vi" ? "Lưu tạm" : "Save Draft"}
@@ -93,7 +93,7 @@ export function ExamActionBar({
                     : "Enter and save the missing identity documents (national ID / insurance card) first"
                   : undefined
               }
-              className="inline-flex items-center gap-2 px-5 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg transition shadow-md"
+              className="inline-flex flex-1 basis-full justify-center min-h-11 items-center gap-2 px-5 py-2 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 disabled:opacity-50 rounded-lg transition shadow-md sm:flex-none sm:basis-auto sm:min-h-0"
             >
               {isSaving ? (
                 <Loader2 className="w-4 h-4 animate-spin" />

@@ -158,11 +158,11 @@ export function DoctorExaminePage({
   const { lichHen, hoSoBenhNhan, ketQua } = hoSoKham;
 
   return (
-    <div className="min-h-screen bg-slate-50/60 pb-28">
+    <div className="min-h-screen bg-slate-50/60 pb-44 sm:pb-28">
       {/* 1. Sticky Breadcrumb Navigation Bar */}
-      <div className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-6 py-3.5 shadow-xs">
+      <div className="z-30 md:sticky md:top-16 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3 sm:px-6 py-3.5 shadow-xs">
         <div className="max-w-[1536px] mx-auto flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
               onClick={handleBackToList}
@@ -173,16 +173,16 @@ export function DoctorExaminePage({
               {lang === "vi" ? "← Quay lại danh sách" : "← Back to Queue"}
             </button>
             <div className="h-4 w-px bg-slate-200 hidden sm:block" />
-            <nav className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+            <nav className="flex min-w-0 items-center gap-2 text-xs text-slate-500 font-medium">
               <button
                 type="button"
                 onClick={handleBackToList}
-                className="hover:text-teal-600 transition"
+                className="hidden sm:inline hover:text-teal-600 transition"
               >
                 {lang === "vi" ? "Tiếp nhận & khám bệnh" : "Consultation"}
               </button>
-              <span>/</span>
-              <span className="font-bold text-slate-800">
+              <span className="hidden sm:inline">/</span>
+              <span className="truncate font-bold text-slate-800">
                 #{lichHen.soThuTu} · {hoSoBenhNhan.hoTen}
               </span>
             </nav>
@@ -214,7 +214,7 @@ export function DoctorExaminePage({
       </div>
 
       {/* 2. Main area: record banner (tiền sử, chẩn đoán lặp lại, nút xem hồ sơ), identity card & exam form */}
-      <div className="max-w-[1536px] mx-auto px-4 sm:px-6 pt-5 space-y-6">
+      <div className="max-w-[1536px] mx-auto px-0 sm:px-6 pt-5 space-y-6">
         <PatientRecordBanner
           hoSoKham={hoSoKham}
           onOpenHistory={(id) => setSelectedHistoryId(id)}

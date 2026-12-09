@@ -104,10 +104,10 @@ export function DoctorPhotosCard({ photos, lang }: DoctorPhotosCardProps) {
       </div>
 
       {photos.length > 0 ? (
-        <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3.5">
+        <div className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-[repeat(auto-fill,minmax(180px,1fr))] sm:gap-3.5">
           {photos.map((photo) => (
             <div key={photo.id} className="flex flex-col overflow-hidden rounded-lg border border-line bg-white">
-              <div className="relative h-[130px] w-full bg-[#edf0ef]">
+              <div className="relative h-[110px] w-full bg-[#edf0ef] sm:h-[130px]">
                 <img
                   src={photo.url}
                   alt={photo.chuThich || "Doctor photo"}
@@ -131,7 +131,7 @@ export function DoctorPhotosCard({ photos, lang }: DoctorPhotosCardProps) {
                     onClick={() => setEditingPhoto(photo)}
                     title={vi ? "Sửa chú thích" : "Edit caption"}
                     aria-label={vi ? "Sửa chú thích" : "Edit caption"}
-                    className="cursor-pointer border-0 bg-transparent p-0.5 text-sky-700"
+                    className="cursor-pointer border-0 bg-transparent p-1.5 text-sky-700 sm:p-0.5"
                   >
                     <Pencil size={13} aria-hidden="true" />
                   </button>
@@ -140,7 +140,7 @@ export function DoctorPhotosCard({ photos, lang }: DoctorPhotosCardProps) {
                     onClick={() => setDeletingId(photo.id)}
                     title={vi ? "Xóa ảnh" : "Delete photo"}
                     aria-label={vi ? "Xóa ảnh" : "Delete photo"}
-                    className="cursor-pointer border-0 bg-transparent p-0.5 text-[#9e2e25]"
+                    className="cursor-pointer border-0 bg-transparent p-1.5 text-[#9e2e25] sm:p-0.5"
                   >
                     <Trash2 size={13} aria-hidden="true" />
                   </button>

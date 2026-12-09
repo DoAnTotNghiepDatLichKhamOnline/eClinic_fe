@@ -46,13 +46,13 @@ export function AccountDetailModal({
 
   return (
     // z-50, không cao hơn: các dialog mở từ đây (Khóa, Mở khóa, gửi liên kết) cũng z-50 và render sau trong AdminAccountPanel nên phải nằm trên
-    <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-4 backdrop-blur-sm"
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-slate-950/60 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-4 backdrop-blur-sm"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={vi ? "Chi tiết tài khoản" : "Account details"}
-        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
+        className="relative max-h-[100dvh] sm:max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-2">

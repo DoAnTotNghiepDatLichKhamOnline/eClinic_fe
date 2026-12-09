@@ -290,19 +290,19 @@ export function ReissueTicketModal({
           </div>
           )}
 
-          <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+          <div className="flex flex-col-reverse gap-2 pt-3 border-t border-slate-100 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={handleClose}
               disabled={isSubmitting}
-              className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition"
+              className="min-h-11 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg transition sm:min-h-0"
             >
               {vi ? "Hủy" : "Cancel"}
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !isValidIdentity}
-              className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white rounded-lg shadow-sm transition"
+              className="inline-flex min-h-11 items-center justify-center gap-1.5 px-4 py-2 text-xs font-bold bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white rounded-lg shadow-sm transition sm:min-h-0"
             >
               {isSubmitting ? (
                 <>
@@ -357,7 +357,7 @@ export function ReissueTicketModal({
                     <button
                       type="button"
                       onClick={() => copyToClipboard(result.maTraCuu, "maTraCuu")}
-                      className="p-1 text-slate-400 hover:text-slate-600 rounded hover:bg-slate-200 transition"
+                      className="p-2 sm:p-1 text-slate-400 hover:text-slate-600 rounded hover:bg-slate-200 transition"
                       title={vi ? "Sao chép mã" : "Copy"}
                     >
                       {copiedKey === "maTraCuu" ? (
@@ -375,13 +375,13 @@ export function ReissueTicketModal({
                       {vi ? "Mã phiếu khám" : "Ticket Code"}
                     </span>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono font-bold text-slate-900 text-sm truncate max-w-[160px]">
+                      <span className="font-mono font-bold text-slate-900 text-sm min-w-0 truncate sm:max-w-[160px]">
                         {result.maPhieuKham}
                       </span>
                       <button
                         type="button"
                         onClick={() => copyToClipboard(result.maPhieuKham!, "maPhieuKham")}
-                        className="p-1 text-slate-400 hover:text-slate-600 rounded hover:bg-slate-200 transition"
+                        className="p-2 sm:p-1 text-slate-400 hover:text-slate-600 rounded hover:bg-slate-200 transition"
                         title={vi ? "Sao chép mã" : "Copy"}
                       >
                         {copiedKey === "maPhieuKham" ? (
@@ -407,7 +407,7 @@ export function ReissueTicketModal({
                         <button
                           type="button"
                           onClick={() => copyToClipboard(result.maSoKham!, "maSoKham")}
-                          className="p-1 text-emerald-700 hover:text-emerald-900 rounded hover:bg-emerald-100 transition"
+                          className="p-2 sm:p-1 text-emerald-700 hover:text-emerald-900 rounded hover:bg-emerald-100 transition"
                           title={vi ? "Sao chép mã sổ khám" : "Copy"}
                         >
                           {copiedKey === "maSoKham" ? (
@@ -421,7 +421,7 @@ export function ReissueTicketModal({
                             href={result.lienKetSoKham}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="p-1 text-emerald-700 hover:text-emerald-900 rounded hover:bg-emerald-100 transition"
+                            className="p-2 sm:p-1 text-emerald-700 hover:text-emerald-900 rounded hover:bg-emerald-100 transition"
                             title={vi ? "Mở sổ khám" : "Open link"}
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
@@ -436,13 +436,13 @@ export function ReissueTicketModal({
               {/* QR Preview & Print */}
               {hasQr && (
                 <div className="p-4 bg-white border border-slate-200 rounded-xl flex flex-col sm:flex-row items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
+                  <div className="flex w-full items-center gap-3">
                     {qrUrl ? (
                       <img src={qrUrl} alt="QR Code" className="w-20 h-20 border border-slate-200 rounded-lg p-1 bg-white shrink-0" />
                     ) : (
                       <div className="w-[72px] h-[72px] border border-slate-200 rounded-lg bg-white shrink-0" />
                     )}
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-xs font-bold text-slate-800 flex items-center gap-1">
                         <QrCode className="w-3.5 h-3.5 text-teal-600" />
                         {result.maSoKham
@@ -459,7 +459,7 @@ export function ReissueTicketModal({
                   </div>
 
                   {result.maPhieuKham && (
-                    <div className="flex flex-col items-end gap-1">
+                    <div className="flex w-full flex-col items-stretch gap-1 sm:w-auto sm:items-end">
                       <AppointmentSlipPrintButton
                         maPhieuKham={result.maPhieuKham}
                         qr={
@@ -472,7 +472,7 @@ export function ReissueTicketModal({
                               }
                             : null
                         }
-                        className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 text-slate-700 font-semibold text-xs rounded-lg transition"
+                        className="inline-flex w-full min-h-11 items-center justify-center gap-1.5 px-3.5 py-2 bg-slate-100 sm:w-auto sm:min-h-0 hover:bg-slate-200 disabled:opacity-50 text-slate-700 font-semibold text-xs rounded-lg transition"
                         label={vi ? "In phiếu khám" : "Print slip"}
                       />
                     </div>
@@ -486,7 +486,7 @@ export function ReissueTicketModal({
             <button
               type="button"
               onClick={handleClose}
-              className="px-5 py-2 text-xs font-bold bg-slate-800 hover:bg-slate-900 text-white rounded-lg shadow-sm transition"
+              className="w-full min-h-11 px-5 py-2 text-xs font-bold bg-slate-800 sm:w-auto sm:min-h-0 hover:bg-slate-900 text-white rounded-lg shadow-sm transition"
             >
               {vi ? "Hoàn tất" : "Done"}
             </button>

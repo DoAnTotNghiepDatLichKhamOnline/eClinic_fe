@@ -22,9 +22,11 @@ import styles from "./UserProfile.module.css";
 
 interface UserProfileProps {
   className?: string;
+  /** Avatar-only trigger at every width. */
+  compact?: boolean;
 }
 
-export function UserProfile({ className }: UserProfileProps) {
+export function UserProfile({ className, compact = false }: UserProfileProps) {
   const { lang } = useLanguage();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
@@ -96,7 +98,7 @@ export function UserProfile({ className }: UserProfileProps) {
   };
 
   return (
-    <div ref={wrapperRef} className={cx(styles.wrapper, className)}>
+    <div ref={wrapperRef} className={cx(styles.wrapper, compact && styles.compact, className)}>
       <button
         type="button"
         className={styles.trigger}

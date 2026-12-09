@@ -21,8 +21,8 @@ export function EditDoctorPhotoModal({ photo, vi, saving, onSave, onClose }: Edi
   const [captionEn, setCaptionEn] = useState(photo.chuThichEn || "");
 
   return (
-    <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 p-4 backdrop-blur-sm">
-      <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+    <div className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/60 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur-sm sm:items-center sm:p-4">
+      <div role="dialog" aria-modal="true" className="max-h-[100dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:max-h-[90vh] sm:rounded-2xl sm:p-6">
         <div className="flex items-center justify-between border-b border-slate-100 pb-3">
           <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
             <Pencil size={16} className="text-blue-600" />
@@ -88,12 +88,12 @@ export function EditDoctorPhotoModal({ photo, vi, saving, onSave, onClose }: Edi
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+          <div className="flex flex-col-reverse gap-2 pt-2 border-t border-slate-100 sm:flex-row sm:justify-end">
             <button
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 transition sm:min-h-0"
             >
               {vi ? "Hủy" : "Cancel"}
             </button>
@@ -107,7 +107,7 @@ export function EditDoctorPhotoModal({ photo, vi, saving, onSave, onClose }: Edi
                 })
               }
               disabled={saving}
-              className="flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition"
+              className="flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50 transition sm:min-h-0"
             >
               {saving && <Loader2 size={13} className="animate-spin" />}
               {vi ? "Lưu thay đổi" : "Save Changes"}

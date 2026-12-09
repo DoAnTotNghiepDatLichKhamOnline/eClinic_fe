@@ -331,6 +331,16 @@
     padding: 18px;
   }
 
+  .input {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  .submit,
+  .secondaryButton {
+    min-height: 44px;
+  }
+
   .qrActions {
     grid-template-columns: 1fr;
   }

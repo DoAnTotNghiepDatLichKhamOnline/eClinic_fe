@@ -155,7 +155,7 @@ export function TodayPatientsTable({
   }, [patients, selectedTab]);
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-5 mb-6">
+    <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-3 sm:p-5 mb-6">
       {/* Header with Title and CTA Call Next Button */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4 pb-3 border-b border-slate-100">
         <div>
@@ -172,13 +172,13 @@ export function TodayPatientsTable({
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex w-full items-center gap-2.5 sm:w-auto">
           {onCallNext && (
             <button
               type="button"
               onClick={onCallNext}
               disabled={isCallingNext || counts.waiting === 0}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow-sm transition"
+              className="inline-flex flex-1 justify-center min-h-11 items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-xs font-bold rounded-lg shadow-sm transition sm:flex-none sm:min-h-0"
             >
               <PhoneCall className="w-4 h-4 shrink-0" />
               <span>
@@ -197,7 +197,8 @@ export function TodayPatientsTable({
             type="button"
             onClick={handleReset}
             title={lang === "vi" ? "Làm mới & đặt lại bộ lọc" : "Reset filters"}
-            className="p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-lg transition"
+            aria-label={lang === "vi" ? "Làm mới & đặt lại bộ lọc" : "Reset filters"}
+            className="shrink-0 p-2 bg-slate-50 hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-lg transition"
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -205,11 +206,11 @@ export function TodayPatientsTable({
       </div>
 
       {/* Status Tabs */}
-      <div className="flex flex-wrap items-center gap-2 mb-4 border-b border-slate-100 pb-2.5">
+      <div className="flex items-center gap-2 overflow-x-auto sm:flex-wrap sm:overflow-visible mb-4 border-b border-slate-100 pb-2.5">
         <button
           type="button"
           onClick={() => setSelectedTab("ALL")}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+          className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
             selectedTab === "ALL"
               ? "bg-teal-600 text-white shadow-xs"
               : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -224,7 +225,7 @@ export function TodayPatientsTable({
         <button
           type="button"
           onClick={() => setSelectedTab("WAITING")}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+          className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
             selectedTab === "WAITING"
               ? "bg-amber-600 text-white shadow-xs"
               : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -239,7 +240,7 @@ export function TodayPatientsTable({
         <button
           type="button"
           onClick={() => setSelectedTab("IN_PROGRESS")}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+          className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
             selectedTab === "IN_PROGRESS"
               ? "bg-blue-600 text-white shadow-xs"
               : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -254,7 +255,7 @@ export function TodayPatientsTable({
         <button
           type="button"
           onClick={() => setSelectedTab("ABSENT")}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+          className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
             selectedTab === "ABSENT"
               ? "bg-purple-600 text-white shadow-xs"
               : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -269,7 +270,7 @@ export function TodayPatientsTable({
         <button
           type="button"
           onClick={() => setSelectedTab("DONE")}
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+          className={`inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition ${
             selectedTab === "DONE"
               ? "bg-emerald-600 text-white shadow-xs"
               : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -374,7 +375,7 @@ export function TodayPatientsTable({
 
       {/* Table Data */}
       <div className="overflow-x-auto rounded-lg border border-slate-200">
-        <table className="w-full text-left text-xs">
+        <table className="w-full min-w-[960px] text-left text-xs">
           <thead className="bg-slate-50 text-slate-600 font-semibold uppercase tracking-wider border-b border-slate-200">
             <tr>
               <th className="py-2.5 px-3 w-14 text-center">STT</th>

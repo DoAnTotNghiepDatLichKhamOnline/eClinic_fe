@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowRight, Search, Stethoscope, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useLanguage } from "@/shared/context/LanguageContext";
@@ -12,7 +13,22 @@ export function HeaderSearchBar() {
   const [inputValue, setInputValue] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [open, setOpen] = useState(false);
+  // Phones show a search icon; tapping it opens a full-width bar over the header row.
+  const [mobileOpen, setMobileOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  const closeSearch = () => {
+    setOpen(false);
+    setMobileOpen(false);
+  };
+
+  // flushSync renders the bar before focus() so iOS opens the keyboard inside the tap.
+  const openMobileSearch = () => {
+    flushSync(() => setMobileOpen(true));
+    inputRef.current?.focus();
+    if (inputValue.trim()) setOpen(true);
+  };
 
   // Debounce search input (400ms)
   useEffect(() => {
@@ -27,10 +43,14 @@ export function HeaderSearchBar() {
     const handleOutsideClick = (e: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
         setOpen(false);
+        setMobileOpen(false);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
+      if (e.key === "Escape") {
+        setOpen(false);
+        setMobileOpen(false);
+      }
     };
 
     document.addEventListener("mousedown", handleOutsideClick);
@@ -55,17 +75,17 @@ export function HeaderSearchBar() {
   const handleSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!inputValue.trim()) return;
-    setOpen(false);
+    closeSearch();
     navigate(`/doctors?query=${encodeURIComponent(inputValue.trim())}`);
   };
 
   const handleSelectDoctor = (doctorId: number) => {
-    setOpen(false);
+    closeSearch();
     navigate(`/doctors/${doctorId}`);
   };
 
   const handleSelectSpecialty = (chuyenKhoaId: number) => {
-    setOpen(false);
+    closeSearch();
     navigate(`/doctors?chuyenKhoa=${chuyenKhoaId}`);
   };
 
@@ -82,40 +102,61 @@ export function HeaderSearchBar() {
   return (
     <div
       ref={containerRef}
-      className={styles.searchContainer}
+      className={`${styles.searchContainer} ${mobileOpen ? styles.mobileOpen : ""}`}
       data-tour="home-search"
     >
-      <form className={styles.searchForm} onSubmit={handleSubmit} role="search">
-        <Search className={styles.searchIcon} size={16} aria-hidden="true" />
-        <input
-          type="text"
-          className={styles.searchInput}
-          value={inputValue}
-          onChange={(e) => {
-            setInputValue(e.target.value);
-            setOpen(true);
-          }}
-          onFocus={() => {
-            if (inputValue.trim()) setOpen(true);
-          }}
-          placeholder={
-            lang === "vi" ? "Tìm bác sĩ, chuyên khoa..." : "Search doctors, specialties..."
-          }
-          aria-label={
-            lang === "vi" ? "Tìm kiếm bác sĩ hoặc chuyên khoa" : "Search doctors or specialties"
-          }
-        />
-        {inputValue && (
-          <button
-            type="button"
-            className={styles.clearBtn}
-            onClick={handleClear}
-            aria-label={lang === "vi" ? "Xóa tìm kiếm" : "Clear search"}
-          >
-            <X size={12} aria-hidden="true" />
-          </button>
-        )}
-      </form>
+      <button
+        type="button"
+        className={styles.mobileTrigger}
+        onClick={openMobileSearch}
+        aria-label={lang === "vi" ? "Mở tìm kiếm" : "Open search"}
+        aria-expanded={mobileOpen}
+      >
+        <Search size={18} aria-hidden="true" />
+      </button>
+
+      <div className={styles.searchPanel}>
+        <form className={styles.searchForm} onSubmit={handleSubmit} role="search">
+          <Search className={styles.searchIcon} size={16} aria-hidden="true" />
+          <input
+            ref={inputRef}
+            type="text"
+            className={styles.searchInput}
+            value={inputValue}
+            onChange={(e) => {
+              setInputValue(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => {
+              if (inputValue.trim()) setOpen(true);
+            }}
+            placeholder={
+              lang === "vi" ? "Tìm bác sĩ, chuyên khoa..." : "Search doctors, specialties..."
+            }
+            aria-label={
+              lang === "vi" ? "Tìm kiếm bác sĩ hoặc chuyên khoa" : "Search doctors or specialties"
+            }
+          />
+          {inputValue && (
+            <button
+              type="button"
+              className={styles.clearBtn}
+              onClick={handleClear}
+              aria-label={lang === "vi" ? "Xóa tìm kiếm" : "Clear search"}
+            >
+              <X size={12} aria-hidden="true" />
+            </button>
+          )}
+        </form>
+        <button
+          type="button"
+          className={styles.mobileClose}
+          onClick={closeSearch}
+          aria-label={lang === "vi" ? "Đóng tìm kiếm" : "Close search"}
+        >
+          <X size={20} aria-hidden="true" />
+        </button>
+      </div>
 
       {open && isTyping && (
         <div className={styles.resultsDropdown}>

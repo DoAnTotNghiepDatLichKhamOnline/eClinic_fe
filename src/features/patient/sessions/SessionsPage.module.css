@@ -310,3 +310,74 @@
   font-weight: 500;
   margin-bottom: 10px;
 }
+
+@media (max-width: 760px) {
+  .page {
+    min-width: 0;
+  }
+
+  .currentCard,
+  .sessionCard {
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+
+  .sessionInfo {
+    flex: 1 1 calc(100% - 60px);
+  }
+
+  .sessionActions {
+    margin-left: auto;
+  }
+
+  .errorBanner {
+    flex-wrap: wrap;
+  }
+
+  .retryButton {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .pageTitle {
+    font-size: 20px;
+  }
+
+  .pageSubtitle {
+    line-height: 1.5;
+  }
+
+  .currentCard,
+  .sessionCard {
+    gap: 10px;
+    padding: 14px;
+  }
+
+  .sessionInfo {
+    flex-basis: calc(100% - 56px);
+  }
+
+  .sessionActions {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .sessionActions > * {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .dangerZoneBody {
+    align-items: stretch;
+  }
+
+  .btnDanger {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .retryButton {
+    margin-left: 0;
+  }
+}

@@ -115,10 +115,10 @@ export function CancelAppointmentForm({
         })}
       </p>
 
-      <div className="flex justify-end gap-2 pt-2">
+      <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
         <button
           type="button"
-          className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-60 sm:min-h-0"
           onClick={onClose}
           disabled={variant === "dialog" && busy}
         >
@@ -127,7 +127,7 @@ export function CancelAppointmentForm({
         <button
           type="submit"
           disabled={busy}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-900 disabled:opacity-60"
+          className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-lg bg-emerald-800 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-emerald-900 disabled:opacity-60 sm:min-h-0"
         >
           {busy && <Loader2 size={13} className="animate-spin" />}
           {vi ? "Xác nhận hủy" : "Confirm Cancel"}

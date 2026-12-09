@@ -342,11 +342,11 @@ export function AdminScheduleSection() {
   return (
     <section className={styles.sectionCard}>
       {/* 2 Dedicated Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 mb-6">
+      <div className="flex items-center gap-2 overflow-x-auto border-b border-slate-200 mb-6">
         <button
           type="button"
           onClick={() => handleTabChange("shifts")}
-          className={`pb-3 px-4 text-sm font-bold flex items-center gap-2 border-b-2 transition ${
+          className={`pb-3 px-4 text-sm font-bold flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 transition ${
             activeTab === "shifts"
               ? "border-teal-600 text-teal-700"
               : "border-transparent text-slate-500 hover:text-slate-800"
@@ -359,7 +359,7 @@ export function AdminScheduleSection() {
         <button
           type="button"
           onClick={() => handleTabChange("requests")}
-          className={`pb-3 px-4 text-sm font-bold flex items-center gap-2 border-b-2 transition ${
+          className={`pb-3 px-4 text-sm font-bold flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 transition ${
             activeTab === "requests"
               ? "border-teal-600 text-teal-700"
               : "border-transparent text-slate-500 hover:text-slate-800"
@@ -701,12 +701,12 @@ export function AdminScheduleSection() {
 
       {/* Modal Sửa ca khám */}
       {editingShift && (
-        <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 p-4 backdrop-blur-sm"
+        <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center bg-slate-950/60 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-4 backdrop-blur-sm"
         >
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-lg rounded-2xl bg-white shadow-2xl p-6"
+            className="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 max-h-[100dvh] overflow-y-auto overscroll-contain sm:max-h-[90vh]"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
               <h3 className="text-base font-bold text-slate-900">
@@ -781,7 +781,7 @@ export function AdminScheduleSection() {
                   required
                 />
               </label>
-              <div className="sm:col-span-2 flex justify-end gap-2 mt-4 pt-3 border-t border-slate-100">
+              <div className="sm:col-span-2 flex flex-col-reverse gap-2 *:min-h-11 *:justify-center sm:flex-row sm:items-center sm:justify-end sm:*:min-h-0 mt-4 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setEditingShift(null)}
@@ -800,11 +800,11 @@ export function AdminScheduleSection() {
 
       {/* Modal Hủy ca làm việc */}
       {cancellingShift && (
-        <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center bg-slate-950/60 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-4 backdrop-blur-sm">
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-lg rounded-2xl bg-white shadow-2xl p-6"
+            className="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 max-h-[100dvh] overflow-y-auto overscroll-contain sm:max-h-[90vh]"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
               <h3 className="text-base font-bold text-rose-700 flex items-center gap-2">
@@ -879,7 +879,7 @@ export function AdminScheduleSection() {
                 </span>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <div className="flex flex-col-reverse gap-2 *:min-h-11 *:justify-center sm:flex-row sm:items-center sm:justify-end sm:*:min-h-0 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   disabled={isCancelling}

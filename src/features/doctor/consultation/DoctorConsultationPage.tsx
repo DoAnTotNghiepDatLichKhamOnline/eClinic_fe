@@ -223,7 +223,7 @@ export function DoctorConsultationPage() {
   return (
     <div className="min-h-screen bg-slate-50/60 pb-16">
       {/* Page Header */}
-      <div className="bg-white border-b border-slate-200/80 px-6 py-4 mb-5 shadow-xs">
+      <div className="bg-white border-b border-slate-200/80 px-4 py-4 sm:px-6 mb-5 shadow-xs">
         <div className="max-w-7xl mx-auto">
           <div className={styles.pageHeading}>
             <div>
@@ -241,7 +241,7 @@ export function DoctorConsultationPage() {
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+      <div className="max-w-7xl mx-auto px-0 sm:px-6">
         {/* Error banner if search fails */}
         {searchError && (
           <div className="mb-4 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium flex items-center justify-between shadow-xs">

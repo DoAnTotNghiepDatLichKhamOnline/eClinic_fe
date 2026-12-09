@@ -59,9 +59,9 @@ export function BookOnBehalfResult({ ticket, onBookAnother, onClose }: BookOnBeh
 
   return (
     <div className="space-y-4 pt-1">
-      <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Check className="w-5 h-5 text-emerald-600" />
+      <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <Check className="w-5 h-5 shrink-0 text-emerald-600" />
           <div>
             <h4 className="text-sm font-bold text-emerald-900">
               {vi ? "Tiếp nhận & Đặt lịch khám thành công!" : "Appointment Booked Successfully!"}
@@ -144,7 +144,7 @@ export function BookOnBehalfResult({ ticket, onBookAnother, onClose }: BookOnBeh
         </div>
       </div>
 
-      <div className="flex justify-end gap-2 pt-2 border-t border-slate-100">
+      <div className="flex flex-col-reverse gap-2 *:min-h-11 *:justify-center sm:flex-row sm:items-center sm:justify-end sm:*:min-h-0 pt-2 border-t border-slate-100">
         <button
           type="button"
           onClick={onBookAnother}

@@ -3,6 +3,8 @@ import { useLanguage } from "@/shared/context/LanguageContext";
 import { formatFullDate } from "@/utils/dateFormatting";
 import type { ExamResultRecordData } from "@/types/consultation.type";
 
+type Medicine = NonNullable<ExamResultRecordData["donThuoc"]>[number];
+
 interface ExamResultRecordProps {
   ketQua: ExamResultRecordData;
   maLuotKham?: string | null;
@@ -17,6 +19,32 @@ export function ExamResultRecord({ ketQua, maLuotKham }: ExamResultRecordProps) 
   const vi = lang === "vi";
   // Backend gửi null cho chỉ số không đo: ẩn ô trống, và ẩn cả mục khi không đo chỉ số nào.
   const hasVitals = Object.values(ketQua.sinhHieu ?? {}).some((value) => value != null);
+
+  // Nhãn cột đơn thuốc, dùng chung cho tiêu đề bảng (desktop) và thẻ thuốc (điện thoại).
+  const rxLabels = {
+    medication: vi ? "Tên thuốc / Hoạt chất" : "Medication",
+    dosage: vi ? "Liều dùng & Cách dùng" : "Dosage & Usage",
+    days: vi ? "Số ngày" : "Days",
+    quantity: vi ? "Số lượng" : "Qty",
+  };
+  const renderDosage = (medicine: Medicine) => (
+    <>
+      <span className="font-medium text-slate-700">{medicine.lieuDung}</span>
+      {medicine.soLanMoiNgay && (
+        <span className="text-[11px] text-slate-500 block">
+          {medicine.soLanMoiNgay} {vi ? "lần/ngày" : "times/day"}
+        </span>
+      )}
+      {medicine.ghiChuSuDung && (
+        <span className="text-[11px] text-blue-600 block mt-0.5">
+          {medicine.ghiChuSuDung}
+        </span>
+      )}
+    </>
+  );
+  const renderDays = (medicine: Medicine) =>
+    medicine.soNgayDung ? `${medicine.soNgayDung} ${vi ? "ngày" : "days"}` : "—";
+  const renderQuantity = (medicine: Medicine) => `${medicine.soLuong ?? "—"} ${medicine.donVi || ""}`;
 
   return (
     <section className="border-t border-slate-200 pt-5 space-y-4">
@@ -56,7 +84,7 @@ export function ExamResultRecord({ ketQua, maLuotKham }: ExamResultRecordProps) 
 
       {/* Chẩn đoán & ICD-10 */}
       <div className="rounded-xl border border-emerald-100 bg-emerald-50/50 p-4 space-y-2">
-        <div className="flex items-start gap-2 text-xs">
+        <div className="flex flex-wrap items-start gap-2 text-xs">
           <span className="font-bold text-emerald-900 shrink-0 mt-0.5">
             {vi ? "Chẩn đoán xác định:" : "Primary diagnosis:"}
           </span>
@@ -65,7 +93,7 @@ export function ExamResultRecord({ ketQua, maLuotKham }: ExamResultRecordProps) 
           </span>
         </div>
         {(ketQua.icdChinh || ketQua.maIcdChinh) && (
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             <span className="font-bold text-emerald-900 shrink-0">
               {vi ? "Mã bệnh (ICD-10):" : "ICD-10 Code:"}
             </span>
@@ -155,15 +183,44 @@ export function ExamResultRecord({ ketQua, maLuotKham }: ExamResultRecordProps) 
             <Pill size={14} className="text-blue-500" />
             {vi ? "Đơn thuốc được kê" : "Prescription"}
           </h4>
-          <div className="overflow-x-auto rounded-xl border border-slate-200">
+          {/* Điện thoại: mỗi thuốc là một thẻ; từ sm trở lên là bảng. */}
+          <ul className="space-y-2 sm:hidden">
+            {ketQua.donThuoc.map((medicine, index) => (
+              <li
+                key={`${medicine.tenThuoc}-${index}`}
+                className="rounded-xl border border-slate-200 p-3 text-xs space-y-2"
+              >
+                <div>
+                  <span className="font-medium text-slate-400">{index + 1}</span>
+                  <span className="text-slate-300"> · </span>
+                  <strong className="text-slate-800">{medicine.tenThuoc}</strong>
+                  {medicine.hamLuong && (
+                    <span className="text-[11px] text-slate-500"> {medicine.hamLuong}</span>
+                  )}
+                  {medicine.hoatChat && (
+                    <span className="text-[11px] text-slate-400 block italic">({medicine.hoatChat})</span>
+                  )}
+                </div>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                  <dt className="text-slate-500">{rxLabels.dosage}</dt>
+                  <dd>{renderDosage(medicine)}</dd>
+                  <dt className="text-slate-500">{rxLabels.days}</dt>
+                  <dd className="font-medium text-slate-700">{renderDays(medicine)}</dd>
+                  <dt className="text-slate-500">{rxLabels.quantity}</dt>
+                  <dd className="font-bold text-slate-800">{renderQuantity(medicine)}</dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto rounded-xl border border-slate-200 sm:block">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 border-b border-slate-200 text-slate-500 uppercase text-[11px] font-semibold">
                 <tr>
                   <th className="p-2.5">#</th>
-                  <th className="p-2.5">{vi ? "Tên thuốc / Hoạt chất" : "Medication"}</th>
-                  <th className="p-2.5">{vi ? "Liều dùng & Cách dùng" : "Dosage & Usage"}</th>
-                  <th className="p-2.5">{vi ? "Số ngày" : "Days"}</th>
-                  <th className="p-2.5">{vi ? "Số lượng" : "Qty"}</th>
+                  <th className="p-2.5">{rxLabels.medication}</th>
+                  <th className="p-2.5">{rxLabels.dosage}</th>
+                  <th className="p-2.5">{rxLabels.days}</th>
+                  <th className="p-2.5">{rxLabels.quantity}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -179,25 +236,9 @@ export function ExamResultRecord({ ketQua, maLuotKham }: ExamResultRecordProps) 
                         <span className="text-[11px] text-slate-400 block italic">({medicine.hoatChat})</span>
                       )}
                     </td>
-                    <td className="p-2.5">
-                      <span className="font-medium text-slate-700">{medicine.lieuDung}</span>
-                      {medicine.soLanMoiNgay && (
-                        <span className="text-[11px] text-slate-500 block">
-                          {medicine.soLanMoiNgay} {vi ? "lần/ngày" : "times/day"}
-                        </span>
-                      )}
-                      {medicine.ghiChuSuDung && (
-                        <span className="text-[11px] text-blue-600 block mt-0.5">
-                          {medicine.ghiChuSuDung}
-                        </span>
-                      )}
-                    </td>
-                    <td className="p-2.5 font-medium text-slate-700">
-                      {medicine.soNgayDung ? `${medicine.soNgayDung} ${vi ? "ngày" : "days"}` : "—"}
-                    </td>
-                    <td className="p-2.5 font-bold text-slate-800">
-                      {medicine.soLuong ?? "—"} {medicine.donVi || ""}
-                    </td>
+                    <td className="p-2.5">{renderDosage(medicine)}</td>
+                    <td className="p-2.5 font-medium text-slate-700">{renderDays(medicine)}</td>
+                    <td className="p-2.5 font-bold text-slate-800">{renderQuantity(medicine)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -43,7 +43,7 @@ export function BookingSummaryCard({
   const isMinor = isPediatric || (effectiveDob ? ageYears < 18 : false);
 
   return (
-    <aside className="bg-white rounded-2xl border border-slate-200 shadow-lg p-6 sticky top-24 space-y-6">
+    <aside className="bg-white rounded-2xl border border-slate-200 shadow-lg p-4 sm:p-6 lg:sticky lg:top-24 space-y-6">
       <div className="border-b border-slate-100 pb-4">
         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-full w-fit mb-2">
           <Sparkles size={13} />

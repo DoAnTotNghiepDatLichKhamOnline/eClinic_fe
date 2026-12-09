@@ -3,6 +3,7 @@ import {
   CalendarDays,
   Clock3,
   House,
+  Menu,
   Star,
   Stethoscope,
   Users,
@@ -18,6 +19,8 @@ import { DoctorSearchBar } from "./DoctorSearchBar";
 import { useQuery } from "@tanstack/react-query";
 import { doctorBookingService } from "@/services/booking";
 import { useCollapsibleSidebar } from "@/hooks/useCollapsibleSidebar";
+import { useSidebarDrawer } from "@/hooks/useSidebarDrawer";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 
 function localDateKey(date: Date) {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
@@ -46,6 +49,8 @@ export function DoctorDashboardPage({
 
   const { isCollapsed: isSidebarCollapsed, toggle: handleToggleSidebarCollapse } =
     useCollapsibleSidebar("doctor_sidebar", "(max-width: 1200px)");
+  const drawer = useSidebarDrawer();
+  const isCompactTopBar = useMediaQuery("(max-width: 1024px)");
 
   const { data: summaryResponse, isLoading: isLoadingSummary } = useQuery({
     queryKey: ["booking", "doctor-summary"],
@@ -162,11 +167,28 @@ export function DoctorDashboardPage({
     <div className={styles.pageWrapper}>
       <header className={styles.topBar}>
         <div className={styles.topBarRow}>
-          <div className={styles.brand}>
-            <span className={styles.brandTitle}>eClinic Doctor Portal</span>
-            <span className={styles.brandTag}>
-              {lang === "vi" ? "Bác sĩ chuyên khoa" : "Specialist Doctor"}
-            </span>
+          <div className={styles.topBarStart}>
+            {drawer.isDrawerMode && (
+              <button
+                ref={drawer.triggerRef}
+                type="button"
+                className={styles.menuBtn}
+                onClick={drawer.open}
+                aria-label={lang === "vi" ? "Mở menu" : "Open menu"}
+                aria-expanded={drawer.isOpen}
+                aria-controls="doctor-sidebar"
+              >
+                <Menu size={20} aria-hidden="true" />
+              </button>
+            )}
+            <div className={styles.brand}>
+              <span className={styles.brandTitle}>
+                eClinic<span className={styles.brandTitleSuffix}>{" Doctor Portal"}</span>
+              </span>
+              <span className={styles.brandTag}>
+                {lang === "vi" ? "Bác sĩ chuyên khoa" : "Specialist Doctor"}
+              </span>
+            </div>
           </div>
 
           <DoctorSearchBar />
@@ -180,24 +202,35 @@ export function DoctorDashboardPage({
               onClick={() => {
                 navigate("/home");
               }}
+              aria-label={lang === "vi" ? "Về trang chủ" : "Back to home"}
+              title={lang === "vi" ? "Về trang chủ" : "Back to home"}
             >
               <House aria-hidden="true" size={15} />
             </button>
-            <UserProfile />
+            <UserProfile compact={isCompactTopBar} />
           </div>
         </div>
       </header>
 
       <main
-        className={`${styles.container} ${isSidebarCollapsed ? styles.containerCollapsed : ""}`}
+        className={`${styles.container} ${isSidebarCollapsed && !drawer.isDrawerMode ? styles.containerCollapsed : ""}`}
       >
         <DoctorSidebar
           activeSection={activeSection ?? "dashboard"}
-          onSelect={navigateToSection}
-          isCollapsed={isSidebarCollapsed}
-          onToggleCollapse={handleToggleSidebarCollapse}
+          onSelect={(s) => {
+            drawer.close();
+            navigateToSection(s);
+          }}
+          isCollapsed={isSidebarCollapsed && !drawer.isDrawerMode}
+          onToggleCollapse={drawer.isDrawerMode ? undefined : handleToggleSidebarCollapse}
           waitingCount={totalWaitingCount}
+          isDrawer={drawer.isDrawerMode}
+          isDrawerOpen={drawer.isOpen}
+          onCloseDrawer={drawer.close}
         />
+        {drawer.isOpen && (
+          <div className={styles.drawerBackdrop} aria-hidden="true" {...drawer.backdropProps} />
+        )}
         <div className={styles.dashboardContent}>
           {activeSection ? (
             children

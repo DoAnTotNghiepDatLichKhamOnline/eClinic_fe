@@ -168,13 +168,13 @@ export function AdminDoctorPanel() {
     <section className={styles.sectionCard}>
       {/* Tabs with inline Action Button */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-200">
-        <div className="flex gap-2">
+        <div className="flex min-w-0 max-w-full gap-2 overflow-x-auto">
           {(["directory", "reviews"] as const).map((value) => (
             <button
               type="button"
               key={value}
               aria-pressed={tab === value}
-              className={`border-b-2 px-4 py-2 text-sm font-semibold transition-colors ${
+              className={`shrink-0 whitespace-nowrap border-b-2 px-4 py-2 text-sm font-semibold transition-colors ${
                 tab === value
                   ? "border-emerald-800 text-emerald-900 bg-emerald-50/50"
                   : "border-transparent text-slate-500 hover:text-slate-700"

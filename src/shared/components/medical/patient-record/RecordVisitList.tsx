@@ -61,7 +61,7 @@ export function RecordVisitList({
     });
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3">
         <div className="flex items-center gap-2">
           <ClipboardList size={18} className="text-emerald-700" />
@@ -112,7 +112,7 @@ export function RecordVisitList({
                     type="button"
                     onClick={() => toggle(ma)}
                     aria-expanded={isOpen}
-                    className="flex min-w-0 flex-1 flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 text-left hover:bg-slate-100/80 transition"
+                    className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-2 px-3 py-3 text-left sm:gap-x-6 sm:px-4 hover:bg-slate-100/80 transition"
                   >
                     <span className="flex items-center gap-2">
                       {isOpen ? (
@@ -148,7 +148,7 @@ export function RecordVisitList({
                   />
                 </div>
                 {isOpen && (
-                  <div className="border-t border-slate-200 bg-white p-4">
+                  <div className="border-t border-slate-200 bg-white p-3 sm:p-4">
                     {luot.ketQua ? (
                       <VisitResultDetail ketQua={luot.ketQua} vi={vi} />
                     ) : (

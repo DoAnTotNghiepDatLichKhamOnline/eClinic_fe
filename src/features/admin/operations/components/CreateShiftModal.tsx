@@ -456,7 +456,7 @@ export function CreateShiftModal({
           </label>
         </fieldset>
 
-        <div className="mt-2 flex items-center justify-end gap-3 border-t border-slate-100 pt-3">
+        <div className="mt-2 flex flex-col-reverse gap-2 *:min-h-11 *:justify-center sm:flex-row sm:items-center sm:justify-end sm:gap-3 sm:*:min-h-0 border-t border-slate-100 pt-3">
           <button
             type="button"
             disabled={isSubmitting}

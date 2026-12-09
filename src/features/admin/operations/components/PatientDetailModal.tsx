@@ -16,7 +16,7 @@ import { X } from "lucide-react";
 type PatientModalTab = "profile" | "history";
 
 const modalTabClass = (active: boolean) =>
-  `-mb-px border-b-2 px-3 pb-2.5 text-sm font-semibold transition cursor-pointer ${
+  `-mb-px shrink-0 whitespace-nowrap border-b-2 px-3 pb-2.5 text-sm font-semibold transition cursor-pointer ${
     active
       ? "border-teal-600 text-teal-700"
       : "border-transparent text-slate-500 hover:text-slate-800"
@@ -126,16 +126,16 @@ export function PatientDetailModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs animate-fade-in"
+      className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center bg-slate-950/60 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-4 backdrop-blur-xs animate-fade-in"
       {...backdrop}
     >
       <section
         role="dialog"
         aria-modal="true"
         aria-label={vi ? "Chi tiết hồ sơ bệnh nhân" : "Patient profile detail"}
-        className="flex flex-col max-h-[90vh] w-full max-w-3xl rounded-2xl bg-white shadow-2xl border border-slate-100 overflow-hidden"
+        className="flex flex-col max-h-[100dvh] sm:max-h-[90vh] w-full max-w-3xl rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl border border-slate-100 overflow-hidden"
       >
-        <div className="flex-shrink-0 sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-white/95 backdrop-blur-xs">
+        <div className="flex-shrink-0 sticky top-0 z-10 flex items-center justify-between border-b border-slate-100 px-4 sm:px-6 py-4 bg-white/95 backdrop-blur-xs">
           <div>
             <h2 className="text-xl font-bold text-slate-900 font-display">
               {patient.hoTen ?? (vi ? "Hồ sơ bệnh nhân" : "Patient profile")}
@@ -165,7 +165,7 @@ export function PatientDetailModal({
         <div
           role="tablist"
           aria-label={vi ? "Hồ sơ bệnh nhân" : "Patient profile"}
-          className="flex flex-shrink-0 gap-2 border-b border-slate-200 px-6 pt-3"
+          className="flex flex-shrink-0 gap-2 border-b border-slate-200 px-4 sm:px-6 max-sm:overflow-x-auto max-sm:overflow-y-hidden pt-3"
         >
           {([
             { id: "profile", label: vi ? "Thông tin hồ sơ" : "Profile" },
@@ -191,7 +191,7 @@ export function PatientDetailModal({
             role="tabpanel"
             id="patient-modal-panel-history"
             aria-labelledby="patient-modal-tab-history"
-            className="flex-1 overflow-y-auto p-6"
+            className="flex-1 overflow-y-auto min-h-0 overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6"
           >
             <PatientVisitHistoryTab patientId={patientId} />
           </div>
@@ -203,7 +203,7 @@ export function PatientDetailModal({
           id="patient-modal-panel-profile"
           aria-labelledby="patient-modal-tab-profile"
           hidden={activeTab !== "profile"}
-          className="flex-1 overflow-y-auto p-6 space-y-6"
+          className="flex-1 overflow-y-auto min-h-0 overscroll-contain p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 space-y-6"
         >
           {modalError && (
             <p role="alert" className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-xs font-medium text-rose-700">
@@ -311,7 +311,7 @@ export function PatientDetailModal({
                 />
               </label>
 
-              <div className="sm:col-span-2 flex justify-end gap-2 pt-3 border-t border-slate-200">
+              <div className="sm:col-span-2 flex flex-col-reverse gap-2 *:min-h-11 *:justify-center sm:flex-row sm:items-center sm:justify-end sm:*:min-h-0 pt-3 border-t border-slate-200">
                 <button
                   type="button"
                   onClick={onClose}

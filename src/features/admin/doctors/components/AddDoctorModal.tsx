@@ -159,13 +159,13 @@ export function AddDoctorModal({ vi, onClose, onAdded, notifySuccess }: AddDocto
 
   return (
     <>
-      <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 p-4 backdrop-blur-xs">
+      <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center bg-slate-950/60 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-4 backdrop-blur-xs">
         <section
           ref={sectionRef}
           role="dialog"
           aria-modal="true"
           aria-label={vi ? "Thêm tài khoản bác sĩ" : "Add Doctor Account"}
-          className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
+          className="max-h-[100dvh] sm:max-h-[90vh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 shadow-2xl"
         >
           <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
             <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
@@ -224,7 +224,7 @@ export function AddDoctorModal({ vi, onClose, onAdded, notifySuccess }: AddDocto
               <DoctorProfileFields errors={errors} vi={vi} onEdit={() => setDirty(true)} />
             </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <div className="flex flex-col-reverse gap-2 *:min-h-11 *:justify-center sm:flex-row sm:items-center sm:justify-end sm:*:min-h-0 pt-3 border-t border-slate-100">
               <button
                 type="button"
                 disabled={saving}

@@ -50,20 +50,20 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/60 backdrop-blur-sm animate-fade-in p-0 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       {...backdrop}
     >
       <div
-        className={`w-full ${maxWidthClass} bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden transform transition-all flex flex-col max-h-[90vh] ${className ?? ""}`}
+        className={`flex max-h-[100dvh] w-full flex-col overflow-hidden overscroll-contain rounded-t-2xl border border-slate-100 bg-white shadow-2xl transform transition-all sm:max-h-[90vh] sm:rounded-2xl ${maxWidthClass} ${className ?? ""}`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between px-6 py-4 border-b border-slate-100 bg-white/95 backdrop-blur-xs shrink-0 sticky top-0 z-10">
-          <div>
+        <div className="sticky top-0 z-10 flex shrink-0 items-start justify-between gap-3 border-b border-slate-100 bg-white/95 px-4 py-4 backdrop-blur-xs sm:px-6">
+          <div className="min-w-0">
             {title && (
-              <h4 className="text-xl font-bold text-navy font-display">
+              <h4 className="font-display text-lg font-bold text-navy sm:text-xl">
                 {title}
               </h4>
             )}
@@ -83,11 +83,13 @@ export function Modal({
         </div>
 
         {/* Body */}
-        <div className="p-6 flex-1 overflow-y-auto">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+          {children}
+        </div>
 
         {/* Footer */}
         {footer && (
-          <div className="flex items-center justify-end gap-3 px-6 py-3.5 border-t border-slate-100 bg-slate-50/90 backdrop-blur-xs shrink-0 sticky bottom-0 z-10">
+          <div className="sticky bottom-0 z-10 flex shrink-0 flex-col-reverse items-stretch justify-end gap-2 border-t border-slate-100 bg-slate-50/90 px-4 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] backdrop-blur-xs sm:flex-row sm:items-center sm:gap-3 sm:px-6">
             {footer}
           </div>
         )}

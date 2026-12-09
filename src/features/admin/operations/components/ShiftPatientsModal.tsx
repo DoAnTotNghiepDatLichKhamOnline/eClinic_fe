@@ -19,14 +19,14 @@ export function ShiftPatientsModal({ shift, onClose }: ShiftPatientsModalProps) 
   });
 
   return (
-    <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 p-4 backdrop-blur-sm"
+    <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center bg-slate-950/60 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-4 backdrop-blur-sm"
     >
       <div
         role="dialog"
         aria-modal="true"
-        className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-2xl overflow-hidden"
+        className="flex max-h-[100dvh] sm:max-h-[85vh] w-full max-w-2xl flex-col rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl overflow-hidden"
       >
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50">
+        <div className="flex items-center justify-between border-b border-slate-100 px-4 sm:px-6 py-4 bg-slate-50">
           <div>
             <h3 className="text-base font-bold text-slate-900">
               {vi ? "Bệnh nhân trong ca khám" : "Patients in Shift"}
@@ -47,7 +47,7 @@ export function ShiftPatientsModal({ shift, onClose }: ShiftPatientsModalProps) 
             ✕
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-4 sm:p-6">
           {shiftPatientsQuery.isLoading ? (
             <p className="text-center text-xs text-slate-400 py-8">
               {vi ? "Đang tải danh sách..." : "Loading..."}
@@ -170,7 +170,7 @@ export function ShiftPatientsModal({ shift, onClose }: ShiftPatientsModalProps) 
             </div>
           )}
         </div>
-        <div className="border-t border-slate-100 px-6 py-3 bg-slate-50 flex items-center justify-end">
+        <div className="border-t border-slate-100 px-4 sm:px-6 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-slate-50 flex flex-col-reverse gap-2 *:min-h-11 *:justify-center sm:flex-row sm:items-center sm:justify-end sm:*:min-h-0">
           <button
             type="button"
             onClick={onClose}

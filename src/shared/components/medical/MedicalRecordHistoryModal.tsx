@@ -125,22 +125,22 @@ export function MedicalRecordHistoryModal({
 
   return (
     <div
-      className="fixed inset-0 z-[150] grid place-items-center bg-slate-950/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[150] flex items-end justify-center bg-slate-950/60 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-sm sm:grid sm:place-items-center sm:p-4"
       {...backdrop}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={vi ? "Lịch sử sửa bệnh án" : "Medical Record Edit History"}
-        className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl bg-white shadow-2xl overflow-hidden"
+        className="flex max-h-[100dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:max-h-[90vh] sm:rounded-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50">
-          <div className="flex items-center gap-3">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 bg-slate-50 px-4 py-4 sm:px-6">
+          <div className="flex min-w-0 items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-600">
               <History size={20} />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-base font-bold text-slate-900">
                 {vi ? "Lịch sử chỉnh sửa bệnh án" : "Medical Record Edit History"}
               </h2>
@@ -162,7 +162,7 @@ export function MedicalRecordHistoryModal({
         </div>
 
         {/* Body content */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="min-h-0 flex-1 space-y-6 overflow-y-auto overscroll-contain p-4 sm:p-6">
           {isLoading ? (
             <div className="flex flex-col items-center justify-center py-12 text-slate-400 gap-2">
               <div className="h-6 w-6 animate-spin rounded-full border-2 border-teal-600 border-t-transparent" />
@@ -254,11 +254,11 @@ export function MedicalRecordHistoryModal({
         </div>
 
         {/* Footer */}
-        <div className="border-t border-slate-100 px-6 py-3 bg-slate-50 flex justify-end">
+        <div className="sticky bottom-0 z-10 flex shrink-0 justify-end border-t border-slate-100 bg-slate-50 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl bg-slate-800 px-4 py-2 text-xs font-medium text-white hover:bg-slate-700 transition"
+            className="w-full rounded-xl bg-slate-800 px-4 py-2 text-xs font-medium text-white hover:bg-slate-700 transition sm:w-auto"
           >
             {vi ? "Đóng" : "Close"}
           </button>

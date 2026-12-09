@@ -36,8 +36,8 @@ export function PatientRecordDetails({
   return (
     <div className="space-y-6">
       {/* Patient Full Details Card */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-4 sm:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
           <div className="flex items-center gap-2">
             <User size={18} className="text-emerald-700" />
             <h3 className="text-base font-bold text-slate-900">
@@ -89,7 +89,7 @@ export function PatientRecordDetails({
 
       {/* QR Code and Actions footer */}
       {qrUrl && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <img src={qrUrl} alt="QR hồ sơ người bệnh" className="h-20 w-20 rounded-lg border border-slate-200 p-1" />
             <div>
@@ -102,11 +102,11 @@ export function PatientRecordDetails({
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <div className="flex w-full flex-wrap items-center gap-2 print:hidden sm:w-auto">
             <a
               href={qrUrl}
               download={`ho-so-${maNguoiBenh}.png`}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+              className="inline-flex w-full min-h-11 items-center justify-center gap-1.5 rounded-xl sm:w-auto sm:min-h-0 border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
             >
               <Download size={14} />
               {vi ? "Tải ảnh QR" : "Download QR"}

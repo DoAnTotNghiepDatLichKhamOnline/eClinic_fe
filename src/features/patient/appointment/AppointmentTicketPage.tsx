@@ -254,7 +254,7 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
 
       {/* ─── E-Ticket Card Layout ─── */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50">
-        <div className="p-6 pb-5">
+        <div className="p-4 pb-4 sm:p-6 sm:pb-5">
           <p className="text-xs font-black uppercase tracking-wider text-slate-500">
             {t({
               en: "Electronic Appointment Ticket",
@@ -264,7 +264,7 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
 
           <div className="mt-2.5 flex items-start justify-between gap-4">
             <div>
-              <h1 className="text-2xl sm:text-3xl font-mono font-black text-slate-900 tracking-tight">
+              <h1 className="break-all text-2xl sm:text-3xl font-mono font-black text-slate-900 tracking-tight">
                 {ticket.maTraCuu}
               </h1>
               <div className="mt-3 flex items-center gap-2 text-sm font-medium">
@@ -282,7 +282,7 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
           </div>
         </div>
 
-        <div className="grid gap-4 border-t border-slate-100 p-6 pt-5 md:grid-cols-[1.4fr_0.6fr]">
+        <div className="grid gap-4 border-t border-slate-100 p-4 sm:p-6 sm:pt-5 md:grid-cols-[1.4fr_0.6fr]">
           <section className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-5">
             <h2 className="text-xs font-black uppercase tracking-wider text-emerald-900">
               {vi ? "Thời gian & địa điểm" : "Time & location"}
@@ -341,7 +341,7 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
           </section>
         </div>
 
-        <section className="border-t border-slate-200 px-6 py-5">
+        <section className="border-t border-slate-200 px-4 sm:px-6 py-5">
           <h2 className="mb-3 text-xs font-black uppercase tracking-wider text-slate-500">
             {vi ? "Chi tiết lịch hẹn" : "Appointment details"}
           </h2>
@@ -405,7 +405,7 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
         <div className="border-t border-slate-200" />
 
         {/* Bottom Actions section */}
-        <div className="p-6 pt-5 bg-white space-y-4">
+        <div className="p-4 sm:p-6 sm:pt-5 bg-white space-y-4">
           {!mode ? (
             <div className="space-y-3">
               {/* Thẻ Sổ khám bệnh điện tử khi đã hoàn thành khám */}
@@ -530,7 +530,7 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
               <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl bg-slate-50 p-3">
                   <button
                     type="button"
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition min-h-11 flex-1 justify-center whitespace-nowrap sm:min-h-0 sm:flex-none"
                     onClick={() => void handleDownloadIcs()}
                     title={vi ? "Thêm vào lịch Google/Apple Calendar (.ics)" : "Add to calendar (.ics)"}
                   >
@@ -540,7 +540,7 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
 
                   {qrUrl && (
                     <a
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition min-h-11 flex-1 justify-center whitespace-nowrap sm:min-h-0 sm:flex-none"
                       href={qrUrl}
                       download={`${ticket.maTraCuu}.png`}
                     >
@@ -552,7 +552,7 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
                   {hasContact && (
                     <button
                       type="button"
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-emerald-700"
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-emerald-700 min-h-11 flex-1 justify-center whitespace-nowrap sm:min-h-0 sm:flex-none"
                       onClick={() => void resendLink.resend()}
                       disabled={resendLink.busy || resendLink.secondsLeft > 0}
                       aria-busy={resendLink.busy}

@@ -100,7 +100,7 @@ export function EmailTokenPage({ kind }: { kind: "verify" | "change" }) {
   return (
     <div className="min-h-screen bg-white">
       <Header />
-      <main className="mx-auto max-w-xl px-5 py-20">
+      <main className="mx-auto max-w-xl px-5 py-12 sm:py-20">
         <div className="border-y border-slate-200 py-10">
           <div className="mb-5 text-emerald-900">
             {state === "done" ? (

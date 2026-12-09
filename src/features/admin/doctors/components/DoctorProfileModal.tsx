@@ -128,12 +128,12 @@ export function DoctorProfileModal({
 
   return (
     <>
-      <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 p-4 backdrop-blur-xs">
+      <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center bg-slate-950/60 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-4 backdrop-blur-xs">
         <section
           role="dialog"
           aria-modal="true"
           aria-label={vi ? "Hồ sơ bác sĩ" : "Doctor profile"}
-          className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
+          className="max-h-[100dvh] sm:max-h-[90vh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 shadow-2xl"
         >
           <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-5">
             <div>
@@ -341,7 +341,7 @@ export function DoctorProfileModal({
             </div>
           </div>
 
-          <div className="flex justify-end gap-2 border-t border-slate-200 pt-4 mt-6">
+          <div className="flex flex-col-reverse gap-2 *:min-h-11 *:justify-center sm:flex-row sm:items-center sm:justify-end sm:*:min-h-0 border-t border-slate-200 pt-4 mt-6">
             <button type="button" className={styles.secondaryButton} onClick={guard.requestClose}>
               {vi ? "Đóng" : "Close"}
             </button>

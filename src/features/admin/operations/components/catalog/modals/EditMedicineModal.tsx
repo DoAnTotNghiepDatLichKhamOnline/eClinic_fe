@@ -62,8 +62,8 @@ export function EditMedicineModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl bg-white p-6 shadow-xl">
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-black/40 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-4">
+      <div className="w-full max-w-2xl max-h-[100dvh] sm:max-h-[90vh] overflow-y-auto overscroll-contain rounded-t-xl sm:rounded-xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 shadow-xl">
         <div className="flex items-center justify-between border-b pb-3 mb-4">
           <h3 className="text-base font-bold text-slate-800">
             {vi ? "Chỉnh sửa thông tin thuốc" : "Edit Medicine"} #{medicine.id}
@@ -168,7 +168,7 @@ export function EditMedicineModal({
               className="px-3 py-2 text-xs"
             />
           </label>
-          <div className="sm:col-span-2 flex justify-end gap-2 pt-3 border-t">
+          <div className="sm:col-span-2 flex flex-col-reverse gap-2 *:min-h-11 *:justify-center sm:flex-row sm:items-center sm:justify-end sm:*:min-h-0 pt-3 border-t">
             <button
               type="button"
               disabled={isSubmitting}
