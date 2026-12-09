@@ -444,3 +444,68 @@
 .sectionHeading {
   scroll-margin-top: 88px;
 }
+
+@media (max-width: 760px) {
+  .page {
+    min-width: 0;
+  }
+
+  .card {
+    padding: 18px;
+  }
+
+  .pageHeader {
+    align-items: flex-start;
+  }
+
+  .cardTitleRow {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .recordCard {
+    align-items: stretch;
+  }
+
+  .recordCardBody {
+    min-width: 0;
+  }
+
+  .recordCardText,
+  .recordCardCode,
+  .viewItemValue {
+    overflow-wrap: anywhere;
+  }
+
+  .insuranceCard {
+    flex-wrap: wrap;
+    padding: 14px;
+  }
+}
+
+@media (max-width: 480px) {
+  .pageTitle {
+    font-size: 20px;
+  }
+
+  .pageSubtitle {
+    line-height: 1.5;
+  }
+
+  .card {
+    padding: 16px 14px;
+  }
+
+  .actionBar {
+    flex-direction: column-reverse;
+  }
+
+  .actionBar > * {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .linkRow {
+    align-items: flex-start;
+  }
+}
