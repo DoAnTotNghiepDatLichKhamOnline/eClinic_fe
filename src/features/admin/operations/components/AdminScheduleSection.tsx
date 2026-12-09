@@ -10,17 +10,20 @@ import {
   Users,
   Edit3,
   Trash2,
-  PhoneCall,
   MoreVertical,
 } from "lucide-react";
 import { Dropdown } from "antd";
 import { adminBookingService as bookingService } from "@/services/booking";
 import { doctorService, clinicService } from "@/services/catalog";
 import { useLanguage } from "@/shared/context/LanguageContext";
-import type { CaLamViecResponse, TrangThaiYeuCau } from "@/types/booking.type";
+import type { CaLamViecResponse } from "@/types/booking.type";
 import { CreateShiftModal } from "./CreateShiftModal";
 import { AdminShiftRequestsTab } from "./AdminShiftRequestsTab";
-import { AdminBookOnBehalfModal } from "./AdminBookOnBehalfModal";
+import type {
+  ShiftRequestStatusFilter,
+  ShiftRequestTypeFilter,
+} from "./shiftRequestLabels";
+import { ShiftPatientsModal } from "./ShiftPatientsModal";
 import { notifyAuth } from "@/utils/authNotification";
 import { Pagination } from "@/shared/components/ui/Pagination";
 import styles from "../../AdminDashboardPage.module.css";
@@ -64,7 +67,6 @@ export function AdminScheduleSection() {
 
   const [selectedShiftForPatients, setSelectedShiftForPatients] =
     useState<CaLamViecResponse | null>(null);
-  const [bookingShift, setBookingShift] = useState<CaLamViecResponse | null>(null);
   const [editingShift, setEditingShift] = useState<CaLamViecResponse | null>(
     null,
   );
@@ -85,15 +87,13 @@ export function AdminScheduleSection() {
   );
 
   // Tab 2 filter states
-  const [requestStatusFilter, setRequestStatusFilter] = useState<
-    TrangThaiYeuCau | "ALL"
-  >(urlIdYeuCau ? "ALL" : "CHO_DUYET");
+  const [requestStatusFilter, setRequestStatusFilter] =
+    useState<ShiftRequestStatusFilter>(urlIdYeuCau ? "ALL" : "CHO_DUYET");
   const [requestDoctorFilter, setRequestDoctorFilter] = useState<
     number | undefined
   >(undefined);
-  const [requestTypeFilter, setRequestTypeFilter] = useState<
-    "ALL" | "XIN_NGHI" | "DOI_CA"
-  >("ALL");
+  const [requestTypeFilter, setRequestTypeFilter] =
+    useState<ShiftRequestTypeFilter>("ALL");
 
   useEffect(() => {
     if (urlTab === "requests") {
@@ -147,21 +147,6 @@ export function AdminScheduleSection() {
     (shiftPage + 1) * shiftPageSize,
   );
 
-  const shiftPatientsQuery = useQuery({
-    queryKey: [
-      "booking",
-      "admin-shift-patients",
-      selectedShiftForPatients?.idLichLamViec,
-    ],
-    queryFn: () => {
-      if (!selectedShiftForPatients) return null;
-      return bookingService.getLichHenTheoCa(
-        selectedShiftForPatients.idLichLamViec,
-      );
-    },
-    enabled: Boolean(selectedShiftForPatients),
-  });
-
   const doctorsQuery = useQuery({
     queryKey: ["catalog", "admin-doctors"],
     queryFn: () =>
@@ -178,12 +163,17 @@ export function AdminScheduleSection() {
     queryKey: ["booking", "admin-shift-requests", requestStatusFilter],
     queryFn: () =>
       bookingService.getYeuCauDoiLichQuanTri({
-        trangThai:
-          requestStatusFilter === "ALL" ? undefined : requestStatusFilter,
-        tatCa: requestStatusFilter === "ALL" ? true : undefined,
+        // "Chờ duyệt" = still approvable (backend default quaHan=false); "Quá hạn duyệt" = shift already started
+        ...(requestStatusFilter === "ALL"
+          ? { tatCa: true }
+          : requestStatusFilter === "QUA_HAN_DUYET"
+            ? { trangThai: "CHO_DUYET" as const, quaHan: true }
+            : { trangThai: requestStatusFilter }),
         trang: 0,
         kichThuoc: 100,
       }),
+    // Requests turn past-due as time passes, so keep the list fresh like the badge
+    refetchInterval: 60000,
   });
 
   const pendingRequestsQuery = useQuery({
@@ -192,12 +182,13 @@ export function AdminScheduleSection() {
       bookingService.getYeuCauDoiLichQuanTri({
         trangThai: "CHO_DUYET",
         trang: 0,
-        kichThuoc: 100,
+        kichThuoc: 1,
       }),
     refetchInterval: 30000,
   });
 
-  const pendingCount = pendingRequestsQuery.data?.duLieu?.noiDung?.length ?? 0;
+  // Actionable requests only (past-approval-date ones are excluded by the backend)
+  const pendingCount = pendingRequestsQuery.data?.duLieu?.tongSoPhanTu ?? 0;
 
   const waitingAppointmentsQuery = useQuery({
     queryKey: ["booking", "admin-reschedule-needed"],
@@ -311,6 +302,10 @@ export function AdminScheduleSection() {
       ]);
     } catch (cause) {
       showFailure(cause);
+      // e.g. the shift started after the list loaded: refetch so the row moves to "Quá hạn duyệt"
+      void client.invalidateQueries({
+        queryKey: ["booking", "admin-shift-requests"],
+      });
     }
   };
 
@@ -347,11 +342,11 @@ export function AdminScheduleSection() {
   return (
     <section className={styles.sectionCard}>
       {/* 2 Dedicated Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200 mb-6">
+      <div className="flex items-center gap-2 overflow-x-auto border-b border-slate-200 mb-6">
         <button
           type="button"
           onClick={() => handleTabChange("shifts")}
-          className={`pb-3 px-4 text-sm font-bold flex items-center gap-2 border-b-2 transition ${
+          className={`pb-3 px-4 text-sm font-bold flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 transition ${
             activeTab === "shifts"
               ? "border-teal-600 text-teal-700"
               : "border-transparent text-slate-500 hover:text-slate-800"
@@ -364,7 +359,7 @@ export function AdminScheduleSection() {
         <button
           type="button"
           onClick={() => handleTabChange("requests")}
-          className={`pb-3 px-4 text-sm font-bold flex items-center gap-2 border-b-2 transition ${
+          className={`pb-3 px-4 text-sm font-bold flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 transition ${
             activeTab === "requests"
               ? "border-teal-600 text-teal-700"
               : "border-transparent text-slate-500 hover:text-slate-800"
@@ -477,14 +472,6 @@ export function AdminScheduleSection() {
               )}
               <button
                 type="button"
-                onClick={() => setBookingShift({} as any)}
-                className="inline-flex h-[34px] items-center gap-1.5 rounded-lg border border-teal-600 bg-teal-50 px-3 text-xs font-bold text-teal-800 shadow-2xs hover:bg-teal-100 transition-all cursor-pointer whitespace-nowrap"
-              >
-                <PhoneCall size={14} />
-                <span>{vi ? "Đặt lịch thay (Hotline/Quầy)" : "Book on Behalf"}</span>
-              </button>
-              <button
-                type="button"
                 onClick={() => setIsCreateShiftOpen(true)}
                 className="inline-flex h-[34px] items-center gap-1.5 rounded-lg bg-teal-700 px-3.5 text-xs font-bold text-white shadow-sm hover:bg-teal-800 transition-all hover:shadow-md whitespace-nowrap cursor-pointer"
               >
@@ -508,11 +495,7 @@ export function AdminScheduleSection() {
           <CreateShiftModal
             isOpen={isCreateShiftOpen}
             onClose={() => setIsCreateShiftOpen(false)}
-            onSuccess={() =>
-              finish(vi ? "Xếp ca thành công" : "Shift created successfully", [
-                "booking|admin-shifts",
-              ])
-            }
+            onSuccess={(summary) => finish(summary, ["booking|admin-shifts"])}
             doctors={doctorsQuery.data?.duLieu?.noiDung ?? []}
             clinics={clinicsQuery.data?.duLieu?.noiDung ?? []}
             minDate={defaultFrom}
@@ -525,6 +508,7 @@ export function AdminScheduleSection() {
                 <tr>
                   <th>{vi ? "Thời gian" : "Time"}</th>
                   <th>{vi ? "Bác sĩ phụ trách" : "Attending Doctor"}</th>
+                  <th>{vi ? "Tài khoản" : "Account"}</th>
                   <th>{vi ? "Phòng" : "Clinic"}</th>
                   <th>{vi ? "Đã đặt" : "Booked"}</th>
                   <th>{vi ? "Trạng thái" : "Status"}</th>
@@ -535,7 +519,7 @@ export function AdminScheduleSection() {
                 {allShifts.length === 0 ? (
                   <tr>
                     <td
-                      colSpan={6}
+                      colSpan={7}
                       className="py-8 text-center text-xs text-slate-500"
                     >
                       {shiftQuery.isLoading
@@ -575,12 +559,22 @@ export function AdminScheduleSection() {
                         </div>
                       </td>
 
-                      {/* Cột 3: Phòng */}
+                      {/* Cột 3: Tài khoản (email đăng nhập của bác sĩ) */}
+                      <td>
+                        <span
+                          className="block max-w-[220px] truncate text-slate-700"
+                          title={shift.emailBacSi ?? undefined}
+                        >
+                          {shift.emailBacSi ?? "—"}
+                        </span>
+                      </td>
+
+                      {/* Cột 4: Phòng */}
                       <td>
                         {shift.phongKham.tenPhong}
                       </td>
 
-                      {/* Cột 4: Đã đặt */}
+                      {/* Cột 5: Đã đặt */}
                       <td>
                         <span className="font-semibold text-slate-700">
                           {shift.soLuotDaDat}
@@ -588,7 +582,7 @@ export function AdminScheduleSection() {
                         / {shift.tongSoLuot}
                       </td>
 
-                      {/* Cột 5: Trạng thái */}
+                      {/* Cột 6: Trạng thái */}
                       <td>
                         {shift.trangThai === "HOAT_DONG" ? (
                           <span className="inline-block rounded-full px-2.5 py-0.5 text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
@@ -605,7 +599,7 @@ export function AdminScheduleSection() {
                         )}
                       </td>
 
-                      {/* Cột 6: Thao tác (Nút Bệnh nhân ngoài + Nút 3 chấm Dropdown) */}
+                      {/* Cột 7: Thao tác (Nút Bệnh nhân ngoài + Nút 3 chấm Dropdown) */}
                       <td>
                         <div className="flex gap-1.5 items-center justify-center">
                           <button
@@ -699,190 +693,20 @@ export function AdminScheduleSection() {
 
       {/* Modal Danh sách bệnh nhân của 1 ca khám */}
       {selectedShiftForPatients && (
-        <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 p-4 backdrop-blur-sm"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl bg-white shadow-2xl overflow-hidden"
-          >
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50">
-              <div>
-                <h3 className="text-base font-bold text-slate-900">
-                  {vi ? "Bệnh nhân trong ca khám" : "Patients in Shift"}
-                </h3>
-                <p className="text-xs text-slate-500">
-                  {selectedShiftForPatients.bacSi.hoTen}{" "}
-                  · {selectedShiftForPatients.ngay} (
-                  {selectedShiftForPatients.gioBatDau?.slice(0, 5)} -{" "}
-                  {selectedShiftForPatients.gioKetThuc?.slice(0, 5)}) ·{" "}
-                  {selectedShiftForPatients.phongKham.tenPhong}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setSelectedShiftForPatients(null)}
-                className="text-slate-400 hover:text-slate-700"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto p-6">
-              {shiftPatientsQuery.isLoading ? (
-                <p className="text-center text-xs text-slate-400 py-8">
-                  {vi ? "Đang tải danh sách..." : "Loading..."}
-                </p>
-              ) : (shiftPatientsQuery.data?.duLieu ?? []).length === 0 ? (
-                <p className="text-center text-xs text-slate-500 py-8">
-                  {vi
-                    ? "Chưa có bệnh nhân nào đặt lịch trong ca này."
-                    : "No patients booked for this shift."}
-                </p>
-              ) : (
-                <div className="space-y-3">
-                  {(shiftPatientsQuery.data?.duLieu ?? []).map((appt: any) => {
-                    const patientName =
-                      appt.benhNhan?.hoTen ||
-                      appt.hoTenBenhNhan ||
-                      (vi ? "Bệnh nhân" : "Patient");
-                    const lookupCode = appt.maTraCuu || appt.maPhieuKham || "—";
-                    const birthYear = appt.benhNhan?.tuoi
-                      ? `${appt.benhNhan.tuoi} ${vi ? "tuổi" : "yo"}`
-                      : appt.namSinhBenhNhan || appt.benhNhan?.ngaySinh || "";
-                    const gender =
-                      appt.benhNhan?.gioiTinh === "NAM" ||
-                      appt.gioiTinhBenhNhan === "NAM"
-                        ? vi
-                          ? "Nam"
-                          : "Male"
-                        : appt.benhNhan?.gioiTinh === "NU" ||
-                            appt.gioiTinhBenhNhan === "NU"
-                          ? vi
-                            ? "Nữ"
-                            : "Female"
-                          : "";
-                    const phone =
-                      appt.benhNhan?.soDienThoai ||
-                      appt.soDienThoaiBenhNhan ||
-                      appt.nguoiGiamHo?.soDienThoai ||
-                      "";
-                    const timeStr = appt.gioKhamDuKien
-                      ? typeof appt.gioKhamDuKien === "string" &&
-                        appt.gioKhamDuKien.includes("T")
-                        ? appt.gioKhamDuKien.split("T")[1].slice(0, 5)
-                        : appt.gioKhamDuKien
-                      : appt.gioBatDauKhung
-                        ? `${typeof appt.gioBatDauKhung === "string" && appt.gioBatDauKhung.includes("T") ? appt.gioBatDauKhung.split("T")[1].slice(0, 5) : appt.gioBatDauKhung} - ${typeof appt.gioKetThucKhung === "string" && appt.gioKetThucKhung.includes("T") ? appt.gioKetThucKhung.split("T")[1].slice(0, 5) : appt.gioKetThucKhung}`
-                        : "";
-
-                    return (
-                      <div
-                        key={appt.id ?? lookupCode}
-                        className="flex items-center justify-between rounded-xl border border-slate-200 p-3.5 text-xs hover:border-slate-300 transition-colors bg-white shadow-xs"
-                      >
-                        <div>
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-bold text-teal-800 bg-teal-50 border border-teal-100 px-2 py-0.5 rounded-md">
-                              STT #{appt.soThuTu}
-                            </span>
-                            <span className="font-semibold text-slate-800 text-sm">
-                              {patientName}
-                            </span>
-                            {(birthYear || gender) && (
-                              <span className="text-[11px] text-slate-500">
-                                (
-                                {[gender, birthYear]
-                                  .filter(Boolean)
-                                  .join(" · ")}
-                                )
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-slate-500 mt-1 flex items-center gap-2 flex-wrap">
-                            {timeStr && (
-                              <span className="font-medium text-slate-700">
-                                {timeStr}
-                              </span>
-                            )}
-                            <span>·</span>
-                            <span>
-                              {vi ? "Mã" : "Code"}:{" "}
-                              <strong className="font-mono text-slate-700">
-                                {lookupCode}
-                              </strong>
-                            </span>
-                            {phone && (
-                              <>
-                                <span>·</span>
-                                <span>
-                                  {vi ? "SĐT" : "Phone"}: {phone}
-                                </span>
-                              </>
-                            )}
-                          </div>
-                          {appt.lyDoKham && (
-                            <p className="text-slate-600 italic mt-1 bg-slate-50 rounded px-2 py-1">
-                              {vi ? "Lý do khám" : "Reason"}: {appt.lyDoKham}
-                            </p>
-                          )}
-                          {appt.doiChieu?.canDoiChieu && (
-                            <span className="inline-block mt-1 text-[10px] font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded">
-                              ⚠️{" "}
-                              {vi
-                                ? "Thông tin khác hồ sơ, cần đối chiếu"
-                                : "Verification needed"}
-                            </span>
-                          )}
-                        </div>
-                        <div className="text-right flex flex-col items-end gap-1">
-                          <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-700">
-                            {appt.trangThai}
-                          </span>
-                          {appt.canDoiLich && (
-                            <span className="text-[10px] text-amber-700 font-semibold bg-amber-50 px-2 py-0.5 rounded">
-                              {vi ? "Chờ đổi lịch" : "Reschedule needed"}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-            <div className="border-t border-slate-100 px-6 py-3 bg-slate-50 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setBookingShift(selectedShiftForPatients)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-teal-700 transition"
-              >
-                <PhoneCall size={14} />
-                <span>
-                  {vi
-                    ? "+ Đặt lịch vào ca này (Tại quầy / Hotline)"
-                    : "+ Book into Shift (Counter / Hotline)"}
-                </span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSelectedShiftForPatients(null)}
-                className="rounded-xl bg-slate-800 px-4 py-2 text-xs font-medium text-white hover:bg-slate-700"
-              >
-                {vi ? "Đóng" : "Close"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ShiftPatientsModal
+          shift={selectedShiftForPatients}
+          onClose={() => setSelectedShiftForPatients(null)}
+        />
       )}
 
       {/* Modal Sửa ca khám */}
       {editingShift && (
-        <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 p-4 backdrop-blur-sm"
+        <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center bg-slate-950/60 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-4 backdrop-blur-sm"
         >
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-lg rounded-2xl bg-white shadow-2xl p-6"
+            className="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 max-h-[100dvh] overflow-y-auto overscroll-contain sm:max-h-[90vh]"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
               <h3 className="text-base font-bold text-slate-900">
@@ -957,7 +781,7 @@ export function AdminScheduleSection() {
                   required
                 />
               </label>
-              <div className="sm:col-span-2 flex justify-end gap-2 mt-4 pt-3 border-t border-slate-100">
+              <div className="sm:col-span-2 flex flex-col-reverse gap-2 *:min-h-11 *:justify-center sm:flex-row sm:items-center sm:justify-end sm:*:min-h-0 mt-4 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setEditingShift(null)}
@@ -976,11 +800,11 @@ export function AdminScheduleSection() {
 
       {/* Modal Hủy ca làm việc */}
       {cancellingShift && (
-        <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 p-4 backdrop-blur-sm">
+        <div className="fixed inset-0 z-[100] flex items-end justify-center sm:items-center bg-slate-950/60 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-4 backdrop-blur-sm">
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-lg rounded-2xl bg-white shadow-2xl p-6"
+            className="w-full max-w-lg rounded-t-2xl sm:rounded-2xl bg-white shadow-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 max-h-[100dvh] overflow-y-auto overscroll-contain sm:max-h-[90vh]"
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
               <h3 className="text-base font-bold text-rose-700 flex items-center gap-2">
@@ -1055,7 +879,7 @@ export function AdminScheduleSection() {
                 </span>
               </div>
 
-              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+              <div className="flex flex-col-reverse gap-2 *:min-h-11 *:justify-center sm:flex-row sm:items-center sm:justify-end sm:*:min-h-0 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   disabled={isCancelling}
@@ -1085,24 +909,6 @@ export function AdminScheduleSection() {
             </form>
           </div>
         </div>
-      )}
-
-      {bookingShift && (
-        <AdminBookOnBehalfModal
-          isOpen={Boolean(bookingShift)}
-          initialShift={
-            bookingShift.idLichLamViec ? bookingShift : null
-          }
-          onClose={() => setBookingShift(null)}
-          onSuccess={() => {
-            void client.invalidateQueries({
-              queryKey: ["booking", "admin-schedule"],
-            });
-            void client.invalidateQueries({
-              queryKey: ["booking", "admin-shift-patients"],
-            });
-          }}
-        />
       )}
     </section>
   );

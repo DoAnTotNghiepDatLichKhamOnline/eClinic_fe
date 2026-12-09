@@ -5,7 +5,6 @@ import {
   ArrowRight,
   CalendarCheck2,
   Loader2,
-  Mail,
   Search,
 } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
@@ -14,7 +13,9 @@ import { Footer } from "@/features/landing/components/footer/Footer";
 import { Container } from "@/shared/components/layout/Container";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { patientBookingService } from "@/services/booking";
+import { LostTicketLinkCard } from "./components/LostTicketLinkCard";
 import { TicketCodeLookupCard } from "./components/TicketCodeLookupCard";
+import { TicketQrLookupCard } from "./components/TicketQrLookupCard";
 import styles from "./MyAppointmentsPage.module.css";
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -32,15 +33,8 @@ export function MyAppointmentsPage() {
   const [maPhieuKham, setMaPhieuKham] = useState("");
   const [lookupError, setLookupError] = useState("");
   const [isLookingUp, setIsLookingUp] = useState(false);
-  const [maTraCuu, setMaTraCuu] = useState("");
-  const [soDienThoai, setSoDienThoai] = useState("");
-  const [resendValidationErrors, setResendValidationErrors] = useState<{
-    maTraCuu?: string;
-    soDienThoai?: string;
-  }>({});
-  const [resendError, setResendError] = useState("");
-  const [resendSuccess, setResendSuccess] = useState("");
-  const [isResending, setIsResending] = useState(false);
+  // A booking code read from a QR code; the key remounts the code card prefilled, with fresh errors.
+  const [qrBookingCode, setQrBookingCode] = useState<{ code: string; key: number } | null>(null);
 
   const handleLookup = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -84,66 +78,6 @@ export function MyAppointmentsPage() {
     }
   };
 
-  const handleResend = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    const validationErrors = {
-      ...(!maTraCuu.trim()
-        ? {
-            maTraCuu: t({
-              en: "Enter the appointment lookup code.",
-              vi: "Vui lòng nhập mã tra cứu.",
-            }),
-          }
-        : {}),
-      ...(!soDienThoai.trim()
-        ? {
-            soDienThoai: t({
-              en: "Enter the phone number used when booking.",
-              vi: "Vui lòng nhập số điện thoại đã dùng khi đặt lịch.",
-            }),
-          }
-        : {}),
-    };
-    setResendValidationErrors(validationErrors);
-    if (Object.keys(validationErrors).length > 0) return;
-    setIsResending(true);
-    setResendError("");
-    setResendSuccess("");
-    try {
-      const response = await patientBookingService.capLaiLienKet({
-        maTraCuu: maTraCuu.trim(),
-        soDienThoai: soDienThoai.trim(),
-      });
-      if (!response.thanhCong) {
-        throw new Error(
-          response.thongDiep ||
-            t({
-              en: "Could not request the appointment link.",
-              vi: "Không thể gửi yêu cầu cấp lại liên kết.",
-            }),
-        );
-      }
-      setResendSuccess(
-        t({
-          en: "If the information matches, the appointment link will be sent to the email used when booking.",
-          vi: "Nếu thông tin khớp, liên kết phiếu khám sẽ được gửi đến email đã dùng khi đặt lịch.",
-        }),
-      );
-    } catch (error: unknown) {
-      setResendError(
-        getErrorMessage(
-          error,
-          t({
-            en: "Could not request the appointment link. Check the lookup code and phone number.",
-            vi: "Không thể yêu cầu gửi liên kết. Vui lòng kiểm tra mã tra cứu và số điện thoại.",
-          }),
-        ),
-      );
-    } finally {
-      setIsResending(false);
-    }
-  };
-
   return (
     <>
       <Header />
@@ -166,11 +100,20 @@ export function MyAppointmentsPage() {
             </section>
 
             <div className={styles.cards}>
-              <TicketCodeLookupCard />
+              <TicketCodeLookupCard
+                key={qrBookingCode?.key ?? 0}
+                initialMaTraCuu={qrBookingCode?.code}
+              />
 
               <p className={styles.secondaryHeading}>
                 {t({ en: "Other options", vi: "Cách khác" })}
               </p>
+
+              <TicketQrLookupCard
+                onBookingCode={(code) =>
+                  setQrBookingCode((current) => ({ code, key: (current?.key ?? 0) + 1 }))
+                }
+              />
 
               <section className={styles.card}>
                 <h2 className={styles.cardTitle}>
@@ -243,112 +186,7 @@ export function MyAppointmentsPage() {
                 </form>
               </section>
 
-              <section className={styles.card}>
-                <h2 className={styles.cardTitle}>
-                  <Mail size={19} aria-hidden="true" />
-                  {t({ en: "Lost your appointment link?", vi: "Mất liên kết phiếu khám?" })}
-                </h2>
-                <p className={styles.cardDescription}>
-                  {t({
-                    en: "Enter the lookup code and phone number used when booking. If they match, we will email the ticket link.",
-                    vi: "Nhập mã tra cứu và số điện thoại đã dùng khi đặt lịch. Nếu khớp, hệ thống sẽ gửi liên kết phiếu khám qua email.",
-                  })}
-                </p>
-                <form
-                  className={styles.form}
-                  onSubmit={(event) => void handleResend(event)}
-                  noValidate
-                >
-                  <label className={styles.field} htmlFor="appointment-lookup-code">
-                    {t({ en: "Lookup code", vi: "Mã tra cứu" })}
-                    <input
-                      id="appointment-lookup-code"
-                      className={styles.input}
-                      value={maTraCuu}
-                      onChange={(event) => {
-                        setMaTraCuu(event.target.value);
-                        setResendValidationErrors((current) => ({
-                          ...current,
-                          maTraCuu: undefined,
-                        }));
-                        setResendError("");
-                        setResendSuccess("");
-                      }}
-                      autoComplete="off"
-                      aria-invalid={Boolean(resendValidationErrors.maTraCuu)}
-                      aria-describedby={
-                        resendValidationErrors.maTraCuu
-                          ? "appointment-lookup-code-error"
-                          : undefined
-                      }
-                    />
-                    {resendValidationErrors.maTraCuu && (
-                      <span
-                        id="appointment-lookup-code-error"
-                        className={`${styles.message} ${styles.error}`}
-                        role="alert"
-                      >
-                        {resendValidationErrors.maTraCuu}
-                      </span>
-                    )}
-                  </label>
-                  <label className={styles.field} htmlFor="appointment-phone">
-                    {t({ en: "Phone number used when booking", vi: "Số điện thoại đã dùng khi đặt lịch" })}
-                    <input
-                      id="appointment-phone"
-                      className={styles.input}
-                      type="tel"
-                      inputMode="tel"
-                      autoComplete="tel"
-                      value={soDienThoai}
-                      onChange={(event) => {
-                        setSoDienThoai(event.target.value);
-                        setResendValidationErrors((current) => ({
-                          ...current,
-                          soDienThoai: undefined,
-                        }));
-                        setResendError("");
-                        setResendSuccess("");
-                      }}
-                      aria-invalid={Boolean(resendValidationErrors.soDienThoai)}
-                      aria-describedby={
-                        resendValidationErrors.soDienThoai
-                          ? "appointment-phone-error"
-                          : undefined
-                      }
-                    />
-                    {resendValidationErrors.soDienThoai && (
-                      <span
-                        id="appointment-phone-error"
-                        className={`${styles.message} ${styles.error}`}
-                        role="alert"
-                      >
-                        {resendValidationErrors.soDienThoai}
-                      </span>
-                    )}
-                  </label>
-                  {resendError && (
-                    <p className={`${styles.message} ${styles.error}`} role="alert">
-                      {resendError}
-                    </p>
-                  )}
-                  {resendSuccess && (
-                    <p className={`${styles.message} ${styles.success}`} role="status">
-                      {resendSuccess}
-                    </p>
-                  )}
-                  <button className={styles.submit} type="submit" disabled={isResending}>
-                    {isResending ? (
-                      <Loader2 size={17} className="animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Mail size={17} aria-hidden="true" />
-                    )}
-                    {isResending
-                      ? t({ en: "Sending request...", vi: "Đang gửi yêu cầu..." })
-                      : t({ en: "Resend appointment link", vi: "Gửi lại liên kết phiếu khám" })}
-                  </button>
-                </form>
-              </section>
+              <LostTicketLinkCard />
             </div>
 
             <Link to="/appointment" className={styles.backLink}>

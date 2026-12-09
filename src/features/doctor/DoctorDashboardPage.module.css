@@ -28,18 +28,59 @@
   justify-content: space-between;
 }
 
+.topBarStart {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.menuBtn {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+
+.menuBtn:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.menuBtn:focus-visible {
+  outline: 2px solid #f0a04f;
+  outline-offset: 2px;
+}
+
+.drawerBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.45);
+}
+
 .brand {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
   text-decoration: none;
 }
 
 .brandTitle {
+  overflow: hidden;
   font-family: var(--font-display);
   font-size: 20px;
   font-weight: 800;
   color: #fff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .brandTag {
@@ -356,42 +397,123 @@
   color: var(--navy);
 }
 
-@media (max-width: 640px) {
-  .topBar {
-    height: auto;
-    min-height: 56px;
-    padding: 12px 16px;
-  }
-
-  .topBarRow {
-    flex-wrap: wrap;
-    gap: 12px;
-  }
-
-  .brand {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .brandTitle {
-    font-size: 16px;
-  }
-
-  .userInfo {
-    width: 100%;
-    justify-content: space-between;
-    gap: 8px;
-  }
-
-  .backHomeBtn {
-    padding: 8px 12px;
+@media (max-width: 1200px) {
+  .brandTag {
+    display: none;
   }
 }
 
 @media (max-width: 900px) {
+  .topBar {
+    padding: 0 16px;
+  }
+
+  .brandTitleSuffix {
+    display: none;
+  }
+
   .container,
   .containerCollapsed {
     padding: 16px;
-    margin-top: 12px;
+  }
+
+  .shiftOverviewCard {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 18px 20px;
+  }
+
+  .goToConsultationBtn {
+    justify-content: center;
+    min-height: 44px;
+    white-space: normal;
+  }
+}
+
+@media (max-width: 768px) {
+  .topBarRow {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .topBarStart {
+    flex: 1 1 auto;
+  }
+
+  .brandTitle {
+    font-size: 18px;
+  }
+
+  .userInfo {
+    gap: 8px;
+  }
+}
+
+@media (max-width: 640px) {
+  .topBar {
+    padding: 0 12px;
+  }
+
+  .userInfo {
+    gap: 6px;
+  }
+
+  .backHomeBtn {
+    padding: 8px 10px;
+  }
+
+  .container,
+  .containerCollapsed {
+    padding: 12px;
+  }
+
+  .welcomeHeader {
+    margin-bottom: 20px;
+  }
+
+  .welcomeTitle {
+    font-size: 22px;
+  }
+
+  .welcomeSub {
+    font-size: 14px;
+  }
+
+  .statsGrid {
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .statCard {
+    padding: 16px;
+  }
+
+  .shiftOverviewCard {
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+
+  .shiftOverviewTitle {
+    flex-wrap: wrap;
+    font-size: 16px;
+  }
+
+  .sectionCard {
+    padding: 18px 14px;
+    margin-bottom: 20px;
+  }
+
+  .reviewCard2Col {
+    padding: 14px 16px;
+  }
+
+  .pageWrapper :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select) {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .brand {
+    display: none;
   }
 }

@@ -187,6 +187,10 @@
   opacity: 0.7;
 }
 
+.appointmentCardNoShow {
+  border-left: 3px solid #f59e0b;
+}
+
 /* ─── Date block ─── */
 .dateBlock {
   display: flex;
@@ -209,6 +213,11 @@
 .dateBlockCancelled {
   background: #f5f8f6;
   color: #adb9b2;
+}
+
+.dateBlockNoShow {
+  background: #fffbeb;
+  color: #92400e;
 }
 
 .dateDay {
@@ -296,6 +305,7 @@
 .badgeUpcoming { background: #e6f2ec; color: #14533d; }
 .badgeDone { background: #e9efeb; color: #52655c; }
 .badgeCancelled { background: #f5f8f6; color: #adb9b2; }
+.badgeNoShow { background: #fef3c7; color: #92400e; }
 
 /* ─── Small buttons ─── */
 .btnSmall {
@@ -559,6 +569,12 @@
   border-left-color: #ef4444;
   background: #fef2f2;
   color: #991b1b;
+}
+
+.calendarApptNoShow {
+  border-left-color: #d97706;
+  background: #fffbeb;
+  color: #92400e;
 }
 
 .calendarApptTime {

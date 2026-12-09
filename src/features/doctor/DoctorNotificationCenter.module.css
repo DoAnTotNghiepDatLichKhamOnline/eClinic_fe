@@ -150,3 +150,13 @@
   color: #76817d;
   font-size: 10px;
 }
+
+@media (max-width: 640px) {
+  .panel {
+    position: fixed;
+    top: 72px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}

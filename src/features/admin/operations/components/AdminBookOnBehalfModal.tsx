@@ -83,7 +83,7 @@ export function AdminBookOnBehalfModal({
             <BookOnBehalfShiftSection form={form} initialShift={initialShift} />
             <BookOnBehalfPatientSection form={form} />
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
+            <div className="flex flex-col-reverse gap-2 *:min-h-11 *:justify-center sm:flex-row sm:items-center sm:justify-end sm:*:min-h-0 pt-3 border-t border-slate-100">
               <button
                 type="button"
                 onClick={handleClose}

@@ -2,18 +2,35 @@ import { Activity, Clock, Pill, Stethoscope } from "lucide-react";
 import type { KetQuaKhamResponse } from "@/types/booking.type";
 import { formatFullDate } from "@/utils/dateFormatting";
 
+type Thuoc = NonNullable<KetQuaKhamResponse["donThuoc"]>[number];
+
 interface VisitResultDetailProps {
   ketQua: KetQuaKhamResponse;
   vi: boolean;
 }
 
+const renderMeta = (thuoc: Thuoc) =>
+  [thuoc.hoatChat, thuoc.hamLuong, thuoc.duongDung].filter(Boolean).join(" · ");
+const renderQuantity = (thuoc: Thuoc) => (
+  <>
+    {thuoc.soLuong} {thuoc.donVi || thuoc.donViTinh}
+  </>
+);
+
 /** Kết quả khám của 1 lượt: sinh hiệu, khám lâm sàng, chẩn đoán, lời dặn và đơn thuốc. */
 export function VisitResultDetail({ ketQua, vi }: VisitResultDetailProps) {
+  // Nhãn cột đơn thuốc, dùng chung cho tiêu đề bảng (desktop) và thẻ thuốc (điện thoại).
+  const rxLabels = {
+    medication: vi ? "Tên thuốc / Hoạt chất" : "Medication",
+    quantity: vi ? "Số lượng" : "Quantity",
+    directions: vi ? "Cách dùng" : "Directions",
+  };
+
   return (
     <div className="space-y-6">
       {/* Vitals & Clinical Examination */}
       {ketQua.sinhHieu && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Activity size={18} className="text-emerald-700" />
             <h3 className="text-base font-bold text-slate-900">
@@ -88,7 +105,7 @@ export function VisitResultDetail({ ketQua, vi }: VisitResultDetailProps) {
       )}
 
       {/* Diagnosis and Doctor Instructions */}
-      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+      <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 space-y-4">
         <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
           <Stethoscope size={18} className="text-emerald-700" />
           <h3 className="text-base font-bold text-slate-900">
@@ -145,7 +162,7 @@ export function VisitResultDetail({ ketQua, vi }: VisitResultDetailProps) {
 
       {/* Prescription Table */}
       {ketQua.donThuoc && ketQua.donThuoc.length > 0 && (
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 space-y-4">
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <Pill size={18} className="text-emerald-700" />
             <h3 className="text-base font-bold text-slate-900">
@@ -153,14 +170,40 @@ export function VisitResultDetail({ ketQua, vi }: VisitResultDetailProps) {
             </h3>
           </div>
 
-          <div className="overflow-x-auto">
+          {/* Điện thoại: mỗi thuốc là một thẻ; từ sm trở lên là bảng. */}
+          <ul className="space-y-2 sm:hidden">
+            {ketQua.donThuoc.map((thuoc, idx) => (
+              <li
+                key={thuoc.idThuoc || idx}
+                className="rounded-xl border border-slate-200 p-3 text-xs space-y-2"
+              >
+                <div className="font-semibold">
+                  <p className="text-slate-900">
+                    <span className="font-mono font-normal text-slate-400">{idx + 1}</span>
+                    <span className="text-slate-300"> · </span>
+                    {thuoc.tenThuoc}
+                  </p>
+                  {renderMeta(thuoc) && (
+                    <p className="text-[11px] font-normal text-slate-500 italic">{renderMeta(thuoc)}</p>
+                  )}
+                </div>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+                  <dt className="text-slate-500">{rxLabels.quantity}</dt>
+                  <dd className="font-bold text-slate-800">{renderQuantity(thuoc)}</dd>
+                  <dt className="text-slate-500">{rxLabels.directions}</dt>
+                  <dd className="text-slate-600">{thuoc.lieuDung || thuoc.cachDung}</dd>
+                </dl>
+              </li>
+            ))}
+          </ul>
+          <div className="hidden overflow-x-auto sm:block">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-50 text-slate-600 font-bold">
                   <th className="py-2.5 px-3">#</th>
-                  <th className="py-2.5 px-3">{vi ? "Tên thuốc / Hoạt chất" : "Medication"}</th>
-                  <th className="py-2.5 px-3 text-center">{vi ? "Số lượng" : "Quantity"}</th>
-                  <th className="py-2.5 px-3">{vi ? "Cách dùng" : "Directions"}</th>
+                  <th className="py-2.5 px-3">{rxLabels.medication}</th>
+                  <th className="py-2.5 px-3 text-center">{rxLabels.quantity}</th>
+                  <th className="py-2.5 px-3">{rxLabels.directions}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-800">
@@ -169,15 +212,11 @@ export function VisitResultDetail({ ketQua, vi }: VisitResultDetailProps) {
                     <td className="py-2.5 px-3 font-mono text-slate-400">{idx + 1}</td>
                     <td className="py-2.5 px-3 font-semibold">
                       <p className="text-slate-900">{thuoc.tenThuoc}</p>
-                      {(thuoc.hoatChat || thuoc.hamLuong || thuoc.duongDung) && (
-                        <p className="text-[11px] font-normal text-slate-500 italic">
-                          {[thuoc.hoatChat, thuoc.hamLuong, thuoc.duongDung].filter(Boolean).join(" · ")}
-                        </p>
+                      {renderMeta(thuoc) && (
+                        <p className="text-[11px] font-normal text-slate-500 italic">{renderMeta(thuoc)}</p>
                       )}
                     </td>
-                    <td className="py-2.5 px-3 text-center font-bold">
-                      {thuoc.soLuong} {thuoc.donVi || thuoc.donViTinh}
-                    </td>
+                    <td className="py-2.5 px-3 text-center font-bold">{renderQuantity(thuoc)}</td>
                     <td className="py-2.5 px-3 text-slate-600">{thuoc.lieuDung || thuoc.cachDung}</td>
                   </tr>
                 ))}

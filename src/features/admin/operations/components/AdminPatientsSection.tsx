@@ -11,7 +11,7 @@ import { PATIENTS_TAB_PARAMS } from "../visitRoutes";
 import styles from "../../AdminDashboardPage.module.css";
 
 const tabButtonClass = (active: boolean) =>
-  `pb-3 px-4 text-sm font-bold flex items-center gap-2 border-b-2 transition ${
+  `pb-3 px-4 text-sm font-bold flex shrink-0 items-center gap-2 whitespace-nowrap border-b-2 transition ${
     active
       ? "border-teal-600 text-teal-700"
       : "border-transparent text-slate-500 hover:text-slate-800"
@@ -59,7 +59,7 @@ export function AdminPatientsSection() {
         <div
           role="tablist"
           aria-label={vi ? "Quản lý bệnh nhân" : "Patient Management"}
-          className="flex items-center gap-2"
+          className="flex min-w-0 max-w-full items-center gap-2 overflow-x-auto"
         >
           {tabs.map(({ id, label, icon: Icon }) => (
             <button
@@ -80,7 +80,7 @@ export function AdminPatientsSection() {
         <button
           type="button"
           onClick={() => setIsBookOnBehalfOpen(true)}
-          className="mb-2 inline-flex items-center gap-1.5 rounded-xl bg-teal-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-teal-700 transition"
+          className="mb-2 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl bg-teal-600 sm:min-h-0 sm:w-auto px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-teal-700 transition"
         >
           <PhoneCall size={14} />
           <span>

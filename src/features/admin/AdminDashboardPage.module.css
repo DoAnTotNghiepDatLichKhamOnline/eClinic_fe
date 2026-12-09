@@ -32,6 +32,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
 .brandTitle {
@@ -39,6 +40,10 @@
   font-size: 20px;
   font-weight: 800;
   color: #fff;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .brandTag {
@@ -54,6 +59,43 @@
   display: flex;
   align-items: center;
   gap: 16px;
+}
+
+.topBarStart {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.menuBtn {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  cursor: pointer;
+}
+
+.menuBtn:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.menuBtn:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 2px;
+}
+
+.drawerBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.45);
 }
 
 .backHomeBtn {
@@ -161,6 +203,22 @@
   font-weight: 600;
   color: var(--ink-soft);
   margin-top: 4px;
+}
+
+/* A stat card that also acts as a filter (admin Reviews tab) */
+.statCardButton {
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.statCardButton:hover {
+  border-color: #fda4af;
+  background: #fff1f2;
+}
+
+.statCardActive {
+  outline: 1px solid #0d9488;
 }
 
 .sectionCard {
@@ -293,7 +351,8 @@
   color: #3730a3;
 }
 
-.actionBtnOutline {
+.actionBtnOutline,
+.secondaryButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -310,10 +369,16 @@
   white-space: nowrap;
 }
 
-.actionBtnOutline:hover {
+.actionBtnOutline:hover,
+.secondaryButton:hover {
   background: #f8fafc;
   border-color: #94a3b8;
   color: #0f172a;
+}
+
+.secondaryButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .actionBtnDanger {
@@ -408,6 +473,16 @@
   color: #ffffff;
 }
 
+.actionBtnPrimary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.actionBtnPrimary:disabled:hover {
+  background: #0d9488;
+  border-color: #0d9488;
+}
+
 .filterBar {
   display: flex;
   align-items: center;
@@ -470,41 +545,137 @@
   object-fit: cover;
 }
 
+@media (max-width: 1200px) {
+  .brandTag {
+    display: none;
+  }
+}
+
 @media (max-width: 900px) {
+  .topBar {
+    padding: 0 16px;
+  }
+
   .container,
   .containerCollapsed {
-    padding: 22px 18px;
+    padding: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .topBarRow {
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .topBarStart {
+    flex: 1 1 auto;
+  }
+
+  .brandTitle {
+    font-size: 18px;
+  }
+
+  .brandTitleSuffix {
+    display: none;
+  }
+
+  .userInfo {
+    gap: 8px;
   }
 }
 
 @media (max-width: 640px) {
   .topBar {
-    height: auto;
-    min-height: 56px;
-    padding: 12px 16px;
+    padding: 0 12px;
   }
 
-  .topBarRow {
+  .userInfo {
+    gap: 6px;
+  }
+
+  .backHomeBtn {
+    padding: 8px 10px;
+  }
+
+  .container,
+  .containerCollapsed {
+    padding: 12px;
+  }
+
+  .welcomeHeader {
+    margin-bottom: 20px;
+  }
+
+  .welcomeTitle {
+    font-size: 22px;
+  }
+
+  .welcomeSub {
+    font-size: 14px;
+  }
+
+  .statsGrid {
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .statCard {
+    padding: 16px;
+  }
+
+  .sectionCard {
+    padding: 18px 14px;
+    margin-bottom: 20px;
+  }
+
+  .sectionHeader {
     flex-wrap: wrap;
     gap: 12px;
   }
 
-  .brand {
-    flex-wrap: wrap;
-    gap: 8px;
+  .sectionTitle {
+    font-size: 18px;
   }
 
-  .brandTitle {
+  .filterBar {
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .searchInput {
+    flex: 1 1 100%;
+    min-width: 0;
     font-size: 16px;
   }
 
-  .userInfo {
-    width: 100%;
-    justify-content: space-between;
-    gap: 8px;
+  .filterSelect {
+    flex: 1 1 140px;
+    min-width: 0;
+    font-size: 16px;
   }
 
-  .backHomeBtn {
-    padding: 8px 12px;
+  .tableScroll {
+    max-height: none;
+  }
+
+  .actionBtn,
+  .actionBtnOutline,
+  .actionBtnDanger,
+  .actionBtnSuccess,
+  .actionBtnTeal,
+  .actionBtnPrimary,
+  .secondaryButton {
+    min-height: 44px;
+  }
+
+  .pageWrapper :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]), textarea, select) {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .brand {
+    display: none;
   }
 }

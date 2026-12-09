@@ -69,7 +69,7 @@ export function AdminAnalyticsCharts() {
   } L ${points[0].x} ${svgHeight - paddingY} Z`;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-6">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm space-y-6">
       {/* Header with Title and Quick Filter Toggle */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
@@ -121,7 +121,7 @@ export function AdminAnalyticsCharts() {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* 1. Bar Chart (Biểu đồ cột) */}
         <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-4 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <BarChart3 size={16} className="text-emerald-700" />
               <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">
@@ -176,7 +176,7 @@ export function AdminAnalyticsCharts() {
 
         {/* 2. Area Chart (Biểu đồ miền) */}
         <div className="rounded-xl border border-slate-100 bg-slate-50/50 p-4 space-y-3">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <TrendingUp size={16} className="text-teal-700" />
               <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wide">

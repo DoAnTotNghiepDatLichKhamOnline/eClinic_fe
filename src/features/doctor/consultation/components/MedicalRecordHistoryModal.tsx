@@ -42,18 +42,21 @@ export function MedicalRecordHistoryModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xs animate-in fade-in duration-150 sm:items-center sm:p-4">
       <div
-        className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[85vh]"
+        role="dialog"
+        aria-modal="true"
+        aria-label={lang === "vi" ? "Lịch sử chỉnh sửa bệnh án (Audit Log)" : "Medical Record Audit Trail"}
+        className="relative w-full max-w-2xl bg-white max-h-[100dvh] rounded-t-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col sm:max-h-[85vh] sm:rounded-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-slate-50/50">
-          <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-4 sm:px-6 border-b border-slate-100 bg-slate-50/50">
+          <div className="flex min-w-0 items-center gap-2.5">
             <div className="p-2 bg-amber-50 text-amber-700 rounded-lg border border-amber-200">
               <History className="w-5 h-5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <h2 className="text-base font-bold text-slate-800">
                 {lang === "vi"
                   ? "Lịch sử chỉnh sửa bệnh án (Audit Log)"
@@ -70,6 +73,7 @@ export function MedicalRecordHistoryModal({
           <button
             type="button"
             onClick={onClose}
+            aria-label={lang === "vi" ? "Đóng" : "Close"}
             className="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg hover:bg-slate-100 transition"
           >
             <X className="w-5 h-5" />
@@ -77,7 +81,7 @@ export function MedicalRecordHistoryModal({
         </div>
 
         {/* Modal Body */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-4">
           {isLoading ? (
             <div className="py-12 text-center text-slate-400">
               <div className="inline-block animate-spin rounded-full h-6 w-6 border-2 border-teal-500 border-t-transparent mb-2" />
@@ -149,11 +153,11 @@ export function MedicalRecordHistoryModal({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-3 border-t border-slate-100 bg-slate-50/50 flex justify-end">
+        <div className="flex shrink-0 justify-end border-t border-slate-100 bg-slate-50/50 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-6">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold rounded-lg transition"
+            className="w-full min-h-11 px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold rounded-lg transition sm:w-auto sm:min-h-0"
           >
             {lang === "vi" ? "Đóng" : "Close"}
           </button>

@@ -20,6 +20,7 @@ import type {
   XuLyYeuCauRequest,
   HoSoNguoiBenhResponse,
 } from "@/types/booking.type";
+import type { LichHenTrongNgayItem } from "@/types/consultation.type";
 
 export const doctorBookingService = {
   /** Get doctor weekly work schedule */
@@ -229,6 +230,15 @@ export const doctorBookingService = {
     const response = await axiosClient.get<ApiResponse<unknown>>(
       "/api/booking/bac-si/toi/lich-hen/tra-cuu",
       { params: { ma } },
+    );
+    return response.data;
+  },
+
+  /** My own appointment with the patient of a ticket token (the ticket may belong to another doctor); 404 if none */
+  traCuuLichHenCungBenhNhan: async (maPhieuKham: string) => {
+    const response = await axiosClient.get<ApiResponse<LichHenTrongNgayItem>>(
+      "/api/booking/bac-si/toi/lich-hen/tra-cuu/cung-benh-nhan",
+      { params: { maPhieuKham } },
     );
     return response.data;
   },

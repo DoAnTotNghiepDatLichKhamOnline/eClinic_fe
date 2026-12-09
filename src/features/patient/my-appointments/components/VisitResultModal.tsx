@@ -1,6 +1,12 @@
 import { Modal } from "antd";
-import { Loader2 } from "lucide-react";
-import { Navigate } from "react-router-dom";
+import dayjs from "dayjs";
+import { CalendarPlus, Loader2 } from "lucide-react";
+import { Link, Navigate } from "react-router-dom";
+import {
+  buildVisitBookingPath,
+  formatIsoToDob,
+  formatSlotRange,
+} from "@/features/patient/appointment/appointment.utils";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { useChiTietLichHen } from "@/hooks/useBooking";
 import { ExamResultRecord } from "@/shared/components/medical/ExamResultRecord";
@@ -21,6 +27,10 @@ export function VisitResultModal({ maPhieuKham, onClose }: VisitResultModalProps
   const { lang } = useLanguage();
   const vi = lang === "vi";
   const { chiTiet, isLoading, isError, refetch } = useChiTietLichHen(maPhieuKham);
+  // Ngày hẹn tái khám đã qua thì không ghi lên nút; trang đặt lịch tự báo ngày đó không đặt được
+  const recommendedDate = chiTiet?.ketQua?.ngayTaiKhamDeXuat ?? "";
+  const followUpDate =
+    recommendedDate && recommendedDate >= dayjs().format("YYYY-MM-DD") ? recommendedDate : "";
 
   if (chiTiet && chiTiet.lichHen.trangThai !== "DA_HOAN_THANH") {
     return <Navigate to={`/phieu-kham/${encodeURIComponent(maPhieuKham)}`} replace />;
@@ -78,6 +88,25 @@ export function VisitResultModal({ maPhieuKham, onClose }: VisitResultModalProps
                   : "There is no exam result for this visit yet."}
               </p>
             )}
+            <Link
+              to={buildVisitBookingPath({
+                kind: "followup",
+                maPhieuKham: chiTiet.lichHen.maPhieuKham,
+                idBacSi: chiTiet.lichHen.bacSi?.id,
+                ngay: followUpDate || undefined,
+                gio: formatSlotRange(chiTiet.lichHen.gioBatDauKhung),
+              })}
+              className="inline-flex min-h-10 items-center gap-2 rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700"
+            >
+              <CalendarPlus size={16} aria-hidden="true" />
+              {followUpDate
+                ? vi
+                  ? `Đặt lịch tái khám ngày ${formatIsoToDob(followUpDate)}`
+                  : `Book follow-up on ${formatIsoToDob(followUpDate)}`
+                : vi
+                  ? "Đặt lịch tái khám"
+                  : "Book follow-up"}
+            </Link>
             <AppointmentReviewSection
               maPhieuKham={chiTiet.lichHen.maPhieuKham}
               trangThai={chiTiet.lichHen.trangThai}

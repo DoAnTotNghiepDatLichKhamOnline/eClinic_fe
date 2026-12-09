@@ -204,3 +204,13 @@
   color: #64748b;
   text-align: center;
 }
+
+@media (max-width: 640px) {
+  .panel {
+    position: fixed;
+    top: 72px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}

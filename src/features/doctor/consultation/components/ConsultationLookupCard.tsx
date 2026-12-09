@@ -3,7 +3,7 @@ import { Search, Camera, Upload, X, QrCode } from "lucide-react";
 import QrScanner from "qr-scanner";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { notifyAuth } from "@/utils/authNotification";
-import { useQrScanner } from "@/features/doctor/workspace/hooks/useQrScanner";
+import { useQrScanner } from "@/hooks/useQrScanner";
 import { validateAppointmentCode } from "@/utils/formValidators";
 import { FieldError } from "@/utils/passwordMatchValidator";
 
@@ -27,12 +27,28 @@ export function ConsultationLookupCard({
   useQrScanner({
     isOpen: isCameraOpen,
     videoRef,
-    onScan: (scannedCode) => {
+    onScan: (qrText) => {
+      let scannedCode = qrText;
+      try {
+        const decoded = JSON.parse(qrText) as { appointmentCode?: string };
+        scannedCode = decoded.appointmentCode || qrText;
+      } catch {
+        scannedCode = qrText;
+      }
       setCode(scannedCode);
       setIsCameraOpen(false);
       onSearch(scannedCode);
     },
-    onClose: () => setIsCameraOpen(false),
+    onError: () => {
+      setIsCameraOpen(false);
+      notifyAuth(
+        "error",
+        lang === "vi" ? "Không thể mở camera" : "Camera unavailable",
+        lang === "vi"
+          ? "Kiểm tra quyền truy cập camera hoặc nhập mã phiếu thủ công."
+          : "Check camera permission or enter the visit code manually.",
+      );
+    },
   });
 
   const handleSubmit = async (e: FormEvent) => {

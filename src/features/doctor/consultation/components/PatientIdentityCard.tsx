@@ -112,7 +112,7 @@ export function PatientIdentityCard({
   };
 
   return (
-    <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-6 mb-6">
+    <div className="bg-white rounded-xl border border-slate-200/80 shadow-sm p-4 sm:p-6 mb-6">
       {/* Giấy tờ còn thiếu trước khi hoàn thành khám, yêu cầu gộp hồ sơ đang chờ duyệt */}
       <IdentityRequirementBanner
         dinhDanhConThieu={hoSoKham.dinhDanhConThieu ?? []}

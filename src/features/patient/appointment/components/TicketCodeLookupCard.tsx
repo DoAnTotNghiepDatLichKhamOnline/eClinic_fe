@@ -4,9 +4,9 @@ import { ArrowRight, Loader2, Ticket } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { patientBookingService } from "@/services/booking";
+import { ECL_CODE_PATTERN } from "../appointment.utils";
 import styles from "../MyAppointmentsPage.module.css";
 
-const ECL_CODE_PATTERN = /^\s*ECL-\d{8}-\d{4}\s*$/i;
 const LAST_FOUR_PATTERN = /^\d{4}$/;
 
 function getErrorMessage(error: unknown, fallback: string) {
@@ -16,12 +16,17 @@ function getErrorMessage(error: unknown, fallback: string) {
   return error instanceof Error ? error.message : fallback;
 }
 
+interface TicketCodeLookupCardProps {
+  /** Booking code read from a QR code; the last-4 field then takes focus. Remount (key) to apply a new one. */
+  initialMaTraCuu?: string;
+}
+
 /** Primary guest path: ECL lookup code + last 4 phone digits opens the ticket page. */
-export function TicketCodeLookupCard() {
+export function TicketCodeLookupCard({ initialMaTraCuu }: TicketCodeLookupCardProps) {
   const { t } = useLanguage();
   const navigate = useNavigate();
 
-  const [maTraCuu, setMaTraCuu] = useState("");
+  const [maTraCuu, setMaTraCuu] = useState(initialMaTraCuu ?? "");
   const [bonSoCuoi, setBonSoCuoi] = useState("");
   const [validationErrors, setValidationErrors] = useState<{
     maTraCuu?: string;
@@ -140,6 +145,7 @@ export function TicketCodeLookupCard() {
                 setError("");
               }}
               inputMode="numeric"
+              autoFocus={Boolean(initialMaTraCuu)}
               maxLength={4}
               autoComplete="off"
               placeholder="1234"

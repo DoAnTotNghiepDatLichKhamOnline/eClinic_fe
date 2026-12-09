@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import {
   BookOpen,
   CalendarDays,
@@ -7,6 +8,7 @@ import {
   ShieldCheck,
   PanelLeftClose,
   PanelLeftOpen,
+  X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useLanguage } from "@/shared/context/LanguageContext";
@@ -47,8 +49,8 @@ const menuGroups: MenuGroup[] = [
     items: [
       {
         id: "schedule",
-        en: "Schedule Management",
-        vi: "Quản lý lịch khám",
+        en: "Work Schedule Management",
+        vi: "Quản lý lịch làm việc",
         icon: CalendarDays,
       },
       {
@@ -89,6 +91,10 @@ export interface AdminSidebarProps {
   onSelect: (section: AdminSection) => void;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
+  /** Render as the off-canvas drawer used below 900px (see `useSidebarDrawer`). */
+  isDrawer?: boolean;
+  isDrawerOpen?: boolean;
+  onCloseDrawer?: () => void;
 }
 
 export function AdminSidebar({
@@ -96,15 +102,40 @@ export function AdminSidebar({
   onSelect,
   isCollapsed = false,
   onToggleCollapse,
+  isDrawer = false,
+  isDrawerOpen = false,
+  onCloseDrawer,
 }: AdminSidebarProps) {
   const { lang } = useLanguage();
   const vi = lang === "vi";
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  // Move keyboard focus into the drawer when it opens
+  useEffect(() => {
+    if (isDrawerOpen) closeBtnRef.current?.focus();
+  }, [isDrawerOpen]);
 
   return (
     <aside
-      className={`${styles.sidebar} ${isCollapsed ? styles.sidebarCollapsed : ""}`}
+      id="admin-sidebar"
+      className={`${styles.sidebar} ${isCollapsed ? styles.sidebarCollapsed : ""} ${isDrawer ? styles.drawer : ""} ${isDrawerOpen ? styles.drawerOpen : ""}`}
       aria-label={vi ? "Thanh điều hướng quản trị" : "Admin navigation"}
     >
+      {isDrawer && (
+        <div className={styles.drawerHeader}>
+          <span className={styles.drawerBrand}>eClinic Admin</span>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            className={styles.drawerClose}
+            onClick={onCloseDrawer}
+            aria-label={vi ? "Đóng menu" : "Close menu"}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       <div className={styles.sidebarBody}>
         {menuGroups.map((group, groupIdx) => (
           <div key={groupIdx} className={styles.group}>

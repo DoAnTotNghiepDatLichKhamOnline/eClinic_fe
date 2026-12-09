@@ -216,6 +216,18 @@
   background: #fff1f0;
 }
 
+.compact .trigger {
+  width: 42px;
+  min-width: 42px;
+  justify-content: center;
+  padding: 4px;
+}
+
+.compact .triggerName,
+.compact .caret {
+  display: none;
+}
+
 @media (max-width: 480px) {
   .trigger {
     width: 42px;

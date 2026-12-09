@@ -25,6 +25,12 @@ function removeDiacritics(str: string): string {
     .trim();
 }
 
+/** Tìm chuyên khoa theo tên, không phân biệt dấu và hoa thường ("tim mach" khớp "Tim mạch"). */
+export function matchesSpecialtyQuery(name: string, query: string): boolean {
+  const q = removeDiacritics(query);
+  return !q || removeDiacritics(name).includes(q);
+}
+
 const POPULAR_KEYWORDS = [
   "noi tong quat",
   "nhi",

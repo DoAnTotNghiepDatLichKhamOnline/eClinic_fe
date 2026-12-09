@@ -23,8 +23,9 @@ import {
   type ChatMessage,
   type ChatSession,
 } from "@/services/chatbotService";
-import type { LichHenCuaToi, LanKham } from "@/types/chatbot.type";
 import { formatDateTime } from "@/utils/dateFormatting";
+import { useQueryClient } from "@tanstack/react-query";
+import { ChatSuggestions } from "./ChatSuggestions";
 import styles from "./SymptomChatWidget.module.css";
 
 interface StoredChat {
@@ -45,6 +46,7 @@ function getErrorMessage(cause: unknown, fallback: string) {
 export function SymptomChatWidget() {
   const { t, lang } = useLanguage();
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [session, setSession] = useState<StoredChat | null>(null);
@@ -61,6 +63,13 @@ export function SymptomChatWidget() {
   const [historyError, setHistoryError] = useState("");
   const currentStorageKey = storageKey(user?.id);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  // The chatbot booked an appointment: refresh My Appointments and other booking data
+  const refreshIfBooked = (reply: ChatMessage) => {
+    if (reply.goiY?.lichHenDaDat) {
+      void queryClient.invalidateQueries({ queryKey: ["booking"] });
+    }
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -343,6 +352,7 @@ export function SymptomChatWidget() {
         return [...withoutTemp, tinNhan, traLoi];
       });
       setPendingQuestion(traLoi.loai === "CAN_DONG_Y" ? question : "");
+      refreshIfBooked(traLoi);
     } catch (cause) {
       let is503 = false;
       let is429 = false;
@@ -410,6 +420,7 @@ export function SymptomChatWidget() {
         response.duLieu!.traLoi,
       ]);
       setPendingQuestion("");
+      refreshIfBooked(response.duLieu.traLoi);
     } catch (cause) {
       let is503 = false;
       let is429 = false;
@@ -454,119 +465,6 @@ export function SymptomChatWidget() {
         cause instanceof Error ? cause.message : "Could not revoke consent",
       );
     }
-  };
-
-  const renderSuggestions = (message: ChatMessage) => {
-    const suggestions = message.goiY;
-    if (!suggestions) return null;
-    return (
-      <div className={styles.suggestions}>
-        {suggestions.chuyenKhoa && (
-          <Link
-            to={`/appointment?idChuyenKhoa=${suggestions.chuyenKhoa.id}`}
-            onClick={() => setOpen(false)}
-          >
-            {suggestions.chuyenKhoa.ten} ·{" "}
-            {t({ en: "Book this specialty", vi: "Đặt lịch chuyên khoa này" })}
-          </Link>
-        )}
-        {suggestions.bacSi?.map(
-          (doctor: {
-            id: number;
-            hoTen: string;
-            hocVi: string | null;
-          }) => (
-            <Link
-              key={doctor.id}
-              to={`/appointment?${suggestions.chuyenKhoa?.id ? `idChuyenKhoa=${suggestions.chuyenKhoa.id}&` : ""}idBacSi=${doctor.id}`}
-              onClick={() => setOpen(false)}
-            >
-              {doctor.hocVi ? `${doctor.hocVi} ` : ""}
-              {doctor.hoTen} ·{" "}
-              {t({ en: "Book with this doctor", vi: "Đặt lịch với bác sĩ này" })}
-            </Link>
-          ),
-        )}
-        {suggestions.lichKham?.flatMap(
-          (schedule: {
-            idBacSi: number;
-            hoTenBacSi: string;
-            idLichLamViec: number;
-            ngay: string;
-            khungGio: Array<{
-              gioBatDau: string;
-              gioKetThuc: string;
-              soChoConLai: number;
-            }>;
-          }) =>
-            schedule.khungGio.map(
-              (slot: {
-                gioBatDau: string;
-                gioKetThuc: string;
-                soChoConLai: number;
-              }) => (
-                <Link
-                  key={`${schedule.idLichLamViec}-${slot.gioBatDau}`}
-                  to={`/appointment?${suggestions.chuyenKhoa?.id ? `idChuyenKhoa=${suggestions.chuyenKhoa.id}&` : ""}idBacSi=${schedule.idBacSi}&ngay=${schedule.ngay}&idLichLamViec=${schedule.idLichLamViec}&gioBatDauKhung=${encodeURIComponent(slot.gioBatDau)}&gioKetThucKhung=${encodeURIComponent(slot.gioKetThuc)}`}
-                  onClick={() => setOpen(false)}
-                >
-                  {schedule.hoTenBacSi} · {schedule.ngay} {slot.gioBatDau}
-                </Link>
-              ),
-            ),
-        )}
-        {suggestions.lichHenCuaToi?.map((item: LichHenCuaToi, index: number) => {
-          const ticket = item.maPhieuKham || item.maTraCuu;
-          return (
-            <Link
-              key={`lich-hen-${ticket || index}`}
-              to={`/phieu-kham/${ticket}`}
-              className={styles.suggestionCard}
-              onClick={() => setOpen(false)}
-            >
-              <div className={styles.suggestionCardHeader}>
-                <span className={styles.suggestionCardTitle}>
-                  📅 {t({ en: "Appointment", vi: "Lịch hẹn" })}: {item.hoTenBacSi ? `BS ${item.hoTenBacSi}` : item.tenChuyenKhoa}
-                </span>
-                {item.trangThai && (
-                  <span className={styles.suggestionBadge}>{item.trangThai}</span>
-                )}
-              </div>
-              <div className={styles.suggestionCardMeta}>
-                <span>{item.ngay}</span>
-                {item.gioBatDauKhung && (
-                  <span>· {item.gioBatDauKhung}{item.gioKetThucKhung ? ` - ${item.gioKetThucKhung}` : ""}</span>
-                )}
-                {item.tenPhong && <span>· {item.tenPhong}</span>}
-              </div>
-            </Link>
-          );
-        })}
-        {suggestions.lanKham?.map((item: LanKham, index: number) => {
-          return (
-            <Link
-              key={`lan-kham-${item.maPhieuKham || item.maTraCuu || index}`}
-              to={`/patient/my-appointments`}
-              className={styles.suggestionCard}
-              onClick={() => setOpen(false)}
-            >
-              <div className={styles.suggestionCardHeader}>
-                <span className={styles.suggestionCardTitle}>
-                  📋 {t({ en: "Visit Record", vi: "Lịch sử khám" })}: {item.tenChuyenKhoa || (item.hoTenBacSi ? `BS ${item.hoTenBacSi}` : "")}
-                </span>
-                <span className={styles.suggestionBadge}>{t({ en: "Completed", vi: "Đã khám" })}</span>
-              </div>
-              <div className={styles.suggestionCardMeta}>
-                <span>{t({ en: "Date", vi: "Ngày" })}: {item.ngay}</span>
-                {item.ngayTaiKhamDeXuat && (
-                  <span>· {t({ en: "Follow-up", vi: "Tái khám" })}: {item.ngayTaiKhamDeXuat}</span>
-                )}
-              </div>
-            </Link>
-          );
-        })}
-      </div>
-    );
   };
 
   const consentGiven =
@@ -750,7 +648,12 @@ export function SymptomChatWidget() {
                       <div style={{ display: "flex", flexDirection: "column", maxWidth: "100%" }}>
                         <div className={styles.reply}>
                           <p>{message.noiDung}</p>
-                          {renderSuggestions(message)}
+                          {message.goiY && (
+                            <ChatSuggestions
+                              goiY={message.goiY}
+                              onNavigate={() => setOpen(false)}
+                            />
+                          )}
                           {message.loai === "CAN_DONG_Y" && pendingQuestion && (
                             <button
                               className={styles.consentButton}

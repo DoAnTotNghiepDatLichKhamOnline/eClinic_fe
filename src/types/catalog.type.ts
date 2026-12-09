@@ -85,6 +85,8 @@ export interface BacSiChiTietResponse extends BacSiResponse {
   giaiThuongEn?: string[];
   congTrinhNghienCuu?: string[];
   congTrinhNghienCuuEn?: string[];
+  /** Admin-verified certifications, localized by the API (DOANTOTNGH-36). */
+  chungChi?: string[];
   ngonNguKham?: string[];
   soGiayPhep?: string | null;
   ngayCapGiayPhep?: string | null;
@@ -153,6 +155,10 @@ export interface BacSiQuanTriResponse {
   trangThai: TrangThaiBacSi;
   trangThaiTaiKhoan: TrangThaiTaiKhoan;
   phaiDoiMatKhau: boolean;
+  /** Upcoming active shifts that have not started. */
+  soCaSapToi: number;
+  /** Inactive, but upcoming shifts or the login are still live: run "ngừng công tác" again to finish. */
+  ngungCongTacChuaXong: boolean;
 }
 
 export interface HoSoBacSiQuanTriResponse {
@@ -187,6 +193,9 @@ export interface HoSoBacSiQuanTriResponse {
   giaiThuongEn?: string[];
   congTrinhNghienCuu?: string[];
   congTrinhNghienCuuEn?: string[];
+  /** Admin-only; the doctor sees it read-only. */
+  chungChi?: string[];
+  chungChiEn?: string[];
   ngonNguKham?: string[];
   anh: AnhBacSiResponse[];
   chucVuEn?: string | null;
@@ -197,16 +206,13 @@ export interface HoSoBacSiQuanTriResponse {
   linhVucKhamChuaEn?: string[];
 }
 
-export interface ThemBacSiRequest {
+/** Creates the login and the whole bilingual profile in one request; every profile field is optional. */
+export interface ThemBacSiRequest extends Omit<CapNhatHoSoBacSiRequest, "phienBan"> {
   hoTen: string;
   email: string;
   soDienThoai?: string | null;
   idChuyenKhoa: number;
   soGiayPhep?: string | null;
-  hocVi?: string | null;
-  chucVu?: string | null;
-  soNamKinhNghiem?: number | null;
-  namBatDauHanhNghe?: number | null;
 }
 
 export interface SuaBacSiRequest {
@@ -217,10 +223,10 @@ export interface SuaBacSiRequest {
 }
 
 export interface CapNhatHoSoBacSiRequest {
-  phienBan?: number;
+  /** `phienBanHoSo` the form was loaded with; a stale one is refused with 409 DU_LIEU_DA_THAY_DOI. */
+  phienBan: number;
   hocVi?: string | null;
   chucVu?: string | null;
-  soNamKinhNghiem?: number | null;
   namBatDauHanhNghe?: number | null;
   gioiThieuNgan?: string | null;
   tieuSu?: string | null;
@@ -231,8 +237,9 @@ export interface CapNhatHoSoBacSiRequest {
   giaiThuongEn?: string[];
   congTrinhNghienCuu?: string[];
   congTrinhNghienCuuEn?: string[];
+  chungChi?: string[];
+  chungChiEn?: string[];
   ngonNguKham?: string[];
-  soGiayPhep?: string | null;
   ngayCapGiayPhep?: string | null;
   noiCapGiayPhep?: string | null;
   noiCapGiayPhepEn?: string | null;
@@ -253,6 +260,12 @@ export interface CapNhatHoSoBacSiToiRequest {
   tieuSu?: string | null;
   tieuSuEn?: string | null;
   ngonNguKham?: string[];
+  quaTrinhDaoTao?: string[];
+  quaTrinhDaoTaoEn?: string[];
+  quaTrinhCongTac?: string[];
+  quaTrinhCongTacEn?: string[];
+  linhVucKhamChua?: string[];
+  linhVucKhamChuaEn?: string[];
   giaiThuong?: string[];
   giaiThuongEn?: string[];
   congTrinhNghienCuu?: string[];

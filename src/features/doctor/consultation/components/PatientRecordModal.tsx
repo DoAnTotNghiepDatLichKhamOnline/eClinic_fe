@@ -98,7 +98,7 @@ export function PatientRecordModal({
     >
       <div className="space-y-6">
         {/* Chỉ bác sĩ thấy: sinh hiệu đo gần nhất ở các lần khám trước */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm">
           <LatestVitalsSection visits={hoSoKham.lanKhamTruoc} />
         </div>
 

@@ -19,6 +19,9 @@ import {
   Clock3,
   Ban,
   Loader2,
+  UserX,
+  CalendarPlus,
+  RotateCcw,
 } from "lucide-react";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { PatientPortal } from "@/features/patient/PatientPortal";
@@ -27,21 +30,26 @@ import type { TrangThaiLichHen, LocLichHen } from "@/types/common.type";
 import { formatFullDateWithWeekday } from "@/utils/dateFormatting";
 import { useDanhSachLichHen, useLichSuKham } from "@/hooks/useBooking";
 import { formatDateTimeCompact } from "@/utils/dateFormatting";
-import { formatSlotRange } from "@/features/patient/appointment/appointment.utils";
+import {
+  buildVisitBookingPath,
+  formatSlotRange,
+} from "@/features/patient/appointment/appointment.utils";
 import { matchesAppointmentSearch } from "@/features/patient/my-appointments/myAppointments.utils";
 import { TicketCodeBadge } from "@/features/patient/my-appointments/components/TicketCodeBadge";
 import { CancelAppointmentForm } from "@/features/patient/appointment/components/CancelAppointmentForm";
 import { VisitResultModal } from "./components/VisitResultModal";
 import styles from "./MyAppointmentsPage.module.css";
 
-type TabStatus = "upcoming" | "done" | "cancelled";
+type TabStatus = "upcoming" | "done" | "cancelled" | "noshow";
 
 const getApptCategory = (status: TrangThaiLichHen): TabStatus => {
   if (status === "DA_HOAN_THANH") return "done";
+  if (status === "KHONG_DEN") return "noshow";
   if (
     status === "DA_HUY" ||
     status === "BI_TU_CHOI" ||
-    status === "DA_HUY_DO_DOI_LICH"
+    status === "DA_HUY_DO_DOI_LICH" ||
+    status === "QUAN_TRI_HUY"
   )
     return "cancelled";
   return "upcoming";
@@ -66,6 +74,26 @@ const STATUS_CONFIG = {
     cardCls: styles.appointmentCardCancelled,
     icon: <Ban size={11} />,
   },
+  noshow: {
+    label: { vi: "Không đến", en: "No-show" },
+    cls: styles.badgeNoShow,
+    cardCls: styles.appointmentCardNoShow,
+    icon: <UserX size={11} />,
+  },
+};
+
+const DATE_BLOCK_CLASS: Record<TabStatus, string> = {
+  upcoming: "",
+  done: styles.dateBlockDone,
+  cancelled: styles.dateBlockCancelled,
+  noshow: styles.dateBlockNoShow,
+};
+
+const CALENDAR_APPT_CLASS: Record<TabStatus, string> = {
+  upcoming: styles.calendarApptUpcoming,
+  done: styles.calendarApptDone,
+  cancelled: styles.calendarApptCancelled,
+  noshow: styles.calendarApptNoShow,
 };
 
 const toDateKey = (d: Date) => {
@@ -207,10 +235,10 @@ export function MyAppointmentsPage() {
 
   const filtered = useMemo<LichHenCuaToiResponse[]>(
     () =>
-      activeTab === "cancelled"
+      activeTab === "cancelled" || activeTab === "noshow"
         ? appointments.filter(
             (appointment) =>
-              getApptCategory(appointment.trangThai) === "cancelled",
+              getApptCategory(appointment.trangThai) === activeTab,
           )
         : appointments,
     [activeTab, appointments],
@@ -228,6 +256,9 @@ export function MyAppointmentsPage() {
       cancelled: allAppointments.filter(
         (appointment) =>
           getApptCategory(appointment.trangThai) === "cancelled",
+      ).length,
+      noshow: allAppointments.filter(
+        (appointment) => getApptCategory(appointment.trangThai) === "noshow",
       ).length,
     }),
     [allAppointments],
@@ -260,6 +291,7 @@ export function MyAppointmentsPage() {
       { key: "upcoming", label: { vi: "Sắp tới", en: "Upcoming" } },
       { key: "done", label: { vi: "Đã khám", en: "Completed" } },
       { key: "cancelled", label: { vi: "Đã hủy", en: "Cancelled" } },
+      { key: "noshow", label: { vi: "Không đến", en: "No-show" } },
     ];
 
   // Calendar calculations (exact logic like Doctor workspace)
@@ -377,7 +409,7 @@ export function MyAppointmentsPage() {
       >
         {/* Date block */}
         <div
-          className={`${styles.dateBlock} ${category === "done" ? styles.dateBlockDone : category === "cancelled" ? styles.dateBlockCancelled : ""}`}
+          className={`${styles.dateBlock} ${DATE_BLOCK_CLASS[category]}`}
         >
           <span className={styles.dateDay}>
             {d.toLocaleDateString(vi ? "vi-VN" : "en-US", { day: "2-digit" })}
@@ -433,7 +465,7 @@ export function MyAppointmentsPage() {
           {/* One primary action per card. Upcoming cards may also cancel in place (quiet, secondary);
               reschedule and calendar live on the slip. */}
           {category === "done" ? (
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
               <button
                 type="button"
                 className={`${styles.btnSmall} ${styles.btnSmallPrimary}`}
@@ -442,6 +474,43 @@ export function MyAppointmentsPage() {
               >
                 {vi ? "Kết quả & đánh giá" : "Results & review"}
               </button>
+              <Link
+                to={buildVisitBookingPath({
+                  kind: "followup",
+                  maPhieuKham: appt.maPhieuKham,
+                  idBacSi: appt.bacSi.id,
+                  gio: formatSlotRange(appt.gioBatDauKhung),
+                })}
+                className={`${styles.btnSmall} ${styles.btnSmallOutline}`}
+                aria-label={
+                  vi
+                    ? `Đặt lịch tái khám theo phiếu ${ticketLabel}`
+                    : `Book a follow-up for ${ticketLabel}`
+                }
+              >
+                <CalendarPlus size={12} aria-hidden="true" />
+                {vi ? "Đặt lịch tái khám" : "Book follow-up"}
+              </Link>
+              {slipLink(styles.btnSmallOutline)}
+            </div>
+          ) : category === "noshow" ? (
+            <div className="flex flex-wrap items-center justify-end gap-1.5">
+              <Link
+                to={buildVisitBookingPath({
+                  kind: "rebook",
+                  maPhieuKham: appt.maPhieuKham,
+                  idBacSi: appt.bacSi.id,
+                })}
+                className={`${styles.btnSmall} ${styles.btnSmallPrimary}`}
+                aria-label={
+                  vi
+                    ? `Đặt lại lịch đã lỡ ${ticketLabel} với ${appt.bacSi.hoTen}`
+                    : `Rebook missed appointment ${ticketLabel} with ${appt.bacSi.hoTen}`
+                }
+              >
+                <RotateCcw size={12} aria-hidden="true" />
+                {vi ? "Đặt lại lịch" : "Rebook"}
+              </Link>
               {slipLink(styles.btnSmallOutline)}
             </div>
           ) : category === "upcoming" ? (
@@ -780,13 +849,8 @@ export function MyAppointmentsPage() {
                       {dayAppts.length > 0 ? (
                         <span className={styles.calendarApptList}>
                           {dayAppts.map((appt) => {
-                            const category = getApptCategory(appt.trangThai);
                             const apptClass =
-                              category === "done"
-                                ? styles.calendarApptDone
-                                : category === "cancelled"
-                                  ? styles.calendarApptCancelled
-                                  : styles.calendarApptUpcoming;
+                              CALENDAR_APPT_CLASS[getApptCategory(appt.trangThai)];
 
                             return (
                               <span

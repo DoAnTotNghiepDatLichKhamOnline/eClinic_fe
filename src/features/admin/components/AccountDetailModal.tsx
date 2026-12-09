@@ -1,7 +1,15 @@
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { useChiTietTaiKhoan } from "@/hooks/useIdentity";
 import { formatDateTime, formatFullDate } from "@/utils/dateFormatting";
+import {
+  ACCOUNT_STATUS_LABELS,
+  DOCTOR_STATUS_LABELS,
+  RECORD_LINK_LABELS,
+  ROLE_LABELS,
+} from "@/features/admin/accountLabels";
+import type { TaiKhoanDoiTrangThai } from "@/types/auth.type";
 import styles from "../AdminDashboardPage.module.css";
+import { AccountDetailActions } from "./AccountDetailActions";
 import {
   Loader2,
   X,
@@ -12,24 +20,39 @@ import {
   AlertTriangle,
 } from "lucide-react";
 
+type AccountAction = (user: TaiKhoanDoiTrangThai) => void;
+
 interface AccountDetailModalProps {
   userId: number;
   onClose: () => void;
+  onLock: AccountAction;
+  onUnlock: AccountAction;
+  onSendResetLink: AccountAction;
 }
 
-export function AccountDetailModal({ userId, onClose }: AccountDetailModalProps) {
+export function AccountDetailModal({
+  userId,
+  onClose,
+  onLock,
+  onUnlock,
+  onSendResetLink,
+}: AccountDetailModalProps) {
   const { lang } = useLanguage();
   const vi = lang === "vi";
+  const label = (l: { vi: string; en: string }) => (vi ? l.vi : l.en);
   const { chiTiet, isLoading, error } = useChiTietTaiKhoan(userId);
+  const isBenhNhan = chiTiet?.vaiTro === "BENH_NHAN";
+  const lienKetHoSo = chiTiet?.trangThaiLienKetHoSo ?? null;
 
   return (
-    <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 p-4 backdrop-blur-sm"
+    // z-50, không cao hơn: các dialog mở từ đây (Khóa, Mở khóa, gửi liên kết) cũng z-50 và render sau trong AdminAccountPanel nên phải nằm trên
+    <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-slate-950/60 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-4 backdrop-blur-sm"
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-label={vi ? "Chi tiết tài khoản" : "Account details"}
-        className="relative max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-6 shadow-2xl"
+        className="relative max-h-[100dvh] sm:max-h-[90vh] w-full max-w-2xl overflow-y-auto overscroll-contain rounded-t-2xl sm:rounded-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-6 shadow-2xl"
       >
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-200 pb-3 mb-2">
@@ -91,7 +114,7 @@ export function AccountDetailModal({ userId, onClose }: AccountDetailModalProps)
                         : "bg-blue-100 text-blue-700"
                     }`}
                   >
-                    {chiTiet.vaiTro}
+                    {label(ROLE_LABELS[chiTiet.vaiTro])}
                   </span>
                   <span
                     className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
@@ -102,11 +125,16 @@ export function AccountDetailModal({ userId, onClose }: AccountDetailModalProps)
                         : "bg-rose-100 text-rose-700"
                     }`}
                   >
-                    {chiTiet.trangThai}
+                    {label(ACCOUNT_STATUS_LABELS[chiTiet.trangThai])}
                   </span>
                 </div>
                 <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
                   <Mail size={13} /> {chiTiet.email ?? "—"}
+                </p>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {vi
+                    ? "Vai trò cố định theo cách tạo tài khoản: bệnh nhân tự đăng ký, bác sĩ được tạo trong Quản lý bác sĩ."
+                    : "Roles are fixed by how the account was created: patients sign up themselves, doctors are created in Doctor management."}
                 </p>
               </div>
             </div>
@@ -116,7 +144,7 @@ export function AccountDetailModal({ userId, onClose }: AccountDetailModalProps)
               <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3.5 text-xs text-rose-800">
                 <div className="flex items-center gap-1.5 font-semibold text-rose-900 mb-1">
                   <AlertTriangle size={14} />
-                  {vi ? "Lý do vô hiệu hóa:" : "Disable reason:"}
+                  {vi ? "Lý do khóa:" : "Lock reason:"}
                 </div>
                 <p>{chiTiet.lyDoVoHieuHoa}</p>
               </div>
@@ -167,7 +195,7 @@ export function AccountDetailModal({ userId, onClose }: AccountDetailModalProps)
                       {chiTiet.coMatKhau ? (vi ? "Đã thiết lập" : "Configured") : (vi ? "Chưa có" : "None")}
                     </span>
                   </div>
-                  <div className="flex justify-between py-1 border-b border-slate-100">
+                  <div className={`flex justify-between py-1 ${isBenhNhan ? "border-b border-slate-100" : ""}`}>
                     <span className="text-slate-500">{vi ? "Liên kết Google:" : "Google linked:"}</span>
                     <span className="font-medium text-slate-800">
                       {chiTiet.lienKetGoogle ? (
@@ -177,12 +205,19 @@ export function AccountDetailModal({ userId, onClose }: AccountDetailModalProps)
                       )}
                     </span>
                   </div>
-                  <div className="flex justify-between py-1">
-                    <span className="text-slate-500">{vi ? "Hồ sơ bệnh nhân:" : "Patient record:"}</span>
-                    <span className="font-medium text-slate-800">
-                      {chiTiet.trangThaiLienKetHoSo || (vi ? "Chưa liên kết" : "Not linked")}
-                    </span>
-                  </div>
+                  {/* BE chỉ nạp hồ sơ cho bệnh nhân: với vai trò khác dòng này luôn rỗng nên ẩn */}
+                  {isBenhNhan && (
+                    <div className="flex justify-between py-1">
+                      <span className="text-slate-500">{vi ? "Hồ sơ bệnh nhân:" : "Patient record:"}</span>
+                      <span className="font-medium text-slate-800">
+                        {lienKetHoSo
+                          ? label(RECORD_LINK_LABELS[lienKetHoSo])
+                          : vi
+                            ? "Chưa có hồ sơ"
+                            : "No record"}
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -211,6 +246,10 @@ export function AccountDetailModal({ userId, onClose }: AccountDetailModalProps)
                     <span className="text-slate-500">{vi ? "Kinh nghiệm:" : "Experience:"} </span>
                     <span className="font-semibold">{chiTiet.bacSi.soNamKinhNghiem ?? 0} {vi ? "năm" : "years"}</span>
                   </div>
+                  <div>
+                    <span className="text-slate-500">{vi ? "Trạng thái công tác:" : "Work status:"} </span>
+                    <span className="font-semibold">{label(DOCTOR_STATUS_LABELS[chiTiet.bacSi.trangThai])}</span>
+                  </div>
                 </div>
               </div>
             )}
@@ -218,7 +257,18 @@ export function AccountDetailModal({ userId, onClose }: AccountDetailModalProps)
         )}
 
         {/* Footer */}
-        <div className="mt-6 flex justify-end border-t border-slate-200 pt-4">
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-4">
+          <div className="flex flex-wrap items-center gap-2">
+            {!isLoading && !error && chiTiet && (
+              <AccountDetailActions
+                chiTiet={chiTiet}
+                vi={vi}
+                onLock={onLock}
+                onUnlock={onUnlock}
+                onSendResetLink={onSendResetLink}
+              />
+            )}
+          </div>
           <button
             type="button"
             onClick={onClose}

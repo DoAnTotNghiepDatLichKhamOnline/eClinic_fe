@@ -94,7 +94,7 @@ export function PatientInfoStep({
   return (
     <div className="space-y-6" data-tour="appointment-patient-info">
       {/* NHÓM THÔNG TIN CÁ NHÂN BỆNH NHÂN / BỆNH NHI */}
-      <section className="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300">
+      <section className="bg-white rounded-2xl p-4 sm:p-6 border border-slate-200/80 shadow-sm transition-all hover:border-slate-300">
         <div className="flex items-center gap-2.5 mb-4">
           <span className="flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-50 text-navy font-bold text-sm">
             {isMinor ? <Baby size={18} /> : "5"}
@@ -486,7 +486,7 @@ export function PatientInfoStep({
 
       {/* FORM NGƯỜI GIÁM HỘ (BẮT BUỘC KHI < 18 TUỔI / KHOA NHI) */}
       {isMinor && (
-        <section className="bg-amber-50/70 rounded-2xl p-6 border-2 border-amber-300/80 shadow-sm animate-fade-in">
+        <section className="bg-amber-50/70 rounded-2xl p-4 sm:p-6 border-2 border-amber-300/80 shadow-sm animate-fade-in">
           <div className="flex items-start gap-3 mb-4">
             <div className="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-sm">
               <ShieldCheck size={20} />

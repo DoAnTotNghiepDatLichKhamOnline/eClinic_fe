@@ -26,6 +26,7 @@ import type {
   NgayNghiCongKhaiResponse,
   QuyTacDatLichResponse,
   CapLaiLienKetRequest,
+  GuiLaiLienKetResponse,
   TraCuuPhieuKhamTheoMaRequest,
   TraCuuPhieuKhamTheoMaResponse,
   SoKhamTomTatResponse,
@@ -300,11 +301,19 @@ export const patientBookingService = {
     return response.data;
   },
 
-  /** POST /api/booking/cap-lai-lien-ket - Resend appointment link via email */
+  /** POST /api/booking/cap-lai-lien-ket - Lost link: resend the ticket link by SMS and email on file. maTraCuu optional (blank → most recently booked appointment for the phone). Always the same 200 thongDiep; 429 GUI_LAI_QUA_NHANH past 3/h per code or phone */
   capLaiLienKet: async (data: CapLaiLienKetRequest) => {
     const response = await axiosClient.post<ApiResponse<void>>(
       "/api/booking/cap-lai-lien-ket",
       data,
+    );
+    return response.data;
+  },
+
+  /** POST /api/booking/phieu-kham/{ma}/gui-lai-lien-ket - Resend the ticket link by SMS and email on file (no input; 429 GUI_LAI_QUA_NHANH past 3/h per code) */
+  guiLaiLienKetPhieuKham: async (maPhieuKham: string) => {
+    const response = await axiosClient.post<ApiResponse<GuiLaiLienKetResponse>>(
+      `/api/booking/phieu-kham/${maPhieuKham}/gui-lai-lien-ket`,
     );
     return response.data;
   },

@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { RotateCcw } from "lucide-react";
 import { adminBookingService } from "@/services/booking";
@@ -14,6 +13,7 @@ import {
   SEX_LABELS,
   timeOf,
 } from "../../appointmentLabels";
+import { Field, SectionHeading } from "../../../components/DetailFields";
 import { AppointmentStatusPill } from "./AppointmentStatusPill";
 import styles from "../../../AdminDashboardPage.module.css";
 
@@ -24,23 +24,6 @@ interface AppointmentDetailModalProps {
   onReschedule: (row: LichHenQuanTriResponse) => void;
   /** Opens the completed visit's full exam record. */
   onViewExamDetail?: (row: LichHenQuanTriResponse) => void;
-}
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="min-w-0">
-      <dt className="text-xs font-medium text-slate-500">{label}</dt>
-      <dd className="mt-0.5 break-words text-sm text-slate-800">{children}</dd>
-    </div>
-  );
-}
-
-function SectionHeading({ children }: { children: ReactNode }) {
-  return (
-    <h5 className="mb-2 text-xs font-bold uppercase tracking-wide text-slate-500">
-      {children}
-    </h5>
-  );
 }
 
 export function AppointmentDetailModal({

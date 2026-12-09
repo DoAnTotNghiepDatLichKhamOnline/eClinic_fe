@@ -37,6 +37,15 @@ export function getApiErrorMessage(
 }
 
 
+/**
+ * True when the backend refused a save because the record changed since it was loaded
+ * (409 `DU_LIEU_DA_THAY_DOI`: a stale version, or a row lock that timed out).
+ */
+export function isVersionConflict(cause: unknown): boolean {
+  const data = (cause as { response?: { data?: ApiResponse<unknown> } } | null)?.response?.data;
+  return data?.maLoi === "DU_LIEU_DA_THAY_DOI";
+}
+
 /** One entry of the backend's validation list: `chiTiet: [{ truong, thongDiep }]`. */
 export interface ApiFieldError {
   /** Backend field path, nested with dots: "benhNhan.hoTen", "nguoiGiamHo.soDienThoai". */

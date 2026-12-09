@@ -15,6 +15,7 @@ import type {
   LichHenQuanTriResponse,
   LichHenQuanTriChiTietResponse,
   TaoCaRequest,
+  KetQuaTaoCaResponse,
   SuaCaRequest,
   HuyCaRequest,
   XuLyYeuCauRequest,
@@ -24,7 +25,12 @@ import type {
   TuChoiLienKetRequest,
   YeuCauGopHoSoResponse,
   GetDanhGiaQuanTriParams,
+  BoLocDanhGiaQuanTriParams,
+  TongQuanDanhGiaQuanTriResponse,
   DanhGiaQuanTriResponse,
+  LyDoKiemDuyetDanhGiaRequest,
+  TheoDoiDanhGiaRequest,
+  LichSuDanhGiaResponse,
   TongQuanQuanTriResponse,
   TrangThaiYeuCau,
   LichSuSuaBenhAnResponse,
@@ -88,7 +94,7 @@ export const adminBookingService = {
 
   /** Create work shift */
   taoCaLamViec: async (data: TaoCaRequest) => {
-    const response = await axiosClient.post<ApiResponse<CaLamViecResponse>>(
+    const response = await axiosClient.post<ApiResponse<KetQuaTaoCaResponse>>(
       "/api/booking/quan-tri/lich-lam-viec",
       data,
     );
@@ -157,6 +163,8 @@ export const adminBookingService = {
   /** Get shift change requests pending review */
   getYeuCauDoiLichQuanTri: async (params?: {
     trangThai?: TrangThaiYeuCau;
+    /** With a waiting trangThai: false (default) = still approvable, true = past approval date. */
+    quaHan?: boolean;
     tatCa?: boolean;
     trang?: number;
     kichThuoc?: number;
@@ -274,11 +282,59 @@ export const adminBookingService = {
     return response.data;
   },
 
-  /** Get patient reviews for moderation */
+  /** Patient reviews for admins, newest first, filtered and paged */
   getDanhGiaQuanTri: async (params?: GetDanhGiaQuanTriParams) => {
     const response = await axiosClient.get<
       ApiResponse<PageResponse<DanhGiaQuanTriResponse>>
-    >("/api/booking/quan-tri/danh-gia", { params });
+    >("/api/booking/quan-tri/danh-gia", {
+      params: {
+        ...params,
+        soSao: params?.soSao?.length ? params.soSao.join(",") : undefined,
+      },
+    });
+    return response.data;
+  },
+
+  /** Review summary for the same filters as the list, ignoring the star filter */
+  getTongQuanDanhGiaQuanTri: async (params: BoLocDanhGiaQuanTriParams) => {
+    const response = await axiosClient.get<
+      ApiResponse<TongQuanDanhGiaQuanTriResponse>
+    >("/api/booking/quan-tri/danh-gia/tong-quan", { params });
+    return response.data;
+  },
+
+  /** Hide a review from public and doctor views; 409 when it is already hidden */
+  anDanhGia: async (id: number, body: LyDoKiemDuyetDanhGiaRequest) => {
+    const response = await axiosClient.post<ApiResponse<DanhGiaQuanTriResponse>>(
+      `/api/booking/quan-tri/danh-gia/${id}/an`,
+      body,
+    );
+    return response.data;
+  },
+
+  /** Show a hidden review again; 409 when it is already visible */
+  hienLaiDanhGia: async (id: number, body: LyDoKiemDuyetDanhGiaRequest) => {
+    const response = await axiosClient.post<ApiResponse<DanhGiaQuanTriResponse>>(
+      `/api/booking/quan-tri/danh-gia/${id}/hien-lai`,
+      body,
+    );
+    return response.data;
+  },
+
+  /** Save the follow-up status and internal note of a 1–2 star review */
+  capNhatTheoDoiDanhGia: async (id: number, body: TheoDoiDanhGiaRequest) => {
+    const response = await axiosClient.put<ApiResponse<DanhGiaQuanTriResponse>>(
+      `/api/booking/quan-tri/danh-gia/${id}/theo-doi`,
+      body,
+    );
+    return response.data;
+  },
+
+  /** Hide / unhide / follow-up history of a review, newest first */
+  getLichSuDanhGia: async (id: number) => {
+    const response = await axiosClient.get<ApiResponse<LichSuDanhGiaResponse[]>>(
+      `/api/booking/quan-tri/danh-gia/${id}/lich-su`,
+    );
     return response.data;
   },
 

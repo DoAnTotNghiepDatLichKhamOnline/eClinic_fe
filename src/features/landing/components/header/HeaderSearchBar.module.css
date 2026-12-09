@@ -4,10 +4,41 @@
   align-items: center;
 }
 
+.searchPanel {
+  display: flex;
+  align-items: center;
+}
+
 .searchForm {
   position: relative;
   display: flex;
   align-items: center;
+}
+
+/* Phone-only controls: the icon that opens the search bar and the button that closes it. */
+.mobileTrigger,
+.mobileClose {
+  display: none;
+  flex-shrink: 0;
+  place-items: center;
+  padding: 0;
+  border-radius: 50%;
+  color: #fff;
+  cursor: pointer;
+}
+
+.mobileTrigger {
+  width: 38px;
+  height: 38px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+}
+
+.mobileClose {
+  width: 40px;
+  height: 40px;
+  background: transparent;
+  border: 0;
 }
 
 .searchIcon {
@@ -211,33 +242,52 @@
   }
 }
 
+/* Phones: a search icon in the header; tapping it lays a full-width search bar
+   over the header row (66px tall at this width, see Header.module.css). */
 @media (max-width: 768px) {
-  .searchContainer,
-  .searchForm {
-    width: 38px;
-    flex: 0 0 38px;
+  /* Header.module.css stretches .searchWrap to fill the row; keep the icon on the right. */
+  .searchContainer {
+    justify-content: flex-end;
   }
 
-  .searchInput,
-  .searchInput:focus,
-  .searchContainer:focus-within .searchInput {
-    position: absolute;
+  .mobileTrigger {
+    display: grid;
+  }
+
+  .searchPanel {
+    display: none;
+  }
+
+  .mobileOpen .searchPanel {
+    position: fixed;
+    top: 0;
     left: 0;
-    width: 38px;
-    padding-right: 0;
-    padding-left: 35px;
+    right: 0;
+    z-index: 320;
+    display: flex;
+    gap: 8px;
+    height: 66px;
+    padding: 0 8px 0 12px;
+    background: var(--navy);
+    box-shadow: 0 7px 22px rgba(11, 31, 22, 0.26);
+  }
+
+  .mobileOpen .searchForm {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .mobileOpen .searchInput,
+  .mobileOpen .searchInput:focus,
+  .mobileOpen.searchContainer:focus-within .searchInput {
+    width: 100%;
+    height: 42px;
     box-sizing: border-box;
-    transition: width 0.15s ease;
+    font-size: 16px; /* 16px stops iOS zooming in on focus */
   }
 
-  .searchContainer:focus-within .searchInput {
-    z-index: 1;
-    width: min(220px, calc(100vw - 112px));
-    padding-right: 34px;
-  }
-
-  .searchContainer:focus-within .clearBtn {
-    z-index: 2;
+  .mobileClose {
+    display: grid;
   }
 
   .resultsDropdown {

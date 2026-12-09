@@ -10,18 +10,23 @@ import {
   X,
   FileText,
   RotateCcw,
-  Info,
   Eye,
   MoreVertical,
 } from "lucide-react";
 import { Dropdown } from "antd";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import styles from "../../AdminDashboardPage.module.css";
-import type {
-  YeuCauDoiLichResponse,
-  TrangThaiYeuCau,
-} from "@/types/booking.type";
+import type { YeuCauDoiLichResponse } from "@/types/booking.type";
 import type { BacSiQuanTriResponse } from "@/types/catalog.type";
+import { PastApprovalTag } from "@/shared/components/booking/PastApprovalTag";
+import { PAST_APPROVAL } from "@/utils/shiftRequestPastApproval";
+import { ShiftRequestDetailModal } from "./ShiftRequestDetailModal";
+import {
+  REQUEST_STATUS_PILL,
+  REQUEST_TYPE_TAG,
+  type ShiftRequestStatusFilter,
+  type ShiftRequestTypeFilter,
+} from "./shiftRequestLabels";
 
 interface AdminShiftRequestsTabProps {
   requests: YeuCauDoiLichResponse[];
@@ -30,12 +35,12 @@ interface AdminShiftRequestsTabProps {
   onApprove: (id: number) => Promise<void>;
   onReject: (id: number, reason: string) => Promise<void>;
   highlightId?: number | null;
-  statusFilter: TrangThaiYeuCau | "ALL";
-  onStatusFilterChange: (status: TrangThaiYeuCau | "ALL") => void;
+  statusFilter: ShiftRequestStatusFilter;
+  onStatusFilterChange: (status: ShiftRequestStatusFilter) => void;
   doctorFilter: number | undefined;
   onDoctorFilterChange: (id: number | undefined) => void;
-  typeFilter: "ALL" | "XIN_NGHI" | "DOI_CA";
-  onTypeFilterChange: (type: "ALL" | "XIN_NGHI" | "DOI_CA") => void;
+  typeFilter: ShiftRequestTypeFilter;
+  onTypeFilterChange: (type: ShiftRequestTypeFilter) => void;
 }
 
 export function AdminShiftRequestsTab({
@@ -54,6 +59,7 @@ export function AdminShiftRequestsTab({
 }: AdminShiftRequestsTabProps) {
   const { lang } = useLanguage();
   const vi = lang === "vi";
+  const pastApprovalHint = vi ? PAST_APPROVAL.hintVi : PAST_APPROVAL.hintEn;
 
   const [selectedRequestForDetail, setSelectedRequestForDetail] =
     useState<YeuCauDoiLichResponse | null>(null);
@@ -125,6 +131,7 @@ export function AdminShiftRequestsTab({
               [
                 { id: "ALL", vi: "Tất cả", en: "All" },
                 { id: "CHO_DUYET", vi: "Chờ duyệt", en: "Pending" },
+                { id: "QUA_HAN_DUYET", vi: PAST_APPROVAL.vi, en: PAST_APPROVAL.en },
                 { id: "DA_DUYET", vi: "Đã duyệt", en: "Approved" },
                 { id: "TU_CHOI", vi: "Từ chối", en: "Rejected" },
               ] as const
@@ -132,6 +139,7 @@ export function AdminShiftRequestsTab({
               <button
                 key={s.id}
                 type="button"
+                title={s.id === "QUA_HAN_DUYET" ? pastApprovalHint : undefined}
                 onClick={() => onStatusFilterChange(s.id)}
                 className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition shrink-0 ${
                   statusFilter === s.id
@@ -169,9 +177,7 @@ export function AdminShiftRequestsTab({
             <select
               value={typeFilter}
               onChange={(e) =>
-                onTypeFilterChange(
-                  e.target.value as "ALL" | "XIN_NGHI" | "DOI_CA",
-                )
+                onTypeFilterChange(e.target.value as ShiftRequestTypeFilter)
               }
               className="px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white text-slate-700 outline-none focus:ring-2 focus:ring-teal-100 focus:border-teal-500"
             >
@@ -183,6 +189,9 @@ export function AdminShiftRequestsTab({
               </option>
               <option value="DOI_CA">
                 {vi ? "Chỉ Đổi ca" : "Shift change only"}
+              </option>
+              <option value="NHUONG_CA">
+                {vi ? "Chỉ Nhường ca" : "Handover only"}
               </option>
             </select>
 
@@ -251,7 +260,9 @@ export function AdminShiftRequestsTab({
               ) : (
                 filteredRequests.map((r) => {
                   const isHighlighted = highlightId === r.id;
-                  const isLeave = r.loaiYeuCau === "XIN_NGHI";
+                  const typeTag = REQUEST_TYPE_TAG[r.loaiYeuCau];
+                  const statusPill = REQUEST_STATUS_PILL[r.trangThai];
+                  const receiver = r.bacSiNhan;
                   const affectedPatients = r.ca.soLuotDaDat;
                   const docInfo = r.bacSi;
                   const docName = docInfo.hoTen;
@@ -300,15 +311,11 @@ export function AdminShiftRequestsTab({
 
                       {/* Loại yêu cầu */}
                       <td className="py-3 px-3.5">
-                        {isLeave ? (
-                          <span className="inline-block px-2.5 py-1 text-[11px] font-bold rounded-md bg-amber-50 text-amber-800 border border-amber-200">
-                            {vi ? "Xin nghỉ" : "Leave"}
-                          </span>
-                        ) : (
-                          <span className="inline-block px-2.5 py-1 text-[11px] font-bold rounded-md bg-purple-50 text-purple-800 border border-purple-200">
-                            {vi ? "Đổi ca" : "Shift swap"}
-                          </span>
-                        )}
+                        <span
+                          className={`inline-block px-2.5 py-1 text-[11px] font-bold rounded-md border ${typeTag.className}`}
+                        >
+                          {vi ? typeTag.vi : typeTag.en}
+                        </span>
                       </td>
 
                       {/* Ca làm việc liên quan */}
@@ -325,11 +332,19 @@ export function AdminShiftRequestsTab({
                           {" · "}
                           {r.ca.phongKham.tenPhong}
                         </div>
+                        {r.quaHanDuyet && <PastApprovalTag className="mt-1" />}
                       </td>
 
-                      {/* Ca mong muốn (nếu là Đổi ca) */}
+                      {/* Ca mong muốn (Đổi ca) / Bác sĩ nhận (Nhường ca) */}
                       <td className="py-3 px-3.5 text-slate-700">
-                        {!isLeave && r.ngayMongMuon ? (
+                        {r.loaiYeuCau === "NHUONG_CA" ? (
+                          <div className="font-semibold text-sky-900">
+                            {"→ "}
+                            {receiver
+                              ? `${receiver.hocVi ? `${receiver.hocVi} ` : ""}${receiver.hoTen}`
+                              : "—"}
+                          </div>
+                        ) : r.loaiYeuCau === "DOI_CA" && r.ngayMongMuon ? (
                           <div>
                             <div className="font-semibold text-purple-900">
                               {r.ngayMongMuon}
@@ -396,6 +411,14 @@ export function AdminShiftRequestsTab({
                                     key: "approve",
                                     label: vi ? "Phê duyệt" : "Approve",
                                     icon: <Check size={14} className="text-emerald-600" />,
+                                    // Quá hạn duyệt: backend từ chối (409), chỉ còn Từ chối
+                                    disabled: r.quaHanDuyet,
+                                    extra: r.quaHanDuyet
+                                      ? vi
+                                        ? "Quá hạn"
+                                        : "Past due"
+                                      : undefined,
+                                    title: r.quaHanDuyet ? pastApprovalHint : undefined,
                                     onClick: () => void onApprove(r.id),
                                   },
                                   {
@@ -422,16 +445,12 @@ export function AdminShiftRequestsTab({
                                 <MoreVertical size={14} />
                               </button>
                             </Dropdown>
-                          ) : r.trangThai === "DA_DUYET" ? (
-                            <span className="inline-block px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              {vi ? "Đã duyệt" : "Approved"}
-                            </span>
                           ) : (
                             <span
-                              className="inline-block px-2.5 py-0.5 text-[11px] font-semibold rounded-full bg-rose-50 text-rose-700 border border-rose-200"
+                              className={`inline-block px-2.5 py-0.5 text-[11px] font-semibold rounded-full border ${statusPill.className}`}
                               title={r.ghiChuXuLy || undefined}
                             >
-                              {vi ? "Đã từ chối" : "Rejected"}
+                              {vi ? statusPill.vi : statusPill.en}
                             </span>
                           )}
                         </div>
@@ -446,140 +465,22 @@ export function AdminShiftRequestsTab({
 
       {/* 3. Modal Xem Chi Tiết Yêu Cầu */}
       {selectedRequestForDetail && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-4 backdrop-blur-xs animate-in fade-in duration-150"
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            className="w-full max-w-lg bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden"
-          >
-            <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-slate-50">
-              <h3 className="text-base font-bold text-slate-800 flex items-center gap-2">
-                <Info className="w-5 h-5 text-teal-600" />
-                {vi ? "Chi tiết đơn yêu cầu" : "Request Details"} #
-                {selectedRequestForDetail.id}
-              </h3>
-              <button
-                type="button"
-                onClick={() => setSelectedRequestForDetail(null)}
-                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-6 space-y-4 text-xs">
-              <div>
-                <span className="text-slate-500 font-medium">
-                  {vi ? "Bác sĩ gửi đơn:" : "Requesting Doctor:"}
-                </span>
-                <p className="font-bold text-sm text-slate-800 mt-0.5">
-                  {selectedRequestForDetail.bacSi.hoTen}
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200/70">
-                <div>
-                  <span className="text-slate-500 font-medium">
-                    {vi ? "Loại đơn:" : "Request Type:"}
-                  </span>
-                  <p className="font-bold text-slate-800 mt-0.5">
-                    {selectedRequestForDetail.loaiYeuCau === "XIN_NGHI"
-                      ? vi
-                        ? "Xin nghỉ phép"
-                        : "Leave"
-                      : vi
-                        ? "Đổi ca trực"
-                        : "Shift Swap"}
-                  </p>
-                </div>
-                <div>
-                  <span className="text-slate-500 font-medium">
-                    {vi ? "Trạng thái:" : "Status:"}
-                  </span>
-                  <p className="font-bold text-slate-800 mt-0.5">
-                    {selectedRequestForDetail.trangThai}
-                  </p>
-                </div>
-              </div>
-
-              <div>
-                <span className="text-slate-500 font-medium">
-                  {vi ? "Ca làm việc liên quan:" : "Target Shift:"}
-                </span>
-                <p className="font-semibold text-slate-800 mt-0.5">
-                  {selectedRequestForDetail.ca.ngay}{" "}
-                  (
-                  {selectedRequestForDetail.ca.gioBatDau.slice(0, 5)}{" "}
-                  -{" "}
-                  {selectedRequestForDetail.ca.gioKetThuc.slice(0, 5)}
-                  ) ·{" "}
-                  {selectedRequestForDetail.ca.phongKham.tenPhong}
-                </p>
-              </div>
-
-              {selectedRequestForDetail.loaiYeuCau === "DOI_CA" && (
-                <div className="p-3 bg-purple-50 rounded-xl border border-purple-200/70 text-purple-900">
-                  <span className="font-bold">
-                    {vi
-                      ? "Thông tin ca mong muốn đổi:"
-                      : "Desired Shift Details:"}
-                  </span>
-                  <p className="mt-1">
-                    Ngày: {selectedRequestForDetail.ngayMongMuon || "—"} · Giờ:{" "}
-                    {selectedRequestForDetail.gioBatDauMongMuon?.slice(0, 5)} -{" "}
-                    {selectedRequestForDetail.gioKetThucMongMuon?.slice(0, 5)} ·
-                    Phòng:{" "}
-                    {selectedRequestForDetail.phongKhamMongMuon?.tenPhong ||
-                      "—"}
-                  </p>
-                </div>
-              )}
-
-              <div>
-                <span className="text-slate-500 font-medium">
-                  {vi ? "Lý do của bác sĩ:" : "Doctor's Reason:"}
-                </span>
-                <p className="p-3 bg-slate-50 rounded-xl border border-slate-200/70 text-slate-800 font-medium mt-1 leading-relaxed">
-                  {selectedRequestForDetail.lyDo}
-                </p>
-              </div>
-
-              {selectedRequestForDetail.ghiChuXuLy && (
-                <div>
-                  <span className="text-slate-500 font-medium">
-                    {vi ? "Ghi chú từ quản trị viên:" : "Admin Note:"}
-                  </span>
-                  <p className="p-3 bg-rose-50 rounded-xl border border-rose-200/70 text-rose-800 font-medium mt-1">
-                    {selectedRequestForDetail.ghiChuXuLy}
-                  </p>
-                </div>
-              )}
-            </div>
-
-            <div className="flex items-center justify-end px-6 py-3.5 bg-slate-50 border-t border-slate-100 gap-2">
-              <button
-                type="button"
-                onClick={() => setSelectedRequestForDetail(null)}
-                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold rounded-lg transition"
-              >
-                {vi ? "Đóng" : "Close"}
-              </button>
-            </div>
-          </div>
-        </div>
+        <ShiftRequestDetailModal
+          request={selectedRequestForDetail}
+          onClose={() => setSelectedRequestForDetail(null)}
+        />
       )}
 
       {/* 4. Modal Từ Chối Yêu Cầu */}
       {rejectingRequestId !== null && (
-        <div className="fixed inset-0 z-50 grid place-items-center bg-slate-950/60 p-4 backdrop-blur-xs animate-in fade-in duration-150">
+        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center bg-slate-950/60 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] sm:p-4 backdrop-blur-xs animate-in fade-in duration-150">
           <div
             role="dialog"
             aria-modal="true"
-            className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden"
+            className="w-full max-w-md bg-white rounded-t-2xl sm:rounded-2xl shadow-2xl border border-slate-100 max-h-[100dvh] overflow-y-auto overscroll-contain sm:max-h-[90vh]"
           >
             <form onSubmit={handleConfirmReject}>
-              <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4 bg-rose-50/50">
+              <div className="flex items-center justify-between border-b border-slate-100 px-4 sm:px-6 py-4 bg-rose-50/50">
                 <h3 className="text-sm font-bold text-rose-900 flex items-center gap-2">
                   <XCircle className="w-5 h-5 text-rose-600" />
                   {vi
@@ -595,7 +496,7 @@ export function AdminShiftRequestsTab({
                 </button>
               </div>
 
-              <div className="p-6 text-xs space-y-3">
+              <div className="p-4 sm:p-6 text-xs space-y-3">
                 <p className="text-slate-600">
                   {vi
                     ? `Bạn đang chuẩn bị từ chối đơn yêu cầu #${rejectingRequestId}. Vui lòng nhập lý do cụ thể để gửi thông báo lại cho bác sĩ:`
@@ -616,7 +517,7 @@ export function AdminShiftRequestsTab({
                 />
               </div>
 
-              <div className="flex items-center justify-end px-6 py-3.5 bg-slate-50 border-t border-slate-100 gap-2.5">
+              <div className="flex flex-col-reverse gap-2 *:min-h-11 *:justify-center sm:flex-row sm:items-center sm:justify-end sm:gap-2.5 sm:*:min-h-0 px-4 sm:px-6 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-slate-50 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setRejectingRequestId(null)}

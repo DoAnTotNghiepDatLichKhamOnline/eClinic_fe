@@ -334,9 +334,11 @@
   flex-shrink: 0;
 }
 .timelineText {
+  min-width: 0;
   color: #384d43;
   font-size: 13px;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 .galleryGrid {
   display: grid;

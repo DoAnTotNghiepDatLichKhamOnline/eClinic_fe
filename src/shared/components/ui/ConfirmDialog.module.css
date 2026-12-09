@@ -71,10 +71,14 @@
   padding-left: 58px;
 }
 
-@media (max-width: 640px) {
-  .message {
-    padding-left: 0;
-  }
+.error {
+  margin: 0 0 0 58px;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d92d20;
+  background-color: #fee4e2;
+  border-radius: 8px;
 }
 
 /* Khu vực nút bấm */
@@ -149,4 +153,38 @@
 .btn_logout:hover {
   background-color: #115e59;
   box-shadow: 0 4px 10px rgba(15, 118, 110, 0.25);
+}
+
+/* Điện thoại: bottom sheet như Modal, nút xếp dọc (Xác nhận ở trên).
+   Đặt cuối file để thắng các rule desktop cùng độ ưu tiên. */
+@media (max-width: 640px) {
+  .modalCustom {
+    width: 100% !important;
+    border-radius: 20px 20px 0 0 !important;
+  }
+
+  .dialogContainer {
+    padding: 4px 0 0;
+    box-shadow: none;
+  }
+
+  .message {
+    padding-left: 0;
+  }
+
+  .error {
+    margin-left: 0;
+  }
+
+  .actions {
+    flex-direction: column-reverse;
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .btnCancel,
+  .btnConfirm {
+    width: 100%;
+    min-height: 44px;
+  }
 }

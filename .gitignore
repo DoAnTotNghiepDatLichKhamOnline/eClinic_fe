@@ -118,3 +118,5 @@ build/
 
 # Spring Boot generated files
 HELP.md
+# TypeScript incremental build cache
+*.tsbuildinfo

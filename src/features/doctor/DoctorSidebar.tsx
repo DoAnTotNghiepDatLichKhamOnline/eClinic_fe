@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   CalendarClock,
@@ -8,6 +8,7 @@ import {
   ArrowRightLeft,
   PanelLeftClose,
   PanelLeftOpen,
+  X,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { useLanguage } from "@/shared/context/LanguageContext";
@@ -87,6 +88,10 @@ export interface DoctorSidebarProps {
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
   waitingCount?: number;
+  /** Render as the off-canvas drawer used below 900px (see `useSidebarDrawer`). */
+  isDrawer?: boolean;
+  isDrawerOpen?: boolean;
+  onCloseDrawer?: () => void;
 }
 
 export function DoctorSidebar({
@@ -95,9 +100,18 @@ export function DoctorSidebar({
   isCollapsed = false,
   onToggleCollapse,
   waitingCount,
+  isDrawer = false,
+  isDrawerOpen = false,
+  onCloseDrawer,
 }: DoctorSidebarProps) {
   const { lang } = useLanguage();
   const vi = lang === "vi";
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  // Move keyboard focus into the drawer when it opens
+  useEffect(() => {
+    if (isDrawerOpen) closeBtnRef.current?.focus();
+  }, [isDrawerOpen]);
 
   // Duty status toggle ("Đang trong ca khám" / "Nghỉ giải lao")
   const [isOnDuty, setIsOnDuty] = useState(() => {
@@ -140,9 +154,25 @@ export function DoctorSidebar({
 
   return (
     <aside
-      className={`${styles.sidebar} ${isCollapsed ? styles.sidebarCollapsed : ""}`}
+      id="doctor-sidebar"
+      className={`${styles.sidebar} ${isCollapsed ? styles.sidebarCollapsed : ""} ${isDrawer ? styles.drawer : ""} ${isDrawerOpen ? styles.drawerOpen : ""}`}
       aria-label={vi ? "Thanh điều hướng bác sĩ" : "Doctor navigation"}
     >
+      {isDrawer && (
+        <div className={styles.drawerHeader}>
+          <span className={styles.drawerBrand}>eClinic Doctor Portal</span>
+          <button
+            ref={closeBtnRef}
+            type="button"
+            className={styles.drawerClose}
+            onClick={onCloseDrawer}
+            aria-label={vi ? "Đóng menu" : "Close menu"}
+          >
+            <X size={18} aria-hidden="true" />
+          </button>
+        </div>
+      )}
+
       <div className={styles.sidebarBody}>
         {menuGroups.map((group, groupIdx) => (
           <div key={groupIdx} className={styles.group}>

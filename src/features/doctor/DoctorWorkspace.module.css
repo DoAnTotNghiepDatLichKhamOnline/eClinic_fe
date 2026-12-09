@@ -828,11 +828,42 @@
   }
 
   .calendarGrid:not(.calendarDay) {
-    grid-template-columns: repeat(7, minmax(88px, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .calendarDayCell {
     min-height: 135px;
+  }
+
+  /* Week view as an agenda: day name and date on the left, the shifts on the right. */
+  .calendarGrid:not(.calendarDay) .calendarDayCell {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 2px;
+    align-items: start;
+    min-height: 0;
+    border-right: 0;
+  }
+
+  .calendarGrid:not(.calendarDay) .calendarDayName {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .calendarGrid:not(.calendarDay) .calendarDate {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .calendarGrid:not(.calendarDay) .calendarDayCell > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .panelHeading {
+    flex-wrap: wrap;
   }
 
   .formGrid,

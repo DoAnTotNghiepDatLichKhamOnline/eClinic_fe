@@ -1,6 +1,7 @@
 .pageWrapper {
   position: relative;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   overflow-x: hidden;
@@ -285,5 +286,35 @@
   }
   .heroSubtitle {
     max-width: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .mainContent {
+    padding: 68px 16px 40px;
+  }
+  .layoutGrid {
+    gap: 24px;
+  }
+  .leftSection {
+    gap: 14px;
+  }
+  .heroTitle {
+    font-size: 28px;
+  }
+  .heroSubtitle {
+    font-size: 14.5px;
+  }
+  .featuresList {
+    display: none;
+  }
+  .card {
+    padding: 24px 18px;
+  }
+  .cardTitle {
+    font-size: 22px;
+  }
+  .input {
+    font-size: 16px;
   }
 }

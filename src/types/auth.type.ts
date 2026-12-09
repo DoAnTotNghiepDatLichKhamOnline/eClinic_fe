@@ -207,8 +207,15 @@ export interface SuaThongTinTaiKhoanRequest {
 
 export interface CapNhatTrangThaiTaiKhoanRequest {
   trangThai: TrangThaiTaiKhoan;
-  lyDoVoHieuHoa?: string | null;
+  /** Required by the BE when locking (VO_HIEU_HOA); ignored when unlocking. */
+  lyDo?: string | null;
 }
+
+/** What the lock, unlock and reset-link dialogs need: a list row and ChiTietTaiKhoanResponse both satisfy it. */
+export type TaiKhoanDoiTrangThai = Pick<
+  TaiKhoanQuanTriResponse,
+  "id" | "hoTen" | "email" | "soDienThoai" | "vaiTro"
+>;
 
 export interface TaoTaiKhoanBacSiRequest {
   hoTen: string;
@@ -217,10 +224,14 @@ export interface TaoTaiKhoanBacSiRequest {
   matKhauMacDinh: string;
 }
 
+export type TieuChiSapXepTaiKhoan = "ID" | "HO_TEN" | "EMAIL" | "SO_DIEN_THOAI" | "NGAY_TAO";
+
 export interface GetTaiKhoanQuanTriParams {
   tuKhoa?: string;
   vaiTro?: VaiTro;
   trangThai?: TrangThaiTaiKhoan;
+  sapXep?: TieuChiSapXepTaiKhoan;
+  chieu?: "ASC" | "DESC";
   trang?: number;
   kichThuoc?: number;
 }

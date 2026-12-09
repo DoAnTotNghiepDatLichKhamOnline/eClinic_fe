@@ -26,12 +26,15 @@ import {
   isSpecialtyPediatric,
   isSameName,
   readServiceTimeParams,
+  readVisitPrefillParams,
 } from "./appointment.utils";
 import { ServiceTimeStep } from "./components/ServiceTimeStep";
 import { PatientInfoStep } from "./components/PatientInfoStep";
 import { BookingSummaryCard } from "./components/BookingSummaryCard";
 import { BookingSuccessModal } from "./components/BookingSuccessModal";
+import { VisitPrefillNotice } from "./components/VisitPrefillNotice";
 import { useHealthInsurancePrefill } from "./hooks/useHealthInsurancePrefill";
+import { useVisitPrefill } from "./hooks/useVisitPrefill";
 import { useDanhSachChuyenKhoa, useDanhSachBacSi } from "@/hooks/useCatalog";
 import { useThongTinDatLich } from "@/hooks/useBooking";
 import { useProductTour } from "@/hooks/useProductTour";
@@ -78,9 +81,6 @@ export function AppointmentBookingPage() {
       // ignore
     }
   };
-  const queryParams = new URLSearchParams(location.search);
-  const followupTicket = queryParams.get("followup");
-
   // Mặc định chọn ngày mai hoặc hôm nay
   const defaultDates = getUpcomingBookingDays(2);
   const defaultDate =
@@ -99,6 +99,9 @@ export function AppointmentBookingPage() {
   const [formValues, setFormValues] = useState<AppointmentFormValues>(() => {
     // routerState (chuyên khoa, bác sĩ, ngày) ưu tiên hơn query; khung giờ lấy từ query
     const fromUrl = readServiceTimeParams(location.search);
+    // Link tái khám: chưa chọn ngày mặc định; ngày chỉ được điền khi đúng ngày + giờ tái khám còn đặt được
+    const visitLink = readVisitPrefillParams(location.search);
+    const isFollowupLink = visitLink?.kind === "followup" && !visitLink.nearestDay;
     return {
       specialtyId: routerState?.specialtyId
         ? String(routerState.specialtyId)
@@ -106,7 +109,7 @@ export function AppointmentBookingPage() {
       doctorId: routerState?.doctorId
         ? String(routerState.doctorId)
         : fromUrl?.doctorId || "",
-      date: routerState?.date || fromUrl?.date || defaultDate,
+      date: routerState?.date || fromUrl?.date || (isFollowupLink ? "" : defaultDate),
       slotId: fromUrl?.slotId || "",
       slotTime: fromUrl?.slotTime || "",
       gioBatDauKhung: fromUrl?.gioBatDauKhung || "",
@@ -260,29 +263,6 @@ export function AppointmentBookingPage() {
     }
   }, [routerState]);
 
-  useEffect(() => {
-    if (!followupTicket) return;
-    let cancelled = false;
-    void patientBookingService
-      .traCuuPhieuKham(followupTicket)
-      .then(async (response) => {
-        const doctorId = response.duLieu?.bacSi?.id;
-        if (!response.thanhCong || !doctorId) return;
-        const doctor = await doctorService.getChiTietBacSi(doctorId);
-        if (!cancelled && doctor.duLieu) {
-          setFormValues((previous) => ({
-            ...previous,
-            doctorId: String(doctorId),
-            specialtyId: String(doctor.duLieu!.idChuyenKhoa),
-          }));
-        }
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [followupTicket]);
-
   const [formErrors, setFormErrors] = useState<
     Partial<Record<keyof AppointmentFormValues, string>>
   >({});
@@ -312,6 +292,54 @@ export function AppointmentBookingPage() {
     });
     setRevealRequest((round) => round + 1);
   }, [location.key, location.search]);
+
+  // Link "Đặt lịch tái khám" / "Đặt lại lịch": gọi sau các effect điền sẵn và áp lại URL để chạy sau chúng
+  const visitPrefill = useVisitPrefill({
+    search: location.search,
+    locationKey: location.key,
+    user,
+    isLoadingSession,
+    formValues,
+    setFormValues,
+  });
+
+  // Ngày tái khám không dùng được: lỗi ở ô ngày như khi bấm đặt lịch mà chưa chọn ngày, mỗi location.key một lần.
+  // Chọn ngày thì handleFieldChange xoá lỗi như lỗi kiểm tra thường.
+  const { fieldError: prefillFieldError } = visitPrefill;
+  const prefillErrorKeyRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!prefillFieldError || prefillErrorKeyRef.current === location.key) return;
+    prefillErrorKeyRef.current = location.key;
+    setFormErrors((prev) => ({
+      ...prev,
+      [prefillFieldError.field]: vi ? prefillFieldError.vi : prefillFieldError.en,
+    }));
+  }, [prefillFieldError, location.key, vi]);
+
+  // Đã điền đủ khung giờ: cuộn tới phần xác nhận; lỗi ở ô ngày: cuộn tới bước chọn ngày. Mỗi location.key một lần,
+  // chờ ~350ms sau khi có chuyên khoa để lần cuộn tới thẻ chuyên khoa của ServiceTimeStep không đè lên.
+  const formGridRef = useRef<HTMLDivElement | null>(null);
+  const scrolledLocationKeyRef = useRef<string | null>(null);
+  const prefillScrollTarget =
+    visitPrefill.status === "filled" ? "confirm" : prefillFieldError ? "date" : "";
+  useEffect(() => {
+    if (!prefillScrollTarget || !selectedSpecialty) return;
+    if (scrolledLocationKeyRef.current === location.key) return;
+    const timer = window.setTimeout(() => {
+      scrolledLocationKeyRef.current = location.key;
+      if (prefillScrollTarget === "confirm") {
+        formGridRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+        return;
+      }
+      const dateSection = formGridRef.current?.querySelector('[data-tour="appointment-date"]');
+      if (dateSection) {
+        // Chừa chỗ cho header dính phía trên (như scroll-mt-24 của các bước)
+        const top = dateSection.getBoundingClientRect().top + window.scrollY - 96;
+        window.scrollTo({ top, behavior: "smooth" });
+      }
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [prefillScrollTarget, selectedSpecialty, location.key]);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccessModalOpen, setIsSuccessModalOpen] = useState(false);
@@ -768,8 +796,24 @@ export function AppointmentBookingPage() {
             </div>
           )}
 
+          {visitPrefill.active && visitPrefill.showNotice && (
+            <VisitPrefillNotice
+              lang={lang}
+              kind={visitPrefill.kind}
+              status={visitPrefill.status}
+              maTraCuu={visitPrefill.maTraCuu}
+              requestedTime={visitPrefill.requestedTime}
+              timeNote={visitPrefill.timeNote}
+              targetDate={visitPrefill.targetDate}
+              targetTime={visitPrefill.targetTime}
+            />
+          )}
+
           {/* Form and Summary Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div
+            ref={formGridRef}
+            className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start scroll-mb-6"
+          >
             {/* Left Column: Form Steps */}
             <div className="lg:col-span-8 space-y-8">
               {/* Step 1: Nhóm Dịch vụ & Thời gian khám */}
