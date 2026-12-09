@@ -626,3 +626,91 @@
   align-items: center;
   gap: 8px;
 }
+
+@media (max-width: 760px) {
+  .page {
+    min-width: 0;
+  }
+
+  .pageHeader {
+    align-items: flex-start;
+  }
+
+  .tabBar {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .tab {
+    flex: 0 0 auto;
+  }
+
+  .filterBar {
+    align-items: stretch;
+  }
+
+  .searchWrap {
+    min-width: min(100%, 200px);
+  }
+
+  .select {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .appointmentCard {
+    min-width: 0;
+    grid-template-columns: 50px minmax(0, 1fr);
+  }
+
+  .appointmentActions {
+    grid-column: 2;
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .appointmentDoctor {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .calendarToolbar {
+    align-items: flex-start;
+  }
+
+  .segmented {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 480px) {
+  .pageTitle {
+    font-size: 20px;
+  }
+
+  .pageSubtitle {
+    line-height: 1.5;
+  }
+
+  .appointmentCard {
+    gap: 10px 12px;
+    padding: 14px 12px;
+  }
+
+  .appointmentMeta {
+    gap: 6px 10px;
+  }
+
+  .appointmentActions {
+    grid-column: 1 / -1;
+    align-items: stretch;
+  }
+
+  .calendarNavigation {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}
