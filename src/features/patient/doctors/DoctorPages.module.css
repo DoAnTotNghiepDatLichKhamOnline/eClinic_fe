@@ -504,6 +504,10 @@
   background: rgba(0, 0, 0, 0.85);
 }
 @media (max-width: 760px) {
+  .page {
+    min-width: 0;
+  }
+
   .filters {
     grid-template-columns: 1fr;
   }
@@ -527,6 +531,28 @@
     max-width: 340px;
     aspect-ratio: 4 / 3;
   }
+
+  .profileSidebar {
+    position: static;
+  }
+
+  .contentCard {
+    padding: 18px;
+  }
+
+  .lightboxOverlay {
+    padding: max(12px, env(safe-area-inset-top)) 12px
+      max(12px, env(safe-area-inset-bottom));
+  }
+
+  .lightboxContent {
+    max-width: 100%;
+    max-height: calc(100dvh - 24px);
+  }
+
+  .lightboxImg {
+    max-height: calc(100dvh - 100px);
+  }
 }
 @media (max-width: 460px) {
   .page {
@@ -543,5 +569,14 @@
   }
   .title {
     font-size: 23px;
+  }
+
+  .contentCard {
+    padding: 16px 14px;
+  }
+
+  .pagination {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 }

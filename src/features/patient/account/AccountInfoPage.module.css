@@ -467,3 +467,74 @@
   color: #375041;
   font-weight: 600;
 }
+
+@media (max-width: 760px) {
+  .page {
+    min-width: 0;
+  }
+
+  .card {
+    padding: 18px;
+  }
+
+  .avatarSection {
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .avatarInfo {
+    min-width: 0;
+  }
+
+  .fieldValueRow {
+    flex-wrap: wrap;
+    padding-block: 8px;
+  }
+
+  .fieldValue {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+@media (max-width: 480px) {
+  .pageTitle {
+    font-size: 20px;
+  }
+
+  .pageSubtitle {
+    line-height: 1.5;
+  }
+
+  .card {
+    padding: 16px 14px;
+  }
+
+  .avatarSection {
+    flex-direction: column;
+  }
+
+  .avatarActions {
+    width: 100%;
+  }
+
+  .avatarActions > * {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .formActions {
+    flex-direction: column-reverse;
+  }
+
+  .formActions > * {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .accountMeta {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    line-height: 1.5;
+  }
+}

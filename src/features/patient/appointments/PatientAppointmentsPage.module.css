@@ -398,3 +398,80 @@
     gap: 10px;
   }
 }
+
+@media (max-width: 480px) {
+  .page {
+    min-width: 0;
+  }
+
+  .heading {
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .heading h1 {
+    font-size: 22px;
+  }
+
+  .bookButton {
+    width: 100%;
+  }
+
+  .toolbar {
+    gap: 8px;
+  }
+
+  .rangeTabs,
+  .viewToggle {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .rangeTabs button,
+  .viewToggle button {
+    flex: 0 0 auto;
+    padding-inline: 9px;
+  }
+
+  .calendarToolbar {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px 12px;
+  }
+
+  .calendarToolbar h2 {
+    grid-row: 1;
+    text-align: left;
+  }
+
+  .navigation {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+
+  .calendarGrid {
+    padding: 8px;
+    grid-template-columns: repeat(7, minmax(96px, 1fr));
+  }
+
+  .dayCell {
+    min-height: 108px;
+  }
+
+  .listHeading {
+    padding: 12px;
+  }
+
+  .appointmentList {
+    padding: 0 12px;
+  }
+
+  .appointmentItem {
+    gap: 8px;
+    padding: 14px 0;
+  }
+
+  .appointmentInfo p {
+    align-items: flex-start;
+    overflow-wrap: anywhere;
+  }
+}

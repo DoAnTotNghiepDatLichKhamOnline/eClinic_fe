@@ -210,3 +210,42 @@
     right: -20px;
   }
 }
+
+@media (max-width: 768px) {
+  .searchContainer,
+  .searchForm {
+    width: 38px;
+    flex: 0 0 38px;
+  }
+
+  .searchInput,
+  .searchInput:focus,
+  .searchContainer:focus-within .searchInput {
+    position: absolute;
+    left: 0;
+    width: 38px;
+    padding-right: 0;
+    padding-left: 35px;
+    box-sizing: border-box;
+    transition: width 0.15s ease;
+  }
+
+  .searchContainer:focus-within .searchInput {
+    z-index: 1;
+    width: min(220px, calc(100vw - 112px));
+    padding-right: 34px;
+  }
+
+  .searchContainer:focus-within .clearBtn {
+    z-index: 2;
+  }
+
+  .resultsDropdown {
+    position: fixed;
+    top: 74px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-height: min(60dvh, 420px);
+  }
+}

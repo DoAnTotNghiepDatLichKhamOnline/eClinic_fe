@@ -328,3 +328,61 @@
   color: #75847d;
   font-size: 13px;
 }
+
+@media (max-width: 760px) {
+  .pageHeader {
+    align-items: flex-start;
+  }
+
+  .cardHeader {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .upcomingItem,
+  .recentItem {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .pageTitle {
+    font-size: 20px;
+  }
+
+  .pageSubtitle {
+    line-height: 1.5;
+  }
+
+  .profileSection {
+    align-items: flex-start;
+    padding: 14px;
+  }
+
+  .profileMeta {
+    gap: 6px 12px;
+  }
+
+  .upcomingItem {
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    padding: 12px 14px;
+  }
+
+  .upcomingInfo {
+    flex-basis: calc(100% - 56px);
+  }
+
+  .upcomingTime {
+    margin-left: 56px;
+  }
+
+  .recentItem {
+    flex-wrap: wrap;
+    padding: 11px 14px;
+  }
+
+  .familyList {
+    padding: 12px 14px;
+  }
+}

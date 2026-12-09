@@ -627,8 +627,8 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
 
       {/* ─── Modal Cấp lại liên kết qua Email ─── */}
       {showResendModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs">
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xs sm:items-center sm:p-4">
+          <div className="max-h-[100dvh] w-full max-w-md space-y-4 overflow-y-auto overscroll-contain rounded-t-2xl border border-slate-200 bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl sm:rounded-2xl sm:p-6">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="rounded-lg bg-sky-100 p-2 text-sky-700">
@@ -697,10 +697,10 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
                   </p>
                 )}
 
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="flex flex-col-reverse justify-end gap-2 pt-2 sm:flex-row">
                   <button
                     type="button"
-                    className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                    className="w-full rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 sm:w-auto"
                     onClick={() => setShowResendModal(false)}
                   >
                     {vi ? "Hủy bỏ" : "Cancel"}
@@ -708,7 +708,7 @@ export function AppointmentTicketView({ maPhieuKham }: AppointmentTicketViewProp
                   <button
                     type="submit"
                     disabled={resendBusy}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-sky-700 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-sky-800 disabled:opacity-60 transition"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-sky-700 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-sky-800 disabled:opacity-60 transition sm:w-auto"
                   >
                     {resendBusy && <Loader2 size={13} className="animate-spin" />}
                     {vi ? "Gửi liên kết" : "Send link"}

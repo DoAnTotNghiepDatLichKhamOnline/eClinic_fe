@@ -303,3 +303,25 @@
   color: #718078;
   text-align: center;
 }
+
+@media (max-width: 768px) {
+  .panel {
+    position: fixed;
+    top: 74px;
+    right: 8px;
+    width: min(380px, calc(100vw - 16px));
+    max-height: calc(100dvh - 82px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .list {
+    min-height: 0;
+    max-height: none;
+    flex: 1 1 auto;
+  }
+
+  .panelHeader {
+    align-items: flex-start;
+  }
+}
