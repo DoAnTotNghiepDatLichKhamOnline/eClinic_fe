@@ -141,7 +141,7 @@ export function AvatarCropPreviewModal({
 
   return (
     <div
-      className="fixed inset-0 z-[100] grid place-items-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[100] flex items-end justify-center bg-slate-950/60 p-0 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-xs sm:grid sm:place-items-center sm:p-4"
       onClick={(e) => {
         if (e.target === e.currentTarget && !isLoading) onClose();
       }}
@@ -151,10 +151,10 @@ export function AvatarCropPreviewModal({
         role="dialog"
         aria-modal="true"
         aria-label={vi ? "Cắt và xem trước ảnh đại diện" : "Crop and preview profile photo"}
-        className="w-full max-w-md overflow-hidden rounded-2xl bg-white shadow-2xl transition-all animate-in fade-in zoom-in-95 duration-150"
+        className="flex max-h-[100dvh] w-full max-w-md flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl transition-all animate-in fade-in zoom-in-95 duration-150 sm:rounded-2xl"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-4 sm:px-6">
           <div className="flex items-center gap-2.5">
             <div className="grid h-9 w-9 place-items-center rounded-xl bg-teal-50 text-teal-700">
               <Camera size={18} />
@@ -180,7 +180,8 @@ export function AvatarCropPreviewModal({
         </div>
 
         {/* Body / Circular Preview Frame */}
-        <div className="p-6 flex flex-col items-center">
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+          <div className="flex flex-col items-center">
           {errorMessage && (
             <div className="w-full mb-4 rounded-xl bg-rose-50 border border-rose-200 p-3 text-xs font-medium text-rose-700">
               {errorMessage}
@@ -227,10 +228,11 @@ export function AvatarCropPreviewModal({
                 : "Your photo will be automatically centered and cropped to fit eClinic's circular frame (512×512px) with crisp quality across all pages."}
             </p>
           </div>
+          </div>
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50/70 px-6 py-3.5">
+        <div className="sticky bottom-0 z-10 flex shrink-0 flex-col-reverse items-stretch justify-end gap-2.5 border-t border-slate-200 bg-slate-50/95 px-4 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:px-6">
           <button
             type="button"
             disabled={isLoading}
