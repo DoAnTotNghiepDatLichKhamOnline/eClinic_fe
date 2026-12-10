@@ -2,52 +2,15 @@ import { useEffect, useEffectEvent, useRef, useState, type DragEvent } from "rea
 import { useNavigate } from "react-router-dom";
 import { useQrScanner, type QrCameraError } from "@/hooks/useQrScanner";
 import { useLanguage } from "@/shared/context/LanguageContext";
+import {
+  MAX_QR_IMAGE_BYTES,
+  isImageFile,
+  isNoQrFound,
+  scanQrImage,
+} from "@/utils/qrImageScan";
 import { parseLookupQr } from "../appointment.utils";
 
-const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
-/** `scanImage` downscales to 400 px by default; the retry keeps up to this many pixels on the longer side. */
-const RETRY_MAX_SIDE = 1200;
-const NO_QR_CODE_FOUND = "No QR code found";
-
 export type TicketQrMessage = { tone: "error" | "info"; text: string };
-
-const isImage = (file: File) => file.type.startsWith("image/");
-
-// With BarcodeDetector (Android, macOS) the miss arrives as "Scanner error: No QR code found".
-const isNoQrFound = (error: unknown) =>
-  String(error instanceof Error ? error.message : error).includes(NO_QR_CODE_FOUND);
-
-/** Decodes a QR image; on a miss, retries once at up to 1200 px for phone photos with a small code. */
-async function scanQrImage(file: File) {
-  const { default: QrScanner } = await import("qr-scanner");
-  try {
-    const result = await QrScanner.scanImage(file, { returnDetailedScanResult: true });
-    return result.data;
-  } catch (error) {
-    if (!isNoQrFound(error)) throw error;
-    const bitmap = await createImageBitmap(file);
-    try {
-      const { width, height } = bitmap;
-      const longerSide = Math.max(width, height);
-      if (longerSide <= QrScanner.DEFAULT_CANVAS_SIZE) throw error;
-      const scale = Math.min(1, RETRY_MAX_SIDE / longerSide);
-      const result = await QrScanner.scanImage(bitmap, {
-        scanRegion: {
-          x: 0,
-          y: 0,
-          width,
-          height,
-          downScaledWidth: Math.round(width * scale),
-          downScaledHeight: Math.round(height * scale),
-        },
-        returnDetailedScanResult: true,
-      });
-      return result.data;
-    } finally {
-      bitmap.close();
-    }
-  }
-}
 
 /**
  * QR lookup on "Lịch khám của tôi": camera, file picker, drag and drop, and page-wide image paste.
@@ -126,11 +89,11 @@ export function useTicketQrLookup({ onBookingCode }: { onBookingCode: (code: str
 
   const decodeFile = async (file: File) => {
     if (isDecoding) return;
-    if (!isImage(file)) {
+    if (!isImageFile(file)) {
       imageOnlyError();
       return;
     }
-    if (file.size > MAX_IMAGE_BYTES) {
+    if (file.size > MAX_QR_IMAGE_BYTES) {
       showError(t({ en: "The image is too large (10 MB max).", vi: "Ảnh quá lớn (tối đa 10 MB)." }));
       return;
     }
@@ -171,14 +134,14 @@ export function useTicketQrLookup({ onBookingCode }: { onBookingCode: (code: str
     onDrop: (event: DragEvent<HTMLElement>) => {
       event.preventDefault();
       setIsDragging(false);
-      const file = Array.from(event.dataTransfer.files).find(isImage);
+      const file = Array.from(event.dataTransfer.files).find(isImageFile);
       if (file) void decodeFile(file);
       else imageOnlyError();
     },
   };
 
   const onPaste = useEffectEvent((event: ClipboardEvent) => {
-    const file = Array.from(event.clipboardData?.files ?? []).find(isImage);
+    const file = Array.from(event.clipboardData?.files ?? []).find(isImageFile);
     if (!file) return;
     event.preventDefault();
     void decodeFile(file);

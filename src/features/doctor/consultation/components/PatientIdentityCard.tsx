@@ -14,7 +14,9 @@ import type {
 } from "@/types/consultation.type";
 import type { GioiTinh } from "@/types/common.type";
 import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
+import type { CccdQrData } from "@/utils/cccdQr";
 import { IdentityRequirementBanner } from "./IdentityRequirementBanner";
+import { CccdScanButton } from "./CccdScanButton";
 
 interface PatientIdentityCardProps {
   hoSoKham: HoSoKhamResponse;
@@ -42,6 +44,7 @@ export function PatientIdentityCard({
     !hoSoBenhNhan.cccd && tuoi != null && tuoi < 14 && Boolean(lichHen.nguoiGiamHo);
   // Trẻ dưới 14 mặc định chưa có CCCD: ô CCCD là của người giám hộ; bác sĩ bấm chuyển nếu trẻ có CCCD riêng
   const [treCoCccdRieng, setTreCoCccdRieng] = useState(false);
+  const dangNhapChoGiamHo = hienCccdGiamHo && !treCoCccdRieng;
   // Hồ sơ đã có CCCD: ô CCCD chỉ đọc, bác sĩ bấm "Sửa CCCD" mới sửa được, lưu số khác thì phải xác nhận
   const cccdDaLuu = hoSoBenhNhan.cccd || "";
   const [moKhoaCccd, setMoKhoaCccd] = useState(false);
@@ -83,11 +86,28 @@ export function PatientIdentityCard({
     }));
   };
 
+  // Quét QR trên CCCD: chỉ điền form, chưa lưu. Số khác số đã lưu thì mở khóa để khi lưu vẫn qua bước xác nhận đổi CCCD
+  const applyCccdScan = (data: CccdQrData) => {
+    // Chế độ giám hộ: chỉ điền CCCD người giám hộ, không bao giờ ghi đè thông tin của trẻ
+    if (dangNhapChoGiamHo) {
+      setFormData((prev) => ({ ...prev, cccdGiamHo: data.cccd }));
+      return;
+    }
+    setFormData((prev) => ({
+      ...prev,
+      cccd: data.cccd,
+      hoTen: data.hoTen,
+      ngaySinh: data.ngaySinh,
+      gioiTinh: data.gioiTinh,
+      diaChi: data.diaChi,
+    }));
+    if (cccdDaLuu && data.cccd !== cccdDaLuu) setMoKhoaCccd(true);
+  };
+
   const luuHoSo = async () => {
     // CCCD người giám hộ chỉ gửi khi ô đó đang hiện (lịch hẹn không có người giám hộ thì backend trả 400)
     // Đang nhập CCCD người giám hộ thì không gửi CCCD của trẻ, tránh ghi nhầm vào hồ sơ trẻ
     const { cccdGiamHo: cccdGiamHoNhap, cccd, ...thongTin } = formData;
-    const dangNhapChoGiamHo = hienCccdGiamHo && !treCoCccdRieng;
     await onUpdatePatient({
       ...thongTin,
       cccd: dangNhapChoGiamHo ? cccdDaLuu : cccd,
@@ -177,17 +197,28 @@ export function PatientIdentityCard({
       )}
 
       {/* Form đối chiếu & sửa hồ sơ bệnh nhân */}
-      <div className="flex items-center justify-between mb-3 pb-2 border-b border-slate-100">
+      <div className="flex items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-100">
         <h3 className="text-sm font-bold text-slate-800">
           {lang === "vi"
             ? "Sửa hồ sơ bệnh nhân (nếu đối chiếu có sai lệch)"
             : "Edit Patient Identity (if discrepant)"}
         </h3>
-        {doiChieu?.canDoiChieu && (
-          <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-            {lang === "vi" ? "Cần đối chiếu" : "Check Needed"}
-          </span>
-        )}
+        <div className="flex items-center gap-2">
+          <CccdScanButton
+            current={formData}
+            target={{
+              guardianMode: dangNhapChoGiamHo,
+              profile: hoSoBenhNhan,
+              guardianName: lichHen.nguoiGiamHo?.hoTen,
+            }}
+            onApply={applyCccdScan}
+          />
+          {doiChieu?.canDoiChieu && (
+            <span className="text-[11px] font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
+              {lang === "vi" ? "Cần đối chiếu" : "Check Needed"}
+            </span>
+          )}
+        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-3">
@@ -262,7 +293,7 @@ export function PatientIdentityCard({
             />
           </div>
 
-          {hienCccdGiamHo && !treCoCccdRieng ? (
+          {dangNhapChoGiamHo ? (
             <div>
               <label className="block text-xs font-semibold text-amber-800 mb-1">
                 {lang === "vi" ? "CCCD người giám hộ *" : "Guardian's national ID *"}
