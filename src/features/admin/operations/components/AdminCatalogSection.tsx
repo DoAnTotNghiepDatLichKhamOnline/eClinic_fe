@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Search } from "lucide-react";
 import {
   specialtyService,
@@ -27,6 +27,11 @@ import { AddMedicineModal } from "./catalog/modals/AddMedicineModal";
 import { EditMedicineModal } from "./catalog/modals/EditMedicineModal";
 import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { notifyAuth } from "@/utils/authNotification";
+import { adminSpecialtiesPageQueryOptions } from "../../adminSectionQueries";
+
+/** Dims a tab while it shows the previous rows of a search or page still loading. */
+const dimWhile = (isPlaceholder: boolean) =>
+  `transition-opacity ${isPlaceholder ? "opacity-60" : ""}`;
 
 export function AdminCatalogSection() {
   const { lang } = useLanguage();
@@ -85,18 +90,10 @@ export function AdminCatalogSection() {
   const [disablingMedicineId, setDisablingMedicineId] = useState<number | null>(null);
   const [isDisablingMedicine, setIsDisablingMedicine] = useState(false);
 
+  // Search and paging keep the old rows (dimmed) instead of blanking the table
   const specialtiesQuery = useQuery({
-    queryKey: [
-      ...CATALOG_QUERY_KEYS.adminSpecialties,
-      debouncedSpecialtySearch,
-      specialtiesPage,
-    ],
-    queryFn: () =>
-      specialtyService.getDanhSachChuyenKhoaQuanTri({
-        tuKhoa: debouncedSpecialtySearch || undefined,
-        trang: specialtiesPage,
-        kichThuoc: 10,
-      }),
+    ...adminSpecialtiesPageQueryOptions(debouncedSpecialtySearch, specialtiesPage),
+    placeholderData: keepPreviousData,
   });
 
   const clinicsQuery = useQuery({
@@ -104,6 +101,7 @@ export function AdminCatalogSection() {
     queryFn: () =>
       clinicService.getDanhSachPhongKhamQuanTri({ trang: clinicsPage, kichThuoc: 10 }),
     enabled: tab === "clinics",
+    placeholderData: keepPreviousData,
   });
 
   const medicinesQuery = useQuery({
@@ -119,6 +117,7 @@ export function AdminCatalogSection() {
         kichThuoc: 10,
       }),
     enabled: tab === "medicines",
+    placeholderData: keepPreviousData,
   });
 
   const allSpecialtiesQuery = useQuery({
@@ -346,85 +345,91 @@ export function AdminCatalogSection() {
 
       {/* TAB 1: SPECIALTIES */}
       {tab === "specialties" && (
-        <SpecialtiesTab
-          specialties={specialtiesList}
-          isLoading={specialtiesQuery.isLoading}
-          currentPage={specialtiesPage}
-          totalPages={specialtiesQuery.data?.duLieu?.tongSoTrang ?? 1}
-          totalElements={specialtiesQuery.data?.duLieu?.tongSoPhanTu}
-          onPageChange={setSpecialtiesPage}
-          onOpenAddModal={() => setIsAddSpecialtyOpen(true)}
-          onSelectEdit={(item) => setEditingSpecialty(item)}
-          onDeleteSpecialty={(item) => setDeletingSpecialty(item)}
-        />
+        <div className={dimWhile(specialtiesQuery.isPlaceholderData)}>
+          <SpecialtiesTab
+            specialties={specialtiesList}
+            isLoading={specialtiesQuery.isLoading}
+            currentPage={specialtiesPage}
+            totalPages={specialtiesQuery.data?.duLieu?.tongSoTrang ?? 1}
+            totalElements={specialtiesQuery.data?.duLieu?.tongSoPhanTu}
+            onPageChange={setSpecialtiesPage}
+            onOpenAddModal={() => setIsAddSpecialtyOpen(true)}
+            onSelectEdit={(item) => setEditingSpecialty(item)}
+            onDeleteSpecialty={(item) => setDeletingSpecialty(item)}
+          />
+        </div>
       )}
 
       {/* TAB 2: CLINICS */}
       {tab === "clinics" && (
-        <ClinicsTab
-          clinics={clinicsList}
-          isLoading={clinicsQuery.isLoading}
-          currentPage={clinicsPage}
-          totalPages={clinicsQuery.data?.duLieu?.tongSoTrang ?? 1}
-          totalElements={clinicsQuery.data?.duLieu?.tongSoPhanTu}
-          onPageChange={setClinicsPage}
-          onOpenAddModal={() => setIsAddClinicOpen(true)}
-          onSelectEdit={(clinic) => setEditingClinic(clinic)}
-          onDeactivate={(id) => setDeactivatingClinicId(id)}
-          onActivate={(id) => {
-            void clinicService
-              .hoatDongLaiPhongKham(id)
-              .then(() =>
-                finish(
-                  vi ? "Đã kích hoạt lại phòng khám" : "Clinic activated",
-                  [
-                    CATALOG_QUERY_KEYS.adminClinics,
-                    CATALOG_QUERY_KEYS.publicClinics,
-                  ],
-                ),
-              )
-              .catch(showFailure);
-          }}
-        />
+        <div className={dimWhile(clinicsQuery.isPlaceholderData)}>
+          <ClinicsTab
+            clinics={clinicsList}
+            isLoading={clinicsQuery.isLoading}
+            currentPage={clinicsPage}
+            totalPages={clinicsQuery.data?.duLieu?.tongSoTrang ?? 1}
+            totalElements={clinicsQuery.data?.duLieu?.tongSoPhanTu}
+            onPageChange={setClinicsPage}
+            onOpenAddModal={() => setIsAddClinicOpen(true)}
+            onSelectEdit={(clinic) => setEditingClinic(clinic)}
+            onDeactivate={(id) => setDeactivatingClinicId(id)}
+            onActivate={(id) => {
+              void clinicService
+                .hoatDongLaiPhongKham(id)
+                .then(() =>
+                  finish(
+                    vi ? "Đã kích hoạt lại phòng khám" : "Clinic activated",
+                    [
+                      CATALOG_QUERY_KEYS.adminClinics,
+                      CATALOG_QUERY_KEYS.publicClinics,
+                    ],
+                  ),
+                )
+                .catch(showFailure);
+            }}
+          />
+        </div>
       )}
 
       {/* TAB 3: MEDICINES */}
       {tab === "medicines" && (
-        <MedicinesTab
-          medicines={medicinesList}
-          isLoading={medicinesQuery.isLoading}
-          currentPage={medicinesPage}
-          totalPages={medicinesQuery.data?.duLieu?.tongSoTrang ?? 1}
-          totalElements={medicinesQuery.data?.duLieu?.tongSoPhanTu}
-          onPageChange={setMedicinesPage}
-          onOpenAddModal={() => setIsAddMedicineOpen(true)}
-          onSelectEdit={(medicine) => setEditingMedicine(medicine)}
-          onVerify={(id) => {
-            void medicineService
-              .xacMinhThuoc(id)
-              .then(() =>
-                finish(
-                  vi
-                    ? "Đã xác minh thuốc vào danh mục chính thức"
-                    : "Medicine verified",
-                  [CATALOG_QUERY_KEYS.adminMedicines],
-                ),
-              )
-              .catch(showFailure);
-          }}
-          onDisable={(id) => setDisablingMedicineId(id)}
-          onReactivate={(id) => {
-            void medicineService
-              .dungLaiThuoc(id)
-              .then(() =>
-                finish(
-                  vi ? "Đã kích hoạt dùng lại thuốc" : "Medicine reactivated",
-                  [CATALOG_QUERY_KEYS.adminMedicines],
-                ),
-              )
-              .catch(showFailure);
-          }}
-        />
+        <div className={dimWhile(medicinesQuery.isPlaceholderData)}>
+          <MedicinesTab
+            medicines={medicinesList}
+            isLoading={medicinesQuery.isLoading}
+            currentPage={medicinesPage}
+            totalPages={medicinesQuery.data?.duLieu?.tongSoTrang ?? 1}
+            totalElements={medicinesQuery.data?.duLieu?.tongSoPhanTu}
+            onPageChange={setMedicinesPage}
+            onOpenAddModal={() => setIsAddMedicineOpen(true)}
+            onSelectEdit={(medicine) => setEditingMedicine(medicine)}
+            onVerify={(id) => {
+              void medicineService
+                .xacMinhThuoc(id)
+                .then(() =>
+                  finish(
+                    vi
+                      ? "Đã xác minh thuốc vào danh mục chính thức"
+                      : "Medicine verified",
+                    [CATALOG_QUERY_KEYS.adminMedicines],
+                  ),
+                )
+                .catch(showFailure);
+            }}
+            onDisable={(id) => setDisablingMedicineId(id)}
+            onReactivate={(id) => {
+              void medicineService
+                .dungLaiThuoc(id)
+                .then(() =>
+                  finish(
+                    vi ? "Đã kích hoạt dùng lại thuốc" : "Medicine reactivated",
+                    [CATALOG_QUERY_KEYS.adminMedicines],
+                  ),
+                )
+                .catch(showFailure);
+            }}
+          />
+        </div>
       )}
 
       {/* SPECIALTY MODALS */}

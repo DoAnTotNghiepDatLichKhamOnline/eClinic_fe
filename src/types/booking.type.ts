@@ -1135,7 +1135,7 @@ export interface XemTruocNgayNghiResponse {
 export interface LichSuCaLamViecResponse {
 	id: number;
 	idCa: number;
-	hanhDong: 'TAO' | 'SUA' | 'HUY';
+	hanhDong: 'TAO' | 'SUA' | 'HUY' | 'KHOI_PHUC';
 	thoiGian: string;
 	nguoiThucHien: string;
 	chiTiet?: string | null;

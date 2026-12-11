@@ -917,6 +917,18 @@
   color: #78350f !important;
 }
 
+/* Ca đã hủy (bác sĩ ngừng công tác, quản trị viên hủy...): xám, giờ gạch ngang, không có số lượt */
+.calendarShiftCancelled {
+  border-left: 4px solid #94a3b8 !important;
+  background: #f1f5f9 !important;
+  color: #64748b !important;
+  opacity: 0.8;
+}
+
+.calendarShiftCancelled .calendarShiftTime {
+  text-decoration: line-through;
+}
+
 .calendarShiftTime {
   font-weight: 700;
   display: flex;

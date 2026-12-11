@@ -14,6 +14,7 @@ import { useConsultation } from "@/hooks/useConsultation";
 import { PatientRecordBanner } from "./components/PatientRecordBanner";
 import { PatientIdentityCard } from "./components/PatientIdentityCard";
 import { ClinicalExamForm } from "./components/ClinicalExamForm";
+import { useExamDraftQuery } from "./hooks/useExamDraft";
 import { MedicalRecordHistoryModal } from "./components/MedicalRecordHistoryModal";
 
 interface DoctorExaminePageProps {
@@ -49,6 +50,9 @@ export function DoctorExaminePage({
     lichSuSua,
     isLoadingLichSuSua,
   } = useConsultation();
+
+  // Bản nháp trên máy chủ tải song song với hồ sơ khám; form chỉ mở khi đã có cả hai
+  const draftQuery = useExamDraftQuery(rawId ?? 0, isValidId);
 
   // Load record by ID on mount or when rawId changes
   useEffect(() => {
@@ -103,8 +107,8 @@ export function DoctorExaminePage({
     );
   }
 
-  // Loading state
-  if (isLoadingHoSo && !hoSoKham) {
+  // Loading state (sau nhánh ID không hợp lệ: query bị tắt vẫn ở trạng thái pending)
+  if ((isLoadingHoSo && !hoSoKham) || draftQuery.isPending) {
     return (
       <div className="min-h-screen bg-slate-50/70 p-6 flex items-center justify-center">
         <div className="text-center">
@@ -229,6 +233,18 @@ export function DoctorExaminePage({
           isMarkingVerified={isMarkingVerified}
         />
 
+        {draftQuery.isError && (
+          <p
+            role="status"
+            className="flex items-center gap-2 px-3.5 py-2.5 rounded-lg bg-amber-50 border border-amber-200 text-xs font-medium text-amber-900"
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 text-amber-600" />
+            {lang === "vi"
+              ? "Không tải được bản nháp đã lưu; tự động lưu tạm tạm dừng để không ghi đè."
+              : "Could not load the saved draft; autosave is paused so it is not overwritten."}
+          </p>
+        )}
+
         {/* Block B: Form khám lâm sàng, sinh hiệu, ICD-10 và kê đơn thuốc */}
         {/* key: reset form state only when the appointment or saved version changes */}
         <ClinicalExamForm
@@ -238,6 +254,8 @@ export function DoctorExaminePage({
           onOpenHistory={(id) => setSelectedHistoryId(id)}
           isSaving={isSavingExamResult}
           onSaveSuccess={handleExamSuccess}
+          serverDraft={draftQuery.data ?? null}
+          loadFailed={draftQuery.isError}
         />
       </div>
 

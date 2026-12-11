@@ -81,8 +81,16 @@ export const TRANG_THAI_HANG_DOI_LABELS: Record<
   },
 };
 
+/** Lịch hẹn chờ đổi lịch vì ca khám bị hủy: vẫn hiện trong danh sách nhưng không khám được. */
+export const CHO_DOI_LICH_LABEL = {
+  vi: "Chờ đổi lịch",
+  en: "Awaiting reschedule",
+  color: "bg-orange-50 text-orange-700 border-orange-200",
+};
+
 /** Lịch hẹn đang trong hàng đợi hôm nay: các thao tác hàng đợi (gọi khám, vắng mặt, đưa lại hàng đợi) áp dụng được. */
 export const isInTodayQueue = (p: LichHenTrongNgayItem): boolean =>
   p.trangThai === "DA_XAC_NHAN" &&
+  !p.canDoiLich &&
   p.trangThaiHangDoi !== null &&
   p.gioKhamDuKien.slice(0, 10) === getTodayString();

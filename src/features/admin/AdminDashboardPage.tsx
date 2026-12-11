@@ -1,5 +1,5 @@
 import { type ReactNode } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import {
   CalendarDays,
@@ -14,9 +14,6 @@ import {
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { UserProfile } from "@/shared/components/ui/UserProfile";
 import { LanguageToggle } from "@/features/landing/components/header/LanguageToggle";
-import { specialtyService } from "@/services/catalog/specialtyService";
-import { clinicService } from "@/services/catalog/clinicService";
-import { medicineService } from "@/services/catalog/medicineService";
 import { AdminSidebar } from "./AdminSidebar";
 import type { AdminSection } from "./AdminSidebar";
 import { AdminNotificationCenter } from "./AdminNotificationCenter";
@@ -25,8 +22,14 @@ import { useCollapsibleSidebar } from "@/hooks/useCollapsibleSidebar";
 import { useSidebarDrawer } from "@/hooks/useSidebarDrawer";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import styles from "./AdminDashboardPage.module.css";
-import { adminBookingService } from "@/services/booking/adminBookingService";
 import { AdminOperationsPanel } from "./AdminOperationsPanel";
+import {
+  adminClinicsCountQueryOptions,
+  adminMedicinesCountQueryOptions,
+  adminSpecialtiesCountQueryOptions,
+  adminSummaryQueryOptions,
+  prefetchAdminSection,
+} from "./adminSectionQueries";
 import { AdminDoctorPanel } from "./AdminDoctorPanel";
 import { AdminAccountPanel } from "./AdminAccountPanel";
 
@@ -64,29 +67,23 @@ export function AdminDashboardPage({
     useCollapsibleSidebar("admin_sidebar", "(max-width: 1200px)");
   const drawer = useSidebarDrawer();
   const isCompactTopBar = useMediaQuery("(max-width: 1024px)");
+  const client = useQueryClient();
   const { data: summaryResponse, isLoading: isLoadingSummary } = useQuery({
-    queryKey: ["booking", "admin-summary"],
-    queryFn: () => adminBookingService.getTongQuanQuanTri(),
+    ...adminSummaryQueryOptions(),
     enabled: activeSection === "dashboard",
   });
   const summary = summaryResponse?.duLieu;
 
   const { data: specialtiesRes, isLoading: isLoadingSpecialties } = useQuery({
-    queryKey: ["catalog", "admin-specialties-count"],
-    queryFn: () =>
-      specialtyService.getDanhSachChuyenKhoaQuanTri({ trang: 0, kichThuoc: 1 }),
+    ...adminSpecialtiesCountQueryOptions(),
     enabled: activeSection === "dashboard",
   });
   const { data: clinicsRes, isLoading: isLoadingClinics } = useQuery({
-    queryKey: ["catalog", "admin-clinics-count"],
-    queryFn: () =>
-      clinicService.getDanhSachPhongKhamQuanTri({ trang: 0, kichThuoc: 1 }),
+    ...adminClinicsCountQueryOptions(),
     enabled: activeSection === "dashboard",
   });
   const { data: medicinesRes, isLoading: isLoadingMedicines } = useQuery({
-    queryKey: ["catalog", "admin-medicines-count"],
-    queryFn: () =>
-      medicineService.getDanhSachThuocQuanTri({ trang: 0, kichThuoc: 1 }),
+    ...adminMedicinesCountQueryOptions(),
     enabled: activeSection === "dashboard",
   });
 
@@ -153,6 +150,7 @@ export function AdminDashboardPage({
             drawer.close();
             navigateToSection(s);
           }}
+          onIntent={(s) => prefetchAdminSection(client, s)}
           isCollapsed={isSidebarCollapsed && !drawer.isDrawerMode}
           onToggleCollapse={drawer.isDrawerMode ? undefined : handleToggleSidebarCollapse}
           isDrawer={drawer.isDrawerMode}

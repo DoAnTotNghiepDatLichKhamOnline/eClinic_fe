@@ -139,6 +139,17 @@ export interface GetPhongKhamParams {
 // 4. QUẢN TRỊ BÁC SĨ (DOCTOR - ADMIN)
 // ==========================================
 
+/** Light row for admin dropdowns (every doctor, inactive included, no aggregates). */
+export interface BacSiLuaChonResponse {
+  id: number;
+  hoTen: string;
+  hocVi: string | null;
+  idChuyenKhoa: number;
+  tenChuyenKhoa: string;
+  trangThai: TrangThaiBacSi;
+  trangThaiTaiKhoan: TrangThaiTaiKhoan;
+}
+
 export interface BacSiQuanTriResponse {
   id: number;
   maBacSi: string;
@@ -303,6 +314,24 @@ export interface KetQuaNgungCongTacResponse {
   soLichHenCanDoi: number;
 }
 
+/** 1 ca đã hủy không khôi phục được khi bác sĩ công tác lại (vướng lịch); ngày / giờ null khi ca lỗi bất thường. */
+export interface CaBoQua {
+  idLichLamViec: number;
+  ngay: string | null;
+  gioBatDau: string | null;
+  gioKetThuc: string | null;
+  tenPhong: string | null;
+  lyDo: string;
+}
+
+export interface KetQuaCongTacLaiResponse {
+  bacSi: HoSoBacSiQuanTriResponse;
+  soCaKhoiPhuc: number;
+  soCaDoiPhong: number;
+  soLichHenKhoiPhuc: number;
+  cacCaBoQua: CaBoQua[];
+}
+
 export interface GetBacSiQuanTriParams {
   tuKhoa?: string;
   idChuyenKhoa?: number;
@@ -314,6 +343,16 @@ export interface GetBacSiQuanTriParams {
 // ==========================================
 // 5. QUẢN TRỊ PHÒNG KHÁM (CLINIC - ADMIN)
 // ==========================================
+
+/** Light row for admin dropdowns (every room, inactive included, no aggregates). */
+export interface PhongKhamLuaChonResponse {
+  id: number;
+  tenPhong: string;
+  tang: string | null;
+  idChuyenKhoa: number;
+  tenChuyenKhoa: string;
+  trangThai: TrangThaiPhongKham;
+}
 
 export interface PhongKhamQuanTriResponse {
   id: number;

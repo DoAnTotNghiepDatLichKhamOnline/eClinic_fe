@@ -7,16 +7,16 @@ import { adminBookingService as bookingService } from "@/services/booking";
 import { formatFullDate, toDateKey } from "@/utils/dateFormatting";
 import type { KetQuaTaoCaResponse, TaoCaRequest } from "@/types/booking.type";
 import type {
-  BacSiQuanTriResponse,
-  PhongKhamQuanTriResponse,
+  BacSiLuaChonResponse,
+  PhongKhamLuaChonResponse,
 } from "@/types/catalog.type";
 
 interface CreateShiftModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSuccess: (summary: string) => Promise<void> | void;
-  doctors: BacSiQuanTriResponse[];
-  clinics: PhongKhamQuanTriResponse[];
+  doctors: BacSiLuaChonResponse[];
+  clinics: PhongKhamLuaChonResponse[];
   minDate: string;
   maxDate: string;
 }

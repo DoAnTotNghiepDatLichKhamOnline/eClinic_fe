@@ -1,4 +1,10 @@
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  queryOptions,
+  useQuery,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import {
   authService,
   userProfileService,
@@ -50,13 +56,20 @@ export function useDanhSachPhienDangNhap() {
   };
 }
 
+/** Key + fn of the admin account list, shared by `useDanhSachTaiKhoanQuanTri` and the admin prefetch. */
+export const taiKhoanQuanTriQueryOptions = (params?: GetTaiKhoanQuanTriParams) =>
+  queryOptions({
+    queryKey: ['identity', 'admin-users', params],
+    queryFn: () => userAdminService.getDanhSachTaiKhoanQuanTri(params),
+  });
+
 /**
  * Hook lấy danh sách tài khoản cho Quản trị viên (/api/users)
  */
 export function useDanhSachTaiKhoanQuanTri(params?: GetTaiKhoanQuanTriParams) {
   const query = useQuery({
-    queryKey: ['identity', 'admin-users', params],
-    queryFn: () => userAdminService.getDanhSachTaiKhoanQuanTri(params),
+    ...taiKhoanQuanTriQueryOptions(params),
+    placeholderData: keepPreviousData,
   });
 
   return {

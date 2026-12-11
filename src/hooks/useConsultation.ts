@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { notifyAuth } from "@/utils/authNotification";
 import { consultationService } from "@/services/consultationService";
+import { examDraftQueryKey } from "@/features/doctor/consultation/examDraft.utils";
 import type {
   HoSoKhamResponse,
   GhiKetQuaKhamRequest,
@@ -182,6 +183,8 @@ export function useConsultation(initialParams?: { id?: number; ma?: string }) {
     },
     onSuccess: async (res) => {
       if (hoSoKham) {
+        // Máy chủ đã xoá bản nháp cùng lúc lưu: xoá khỏi cache trước khi form mở lại theo phiên bản mới
+        queryClient.setQueryData(examDraftQueryKey(hoSoKham.lichHen.id), null);
         await moHoSoTheoId(hoSoKham.lichHen.id);
       }
       queryClient.invalidateQueries({ queryKey: ["consultation", "daily-patients"] });

@@ -17,7 +17,7 @@ import { Dropdown } from "antd";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import styles from "../../AdminDashboardPage.module.css";
 import type { YeuCauDoiLichResponse } from "@/types/booking.type";
-import type { BacSiQuanTriResponse } from "@/types/catalog.type";
+import type { BacSiLuaChonResponse } from "@/types/catalog.type";
 import { PastApprovalTag } from "@/shared/components/booking/PastApprovalTag";
 import { PAST_APPROVAL } from "@/utils/shiftRequestPastApproval";
 import { ShiftRequestDetailModal } from "./ShiftRequestDetailModal";
@@ -31,7 +31,9 @@ import {
 interface AdminShiftRequestsTabProps {
   requests: YeuCauDoiLichResponse[];
   isLoading: boolean;
-  doctors: BacSiQuanTriResponse[];
+  /** Old rows shown while a new filter loads: dim them. */
+  isUpdating?: boolean;
+  doctors: BacSiLuaChonResponse[];
   onApprove: (id: number) => Promise<void>;
   onReject: (id: number, reason: string) => Promise<void>;
   highlightId?: number | null;
@@ -46,6 +48,7 @@ interface AdminShiftRequestsTabProps {
 export function AdminShiftRequestsTab({
   requests,
   isLoading,
+  isUpdating = false,
   doctors,
   onApprove,
   onReject,
@@ -208,7 +211,9 @@ export function AdminShiftRequestsTab({
       </div>
 
       {/* 2. Data Table (Bordered & Scrollable tương tự bảng Lịch trực) */}
-      <div className={styles.tableScroll}>
+      <div
+        className={`${styles.tableScroll} transition-opacity ${isUpdating ? "opacity-60" : ""}`}
+      >
         <table className={styles.adminTable}>
           <thead>
             <tr>

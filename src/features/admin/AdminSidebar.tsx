@@ -95,11 +95,14 @@ export interface AdminSidebarProps {
   isDrawer?: boolean;
   isDrawerOpen?: boolean;
   onCloseDrawer?: () => void;
+  /** Hover (after 100 ms) or focus on another section's item: warm that section's data. */
+  onIntent?: (section: AdminSection) => void;
 }
 
 export function AdminSidebar({
   activeSection,
   onSelect,
+  onIntent,
   isCollapsed = false,
   onToggleCollapse,
   isDrawer = false,
@@ -109,6 +112,14 @@ export function AdminSidebar({
   const { lang } = useLanguage();
   const vi = lang === "vi";
   const closeBtnRef = useRef<HTMLButtonElement>(null);
+
+  // Hover prefetch waits 100 ms, so sweeping the mouse down the menu fetches nothing
+  const intentTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const clearIntentTimer = () => {
+    if (intentTimer.current) clearTimeout(intentTimer.current);
+    intentTimer.current = null;
+  };
+  useEffect(() => clearIntentTimer, []);
 
   // Move keyboard focus into the drawer when it opens
   useEffect(() => {
@@ -156,6 +167,15 @@ export function AdminSidebar({
                     className={`${styles.menuItem} ${isActive ? styles.menuItemActive : ""}`}
                     aria-current={isActive ? "page" : undefined}
                     onClick={() => onSelect(id)}
+                    onFocus={() => {
+                      if (!isActive) onIntent?.(id);
+                    }}
+                    onMouseEnter={() => {
+                      if (isActive || !onIntent) return;
+                      clearIntentTimer();
+                      intentTimer.current = setTimeout(() => onIntent(id), 100);
+                    }}
+                    onMouseLeave={clearIntentTimer}
                     title={isCollapsed ? label : undefined}
                   >
                     <Icon aria-hidden="true" size={18} />

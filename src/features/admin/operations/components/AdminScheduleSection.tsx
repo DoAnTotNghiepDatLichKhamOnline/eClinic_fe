@@ -1,6 +1,10 @@
 import { useState, useEffect, type FormEvent } from "react";
 import { useSearchParams } from "react-router-dom";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   CalendarPlus,
   RotateCcw,
@@ -14,7 +18,6 @@ import {
 } from "lucide-react";
 import { Dropdown } from "antd";
 import { adminBookingService as bookingService } from "@/services/booking";
-import { doctorService, clinicService } from "@/services/catalog";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import type { CaLamViecResponse } from "@/types/booking.type";
 import { CreateShiftModal } from "./CreateShiftModal";
@@ -26,11 +29,18 @@ import type {
 import { ShiftPatientsModal } from "./ShiftPatientsModal";
 import { notifyAuth } from "@/utils/authNotification";
 import { Pagination } from "@/shared/components/ui/Pagination";
+import {
+  useAdminClinicOptions,
+  useAdminDoctorOptions,
+} from "../hooks/useAdminCatalogOptions";
+import {
+  SHIFT_PAGE_SIZE,
+  adminPendingShiftRequestsCountQueryOptions,
+  adminRescheduleNeededQueryOptions,
+  adminShiftPageQueryOptions,
+  defaultShiftRange,
+} from "../../adminSectionQueries";
 import styles from "../../AdminDashboardPage.module.css";
-
-function currentDateKey(date: Date) {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
 
 function formatDateDisplay(dateStr?: string | null): string {
   if (!dateStr) return "—";
@@ -51,10 +61,7 @@ export function AdminScheduleSection() {
   const [error, setError] = useState("");
   const [isCreateShiftOpen, setIsCreateShiftOpen] = useState(false);
 
-  const defaultFrom = currentDateKey(new Date());
-  const throughDate = new Date();
-  throughDate.setDate(throughDate.getDate() + 41);
-  const defaultThrough = currentDateKey(throughDate);
+  const { from: defaultFrom, through: defaultThrough } = defaultShiftRange();
 
   const [filterFromDate, setFilterFromDate] = useState(defaultFrom);
   const [filterThroughDate, setFilterThroughDate] = useState(defaultThrough);
@@ -75,7 +82,6 @@ export function AdminScheduleSection() {
   const [cancelReason, setCancelReason] = useState("");
   const [isCancelling, setIsCancelling] = useState(false);
   const [shiftPage, setShiftPage] = useState(0);
-  const shiftPageSize = 10;
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get("tab");
   const urlIdYeuCau = searchParams.get("idYeuCau")
@@ -118,46 +124,35 @@ export function AdminScheduleSection() {
     });
   };
 
-  useEffect(() => {
-    setShiftPage(0);
-  }, [filterFromDate, filterThroughDate, filterDoctorId, filterClinicId]);
-
   const shiftQuery = useQuery({
-    queryKey: [
-      "booking",
-      "admin-shifts",
-      filterFromDate,
-      filterThroughDate,
-      filterDoctorId,
-      filterClinicId,
-    ],
-    queryFn: () =>
-      bookingService.getLichLamViecQuanTri({
-        tuNgay: filterFromDate,
-        denNgay: filterThroughDate,
-        idBacSi: filterDoctorId,
-        idPhongKham: filterClinicId,
-      }),
+    ...adminShiftPageQueryOptions({
+      from: filterFromDate,
+      through: filterThroughDate,
+      doctorId: filterDoctorId,
+      clinicId: filterClinicId,
+      page: shiftPage,
+    }),
+    // Paging and filtering keep the old rows (dimmed) instead of blanking the table
+    placeholderData: keepPreviousData,
   });
 
-  const allShifts = shiftQuery.data?.duLieu ?? [];
-  const totalShiftPages = Math.ceil(allShifts.length / shiftPageSize);
-  const paginatedShifts = allShifts.slice(
-    shiftPage * shiftPageSize,
-    (shiftPage + 1) * shiftPageSize,
-  );
+  const shiftPageData = shiftQuery.data?.duLieu;
+  const shifts = shiftPageData?.noiDung ?? [];
+  const totalShiftPages = shiftPageData?.tongSoTrang ?? 0;
+  const totalShifts = shiftPageData?.tongSoPhanTu ?? 0;
 
-  const doctorsQuery = useQuery({
-    queryKey: ["catalog", "admin-doctors"],
-    queryFn: () =>
-      doctorService.getDanhSachBacSiQuanTri({ trang: 0, kichThuoc: 100 }),
-  });
+  // A cancel or filter can shrink the list under the current page: step back to the last one
+  useEffect(() => {
+    if (shiftQuery.isPlaceholderData || !shiftPageData) return;
+    if (shiftPage > 0 && shiftPage >= shiftPageData.tongSoTrang) {
+      setShiftPage(Math.max(0, shiftPageData.tongSoTrang - 1));
+    }
+  }, [shiftPage, shiftPageData, shiftQuery.isPlaceholderData]);
 
-  const clinicsQuery = useQuery({
-    queryKey: ["catalog", "admin-clinics", "all"],
-    queryFn: () =>
-      clinicService.getDanhSachPhongKhamQuanTri({ trang: 0, kichThuoc: 100 }),
-  });
+  const doctorsQuery = useAdminDoctorOptions();
+  const clinicsQuery = useAdminClinicOptions();
+  const doctorOptions = doctorsQuery.data?.duLieu ?? [];
+  const clinicOptions = clinicsQuery.data?.duLieu ?? [];
 
   const requestsQuery = useQuery({
     queryKey: ["booking", "admin-shift-requests", requestStatusFilter],
@@ -172,29 +167,23 @@ export function AdminScheduleSection() {
         trang: 0,
         kichThuoc: 100,
       }),
+    // Only while the tab is open; the badge below has its own count query
+    enabled: activeTab === "requests",
     // Requests turn past-due as time passes, so keep the list fresh like the badge
     refetchInterval: 60000,
+    // A status change keeps the old rows (dimmed) instead of blanking the table
+    placeholderData: keepPreviousData,
   });
 
   const pendingRequestsQuery = useQuery({
-    queryKey: ["booking", "admin-shift-requests", "pending-count"],
-    queryFn: () =>
-      bookingService.getYeuCauDoiLichQuanTri({
-        trangThai: "CHO_DUYET",
-        trang: 0,
-        kichThuoc: 1,
-      }),
+    ...adminPendingShiftRequestsCountQueryOptions(),
     refetchInterval: 30000,
   });
 
   // Actionable requests only (past-approval-date ones are excluded by the backend)
   const pendingCount = pendingRequestsQuery.data?.duLieu?.tongSoPhanTu ?? 0;
 
-  const waitingAppointmentsQuery = useQuery({
-    queryKey: ["booking", "admin-reschedule-needed"],
-    queryFn: () =>
-      bookingService.getLichHenCanDoiLich({ trang: 0, kichThuoc: 100 }),
-  });
+  const waitingAppointmentsQuery = useQuery(adminRescheduleNeededQueryOptions());
 
   const showFailure = (cause: unknown) => {
     const errorMsg =
@@ -327,6 +316,7 @@ export function AdminScheduleSection() {
   };
 
   const handleResetFilters = () => {
+    setShiftPage(0);
     setFilterFromDate(defaultFrom);
     setFilterThroughDate(defaultThrough);
     setFilterDoctorId(undefined);
@@ -381,7 +371,8 @@ export function AdminScheduleSection() {
         <AdminShiftRequestsTab
           requests={requestsQuery.data?.duLieu?.noiDung ?? []}
           isLoading={requestsQuery.isLoading}
-          doctors={doctorsQuery.data?.duLieu?.noiDung ?? []}
+          isUpdating={requestsQuery.isPlaceholderData}
+          doctors={doctorOptions}
           onApprove={handleApproveRequest}
           onReject={handleRejectRequest}
           highlightId={urlIdYeuCau}
@@ -402,7 +393,10 @@ export function AdminScheduleSection() {
                 <input
                   type="date"
                   value={filterFromDate}
-                  onChange={(e) => setFilterFromDate(e.target.value)}
+                  onChange={(e) => {
+                    setShiftPage(0);
+                    setFilterFromDate(e.target.value);
+                  }}
                   className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
                 />
               </label>
@@ -411,7 +405,10 @@ export function AdminScheduleSection() {
                 <input
                   type="date"
                   value={filterThroughDate}
-                  onChange={(e) => setFilterThroughDate(e.target.value)}
+                  onChange={(e) => {
+                    setShiftPage(0);
+                    setFilterThroughDate(e.target.value);
+                  }}
                   className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
                 />
               </label>
@@ -419,17 +416,18 @@ export function AdminScheduleSection() {
                 <span>{vi ? "Bác sĩ" : "Doctor"}</span>
                 <select
                   value={filterDoctorId ?? ""}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    setShiftPage(0);
                     setFilterDoctorId(
                       e.target.value ? Number(e.target.value) : undefined,
-                    )
-                  }
+                    );
+                  }}
                   className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
                 >
                   <option value="">
                     {vi ? "Tất cả bác sĩ" : "All doctors"}
                   </option>
-                  {(doctorsQuery.data?.duLieu?.noiDung ?? []).map((doc) => (
+                  {doctorOptions.map((doc) => (
                     <option key={doc.id} value={doc.id}>
                       {doc.hoTen} ({doc.tenChuyenKhoa ?? doc.hocVi ?? "Bác sĩ"})
                     </option>
@@ -440,17 +438,18 @@ export function AdminScheduleSection() {
                 <span>{vi ? "Phòng khám" : "Clinic"}</span>
                 <select
                   value={filterClinicId ?? ""}
-                  onChange={(e) =>
+                  onChange={(e) => {
+                    setShiftPage(0);
                     setFilterClinicId(
                       e.target.value ? Number(e.target.value) : undefined,
-                    )
-                  }
+                    );
+                  }}
                   className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs focus:border-teal-600 focus:outline-none"
                 >
                   <option value="">
                     {vi ? "Tất cả phòng khám" : "All clinics"}
                   </option>
-                  {(clinicsQuery.data?.duLieu?.noiDung ?? []).map((clinic) => (
+                  {clinicOptions.map((clinic) => (
                     <option key={clinic.id} value={clinic.id}>
                       {clinic.tenPhong} ({clinic.tenChuyenKhoa})
                     </option>
@@ -496,13 +495,17 @@ export function AdminScheduleSection() {
             isOpen={isCreateShiftOpen}
             onClose={() => setIsCreateShiftOpen(false)}
             onSuccess={(summary) => finish(summary, ["booking|admin-shifts"])}
-            doctors={doctorsQuery.data?.duLieu?.noiDung ?? []}
-            clinics={clinicsQuery.data?.duLieu?.noiDung ?? []}
+            doctors={doctorOptions}
+            clinics={clinicOptions}
             minDate={defaultFrom}
             maxDate={defaultThrough}
           />
 
-          <div className={styles.tableScroll}>
+          <div
+            className={`${styles.tableScroll} transition-opacity ${
+              shiftQuery.isPlaceholderData ? "opacity-60" : ""
+            }`}
+          >
             <table className={styles.adminTable}>
               <thead>
                 <tr>
@@ -516,7 +519,7 @@ export function AdminScheduleSection() {
                 </tr>
               </thead>
               <tbody>
-                {allShifts.length === 0 ? (
+                {shifts.length === 0 ? (
                   <tr>
                     <td
                       colSpan={7}
@@ -532,7 +535,7 @@ export function AdminScheduleSection() {
                     </td>
                   </tr>
                 ) : (
-                  paginatedShifts.map((shift) => (
+                  shifts.map((shift) => (
                     <tr key={shift.idLichLamViec}>
                       {/* Cột 1: THỜI GIAN (Gộp Ngày + Ca) */}
                       <td>
@@ -660,8 +663,8 @@ export function AdminScheduleSection() {
           <Pagination
             currentPage={shiftPage}
             totalPages={totalShiftPages}
-            totalElements={allShifts.length}
-            pageSize={shiftPageSize}
+            totalElements={totalShifts}
+            pageSize={SHIFT_PAGE_SIZE}
             onPageChange={setShiftPage}
           />
 
@@ -734,7 +737,7 @@ export function AdminScheduleSection() {
                   defaultValue={editingShift.phongKham.id}
                   required
                 >
-                  {(clinicsQuery.data?.duLieu?.noiDung ?? [])
+                  {clinicOptions
                     .filter((clinic) => clinic.trangThai === "HOAT_DONG")
                     .map((clinic) => (
                       <option value={clinic.id} key={clinic.id}>

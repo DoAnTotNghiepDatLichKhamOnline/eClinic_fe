@@ -28,7 +28,11 @@ export function useAdminDoctorProfile(doctorId: number) {
   /** A save returns the whole profile: put it in the cache instead of refetching, and refresh the table. */
   const applySaved = async (result: ApiResponse<HoSoBacSiQuanTriResponse>) => {
     client.setQueryData(detailKey, result);
-    await client.invalidateQueries({ queryKey: ["catalog", "admin-doctors-all"] });
+    await Promise.all([
+      client.invalidateQueries({ queryKey: ["catalog", "admin-doctors-all"] }),
+      // Name / specialty changes show in every doctor dropdown
+      client.invalidateQueries({ queryKey: ["catalog", "admin-doctors"] }),
+    ]);
     return result;
   };
 

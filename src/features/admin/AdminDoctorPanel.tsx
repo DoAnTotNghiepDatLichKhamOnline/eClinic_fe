@@ -27,6 +27,7 @@ import { toDirectoryRow } from "./doctors/doctorAccountFields";
 import { useAdminDoctorList } from "./doctors/hooks/useAdminDoctorList";
 import { useDoctorPanelFeedback } from "./doctors/hooks/useDoctorPanelFeedback";
 import { useDoctorWorkStatus } from "./doctors/hooks/useDoctorWorkStatus";
+import { reactivationSummary } from "./doctors/reactivationSummary";
 import styles from "./AdminDashboardPage.module.css";
 
 type DoctorTab = "directory" | "reviews";
@@ -154,7 +155,9 @@ export function AdminDoctorPanel() {
       setIsReactivating(true);
       const result = await workStatus.reactivate(reactivatingDoctor.id);
       notifySuccess(
-        result.thongDiep || (vi ? "Bác sĩ đã công tác trở lại" : "Doctor reactivated"),
+        result.duLieu
+          ? reactivationSummary(result.duLieu, vi)
+          : result.thongDiep || (vi ? "Bác sĩ đã công tác trở lại" : "Doctor reactivated"),
       );
       setReactivatingDoctor(null);
     } catch (cause) {
@@ -211,7 +214,7 @@ export function AdminDoctorPanel() {
         </p>
       )}
       {message && (
-        <p className="mb-3 text-sm text-emerald-800" role="status">
+        <p className="mb-3 whitespace-pre-line text-sm text-emerald-800" role="status">
           {message}
         </p>
       )}
@@ -260,7 +263,9 @@ export function AdminDoctorPanel() {
               </option>
             </select>
           </div>
-          <div className={styles.tableScroll}>
+          <div
+            className={`${styles.tableScroll} transition-opacity ${doctorsQuery.isPlaceholderData ? "opacity-60" : ""}`}
+          >
             <table className={styles.adminTable}>
               <thead>
                 <tr>
@@ -470,8 +475,8 @@ export function AdminDoctorPanel() {
         message={
           reactivatingDoctor
             ? vi
-              ? `Mở lại tài khoản và hiển thị lại bác sĩ "${reactivatingDoctor.hoTen}" trên trang đặt lịch? Bác sĩ nhận email báo tài khoản được mở lại. Các ca đã hủy khi ngừng công tác không được khôi phục — hãy xếp ca mới ở "Quản lý lịch làm việc".`
-              : `Reopen the account of doctor "${reactivatingDoctor.hoTen}" and show them on the booking site again? The doctor gets an email that the account is reopened. Shifts cancelled at deactivation are not restored — schedule new ones in "Work schedule management".`
+              ? `Mở lại tài khoản và hiển thị lại bác sĩ "${reactivatingDoctor.hoTen}" trên trang đặt lịch? Bác sĩ nhận email báo tài khoản được mở lại. Các ca chưa diễn ra đã hủy khi ngừng công tác sẽ được khôi phục (đổi sang phòng trống của chuyên khoa nếu phòng cũ đã có ca khác); ca nào vướng lịch sẽ được liệt kê.`
+              : `Reopen the account of doctor "${reactivatingDoctor.hoTen}" and show them on the booking site again? The doctor gets an email that the account is reopened. Upcoming shifts cancelled at deactivation will be restored (moved to a free room of the specialty if the old room now has another shift); any shift that conflicts will be listed.`
             : ""
         }
         confirmLabel={vi ? "Công tác lại" : "Reactivate"}

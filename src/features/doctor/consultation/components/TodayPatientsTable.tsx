@@ -7,6 +7,7 @@ import type {
 } from "@/types/consultation.type";
 import type { TrangThaiHangDoi } from "@/types/booking.type";
 import {
+  CHO_DOI_LICH_LABEL,
   TRANG_THAI_HANG_DOI_LABELS,
   TRANG_THAI_LABELS,
 } from "@/features/doctor/consultation/appointmentStatus";
@@ -433,16 +434,29 @@ export function TodayPatientsTable({
                   en: p.trangThai,
                   color: "bg-slate-100 text-slate-600 border-slate-200",
                 };
-                const statusMeta = p.trangThaiHangDoi
-                  ? TRANG_THAI_HANG_DOI_LABELS[p.trangThaiHangDoi]
-                  : appointmentMeta;
+                // Ca khám đã hủy: bệnh nhân phải đổi lịch, dòng chỉ để bác sĩ thấy, không mở trang khám
+                const awaitingReschedule = p.canDoiLich;
+                const statusMeta = awaitingReschedule
+                  ? CHO_DOI_LICH_LABEL
+                  : p.trangThaiHangDoi
+                    ? TRANG_THAI_HANG_DOI_LABELS[p.trangThaiHangDoi]
+                    : appointmentMeta;
+                const statusTitle = awaitingReschedule
+                  ? lang === "vi"
+                    ? "Ca khám đã hủy, bệnh nhân cần đổi lịch"
+                    : "Session cancelled; patient must reschedule"
+                  : lang === "vi"
+                    ? appointmentMeta.vi
+                    : appointmentMeta.en;
                 return (
                   <tr
                     key={p.id}
-                    onClick={() => onSelectPatient(p.id)}
-                    className={`cursor-pointer transition hover:bg-teal-50/60 ${
-                      isSelected ? "bg-teal-50/90 font-medium" : ""
-                    }`}
+                    onClick={awaitingReschedule ? undefined : () => onSelectPatient(p.id)}
+                    className={`transition ${
+                      awaitingReschedule
+                        ? "bg-slate-50/60 text-slate-500"
+                        : "cursor-pointer hover:bg-teal-50/60"
+                    } ${isSelected ? "bg-teal-50/90 font-medium" : ""}`}
                   >
                     <td className="py-2.5 px-3 text-center font-bold text-slate-700">
                       #{p.soThuTu}
@@ -478,7 +492,7 @@ export function TodayPatientsTable({
                     </td>
                     <td className="py-2.5 px-3">
                       <span
-                        title={lang === "vi" ? appointmentMeta.vi : appointmentMeta.en}
+                        title={statusTitle}
                         className={`inline-block px-2 py-0.5 text-[11px] font-semibold rounded-full border ${statusMeta.color}`}
                       >
                         {lang === "vi" ? statusMeta.vi : statusMeta.en}

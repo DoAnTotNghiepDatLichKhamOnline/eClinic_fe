@@ -92,6 +92,22 @@ export const adminBookingService = {
     return response.data;
   },
 
+  /** One page of the duty roster (same filters and order as getLichLamViecQuanTri) */
+  getLichLamViecQuanTriTheoTrang: async (params: {
+    tuNgay: string;
+    denNgay: string;
+    idChuyenKhoa?: number;
+    idBacSi?: number;
+    idPhongKham?: number;
+    trang: number;
+    kichThuoc: number;
+  }) => {
+    const response = await axiosClient.get<
+      ApiResponse<PageResponse<CaLamViecResponse>>
+    >("/api/booking/quan-tri/lich-lam-viec/phan-trang", { params });
+    return response.data;
+  },
+
   /** Create work shift */
   taoCaLamViec: async (data: TaoCaRequest) => {
     const response = await axiosClient.post<ApiResponse<KetQuaTaoCaResponse>>(

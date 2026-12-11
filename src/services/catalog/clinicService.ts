@@ -5,6 +5,7 @@ import type {
   PhongKhamRequest,
   GetPhongKhamParams,
   PhongKhamQuanTriResponse,
+  PhongKhamLuaChonResponse,
   GetPhongKhamQuanTriParams,
 } from "@/types/catalog.type";
 
@@ -23,6 +24,14 @@ export const clinicService = {
     const res = await axiosClient.get<ApiResponse<PageResponse<PhongKhamQuanTriResponse>>>(
       "/api/catalog/quan-tri/phong-kham",
       { params },
+    );
+    return res.data;
+  },
+
+  /** Every room (inactive included) by name, light fields for dropdowns, unpaged */
+  getLuaChonPhongKhamQuanTri: async () => {
+    const res = await axiosClient.get<ApiResponse<PhongKhamLuaChonResponse[]>>(
+      "/api/catalog/quan-tri/phong-kham/lua-chon",
     );
     return res.data;
   },

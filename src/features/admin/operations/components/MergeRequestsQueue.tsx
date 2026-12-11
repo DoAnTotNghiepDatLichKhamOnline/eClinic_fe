@@ -5,6 +5,7 @@ import { useLanguage } from "@/shared/context/LanguageContext";
 import { notifyAuth } from "@/utils/authNotification";
 import { formatDateTime, formatFullDate } from "@/utils/dateFormatting";
 import type { HoSoTrongYeuCauGop } from "@/types/booking.type";
+import { adminPatientMergeRequestsQueryOptions } from "../../adminSectionQueries";
 import styles from "../../AdminDashboardPage.module.css";
 
 /** Hàng chờ duyệt gộp 2 hồ sơ trùng CCCD thuộc 2 tài khoản khác nhau. */
@@ -16,11 +17,7 @@ export function MergeRequestsQueue() {
   const [rejectReason, setRejectReason] = useState("");
   const [busyId, setBusyId] = useState<number | null>(null);
 
-  const mergeQuery = useQuery({
-    queryKey: ["booking", "admin-patient-merge"],
-    queryFn: () =>
-      bookingService.getYeuCauGopHoSoQuanTri({ trang: 0, kichThuoc: 100 }),
-  });
+  const mergeQuery = useQuery(adminPatientMergeRequestsQueryOptions());
   const requests = mergeQuery.data?.duLieu?.noiDung ?? [];
 
   const handle = async (id: number, approve: boolean) => {

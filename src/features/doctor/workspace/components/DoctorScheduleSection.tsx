@@ -23,6 +23,7 @@ import { notifyAuth } from "@/utils/authNotification";
 import { formatFullDateWithWeekday } from "@/utils/dateFormatting";
 import { ConfirmDialog } from "@/shared/components/ui/ConfirmDialog";
 import { PastApprovalTag } from "@/shared/components/booking/PastApprovalTag";
+import { ScheduleShiftCard } from "./ScheduleShiftCard";
 import type {
   CaLamViecResponse,
   GuiYeuCauDoiLichRequest,
@@ -547,9 +548,10 @@ export function DoctorScheduleSection({
 
   // Calculate week stats
   const weekEnd = new Date(weekStart.getTime() + 7 * 86_400_000);
+  // Ca đã hủy vẫn hiện trên lịch (xám) nhưng không tính vào số ca và số giờ của tuần
   const shiftsInWeek = shifts.filter((s) => {
     const d = new Date(s.ngay);
-    return d >= weekStart && d < weekEnd;
+    return s.trangThai === "HOAT_DONG" && d >= weekStart && d < weekEnd;
   });
   const totalHoursInWeek = shiftsInWeek.reduce((sum, s) => {
     const [sh, sm] = (s.gioBatDau || "08:00").split(":").map(Number);
@@ -998,61 +1000,15 @@ export function DoctorScheduleSection({
                     </span>
                   ) : dayShifts.length ? (
                     <div className={styles.calendarShiftsWrapper}>
-                      {dayShifts.map((shift) => {
-                        const sid = shift.idLichLamViec;
-                        const isMorning =
-                          getShiftPeriod(shift.gioBatDau) === "MORNING";
-                        const shiftCardClass = isMorning
-                          ? styles.calendarShiftMorning
-                          : styles.calendarShiftAfternoon;
-                        const roomName = shift.phongKham.tenPhong;
-                        const booked = shift.soLuotDaDat;
-                        const total = shift.tongSoLuot;
-                        const percent =
-                          total > 0
-                            ? Math.min(100, Math.round((booked / total) * 100))
-                            : 0;
-
-                        return (
-                          <div
-                            key={sid}
-                            className={`${styles.calendarShiftCard} ${shiftCardClass}`}
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setSelectedShiftForDrawer(shift);
-                            }}
-                            title={
-                              lang === "vi"
-                                ? "Nhấp để xem chi tiết ca trực"
-                                : "Click to view shift details"
-                            }
-                          >
-                            <span className={styles.calendarShiftTime}>
-                              <Clock3 size={11} aria-hidden="true" />
-                              {shift.gioBatDau.slice(0, 5)} -{" "}
-                              {shift.gioKetThuc.slice(0, 5)}
-                            </span>
-                            <span className={styles.calendarShiftRoom}>
-                              {roomName}
-                            </span>
-                            <div className={styles.shiftProgressBar}>
-                              <div
-                                className={styles.shiftProgressFill}
-                                style={{ width: `${percent}%` }}
-                              />
-                            </div>
-                            <small
-                              style={{
-                                fontSize: "9px",
-                                marginTop: "1px",
-                                opacity: 0.85,
-                              }}
-                            >
-                              {booked}/{total} {lang === "vi" ? "ca" : "slots"}
-                            </small>
-                          </div>
-                        );
-                      })}
+                      {dayShifts.map((shift) => (
+                        <ScheduleShiftCard
+                          key={shift.idLichLamViec}
+                          shift={shift}
+                          isMorning={getShiftPeriod(shift.gioBatDau) === "MORNING"}
+                          vi={lang === "vi"}
+                          onOpen={setSelectedShiftForDrawer}
+                        />
+                      ))}
                       {dayAppointments.length > 0 && (
                         <div style={{ marginTop: "4px" }}>
                           {dayAppointments.map((appointment) => (
@@ -2211,57 +2167,70 @@ export function DoctorScheduleSection({
                   </div>
                 </div>
 
-                {/* Booking progress */}
-                <div style={{ marginTop: "12px" }}>
-                  <div
+                {selectedShiftForDrawer.trangThai === "DA_HUY" ? (
+                  <p
                     style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      fontSize: "12px",
+                      marginTop: "12px",
+                      fontSize: "13px",
                       fontWeight: 600,
-                      marginBottom: "4px",
+                      color: "#b91c1c",
                     }}
                   >
-                    <span>
-                      {lang === "vi" ? "Tỷ lệ đặt lịch:" : "Booking progress:"}
-                    </span>
-                    <span>
-                      {selectedShiftForDrawer.soLuotDaDat}{" "}
-                      /{" "}
-                      {selectedShiftForDrawer.tongSoLuot}{" "}
-                      {lang === "vi" ? "bệnh nhân" : "patients"}
-                    </span>
-                  </div>
-                  <div
-                    style={{
-                      width: "100%",
-                      height: "6px",
-                      background: "rgba(0,0,0,0.08)",
-                      borderRadius: "3px",
-                      overflow: "hidden",
-                    }}
-                  >
+                    {lang === "vi" ? "Ca này đã bị hủy." : "This shift has been cancelled."}
+                  </p>
+                ) : (
+                  /* Booking progress */
+                  <div style={{ marginTop: "12px" }}>
                     <div
                       style={{
-                        height: "100%",
-                        background: "#0d9488",
-                        width: `${
-                          selectedShiftForDrawer.tongSoLuot > 0
-                            ? Math.min(
-                                100,
-                                Math.round(
-                                  (selectedShiftForDrawer.soLuotDaDat /
-                                    selectedShiftForDrawer.tongSoLuot) *
-                                    100,
-                                ),
-                              )
-                            : 0
-                        }%`,
-                        borderRadius: "3px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        marginBottom: "4px",
                       }}
-                    />
+                    >
+                      <span>
+                        {lang === "vi" ? "Tỷ lệ đặt lịch:" : "Booking progress:"}
+                      </span>
+                      <span>
+                        {selectedShiftForDrawer.soLuotDaDat}{" "}
+                        /{" "}
+                        {selectedShiftForDrawer.tongSoLuot}{" "}
+                        {lang === "vi" ? "bệnh nhân" : "patients"}
+                      </span>
+                    </div>
+                    <div
+                      style={{
+                        width: "100%",
+                        height: "6px",
+                        background: "rgba(0,0,0,0.08)",
+                        borderRadius: "3px",
+                        overflow: "hidden",
+                      }}
+                    >
+                      <div
+                        style={{
+                          height: "100%",
+                          background: "#0d9488",
+                          width: `${
+                            selectedShiftForDrawer.tongSoLuot > 0
+                              ? Math.min(
+                                  100,
+                                  Math.round(
+                                    (selectedShiftForDrawer.soLuotDaDat /
+                                      selectedShiftForDrawer.tongSoLuot) *
+                                      100,
+                                  ),
+                                )
+                              : 0
+                          }%`,
+                          borderRadius: "3px",
+                        }}
+                      />
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
               {/* Booked Patients list */}
@@ -2373,45 +2342,47 @@ export function DoctorScheduleSection({
               </div>
             </div>
 
-            <div className={styles.drawerFooter}>
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                style={{ flex: 1 }}
-                onClick={() => {
-                  const sid = selectedShiftForDrawer.idLichLamViec;
-                  setSelectedShiftForDrawer(null);
-                  if (viewMode === "shift-requests") {
-                    setSelectedShiftId(sid);
-                  } else {
-                    navigate(`/doctor/shift-requests?shiftId=${sid}`);
-                  }
-                }}
-              >
-                {lang === "vi" ? "Yêu cầu đổi/nghỉ ca" : "Request shift change"}
-              </button>
-
-              {isToday(new Date(selectedShiftForDrawer.ngay)) && (
+            {selectedShiftForDrawer.trangThai !== "DA_HUY" && (
+              <div className={styles.drawerFooter}>
                 <button
                   type="button"
-                  className={styles.primaryButton}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "6px",
-                  }}
+                  className={styles.secondaryButton}
+                  style={{ flex: 1 }}
                   onClick={() => {
+                    const sid = selectedShiftForDrawer.idLichLamViec;
                     setSelectedShiftForDrawer(null);
-                    navigate("/doctor/consultation");
+                    if (viewMode === "shift-requests") {
+                      setSelectedShiftId(sid);
+                    } else {
+                      navigate(`/doctor/shift-requests?shiftId=${sid}`);
+                    }
                   }}
                 >
-                  <ExternalLink size={14} />
-                  <span>
-                    {lang === "vi" ? "Đến phòng khám" : "Go to Clinic"}
-                  </span>
+                  {lang === "vi" ? "Yêu cầu đổi/nghỉ ca" : "Request shift change"}
                 </button>
-              )}
-            </div>
+
+                {isToday(new Date(selectedShiftForDrawer.ngay)) && (
+                  <button
+                    type="button"
+                    className={styles.primaryButton}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                    }}
+                    onClick={() => {
+                      setSelectedShiftForDrawer(null);
+                      navigate("/doctor/consultation");
+                    }}
+                  >
+                    <ExternalLink size={14} />
+                    <span>
+                      {lang === "vi" ? "Đến phòng khám" : "Go to Clinic"}
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}

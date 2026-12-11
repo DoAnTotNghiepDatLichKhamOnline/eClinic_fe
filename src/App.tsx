@@ -9,6 +9,8 @@ const queryClient = new QueryClient({
     queries: {
       refetchOnWindowFocus: false,
       staleTime: 1000 * 60 * 5, // 5 phút
+      // Revisits render from cache and refetch in the background; in memory only, cleared on login and logout.
+      gcTime: 1000 * 60 * 30,
       retry: 1,
     },
   },

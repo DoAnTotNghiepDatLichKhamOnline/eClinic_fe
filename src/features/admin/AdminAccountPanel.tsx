@@ -21,9 +21,8 @@ import { AccountTableRow } from "./components/AccountTableRow";
 import { LockAccountModal } from "./components/LockAccountModal";
 import { UnlockAccountDialog } from "./components/UnlockAccountDialog";
 import { ResetPasswordLinkDialog } from "./components/ResetPasswordLinkDialog";
+import { ACCOUNT_PAGE_SIZE } from "./adminSectionQueries";
 import styles from "./AdminDashboardPage.module.css";
-
-const PAGE_SIZE = 10;
 
 type AccountSortField = "id" | "hoTen" | "email" | "soDienThoai";
 
@@ -80,6 +79,7 @@ export function AdminAccountPanel() {
     isLoading: isLoadingUsers,
     isError,
     isFetching,
+    isPlaceholderData,
     refetch,
   } = useDanhSachTaiKhoanQuanTri({
     tuKhoa: debouncedUserSearch || undefined,
@@ -89,7 +89,7 @@ export function AdminAccountPanel() {
     sapXep: sort ? SORT_PARAM[sort.field] : undefined,
     chieu: sort ? (sort.direction === "asc" ? "ASC" : "DESC") : undefined,
     trang: currentPage,
-    kichThuoc: PAGE_SIZE,
+    kichThuoc: ACCOUNT_PAGE_SIZE,
   });
 
   const { xoaTaiKhoan } = useIdentityActions();
@@ -271,7 +271,9 @@ export function AdminAccountPanel() {
         </div>
 
         {/* Danh sách bảng */}
-        <div className={styles.tableScroll}>
+        <div
+          className={`${styles.tableScroll} transition-opacity ${isPlaceholderData ? "opacity-60" : ""}`}
+        >
           <table className={styles.adminTable}>
             <thead>
               <tr>
@@ -366,7 +368,7 @@ export function AdminAccountPanel() {
           currentPage={currentPage}
           totalPages={tongSoTrang}
           totalElements={tongSoPhanTu}
-          pageSize={PAGE_SIZE}
+          pageSize={ACCOUNT_PAGE_SIZE}
           onPageChange={setCurrentPage}
         />
       </div>

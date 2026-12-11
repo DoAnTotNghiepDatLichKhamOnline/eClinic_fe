@@ -2,12 +2,13 @@ import { useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate } from "react-router-dom";
 import { adminBookingService } from "@/services/booking";
-import { doctorService, specialtyService } from "@/services/catalog";
+import { specialtyService } from "@/services/catalog";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { Pagination } from "@/shared/components/ui/Pagination";
 import { ReissueTicketModal } from "@/shared/components/booking/ReissueTicketModal";
 import type { LichHenQuanTriResponse } from "@/types/booking.type";
 import { useAppointmentListFilters } from "../hooks/useAppointmentListFilters";
+import { useAdminDoctorOptions } from "../hooks/useAdminCatalogOptions";
 import { visitDetailPath, type VisitNavState } from "../visitRoutes";
 import { AppointmentFilterBar } from "./appointments/AppointmentFilterBar";
 import { AppointmentBucketTabs } from "./appointments/AppointmentBucketTabs";
@@ -36,11 +37,7 @@ export function AdminAppointmentsTab() {
       state: { from: location.pathname + location.search } satisfies VisitNavState,
     });
 
-  const doctorsQuery = useQuery({
-    queryKey: ["catalog", "admin-doctors"],
-    queryFn: () =>
-      doctorService.getDanhSachBacSiQuanTri({ trang: 0, kichThuoc: 100 }),
-  });
+  const doctorsQuery = useAdminDoctorOptions();
 
   const specialtiesQuery = useQuery({
     queryKey: ["catalog", "all-specialties-dropdown"],
@@ -65,6 +62,8 @@ export function AdminAppointmentsTab() {
         ...dateRange,
       }),
     enabled: !!dateRange,
+    // Filter changes keep the bucket counts visible until the new ones arrive
+    placeholderData: keepPreviousData,
   });
 
   const page = listQuery.data?.duLieu;
@@ -89,7 +88,7 @@ export function AdminAppointmentsTab() {
     <div>
       <AppointmentFilterBar
         filters={filters}
-        doctors={doctorsQuery.data?.duLieu?.noiDung ?? []}
+        doctors={doctorsQuery.data?.duLieu ?? []}
         specialties={specialtiesQuery.data?.duLieu?.noiDung ?? []}
       />
 

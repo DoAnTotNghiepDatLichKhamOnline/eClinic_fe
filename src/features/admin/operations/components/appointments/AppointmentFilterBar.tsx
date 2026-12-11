@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { RotateCcw, Search } from "lucide-react";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { DateField } from "@/shared/components/ui/DateField";
-import type { BacSiQuanTriResponse, ChuyenKhoaResponse } from "@/types/catalog.type";
+import type { BacSiLuaChonResponse, ChuyenKhoaResponse } from "@/types/catalog.type";
 import type { KenhDatLich } from "@/types/common.type";
 import { CHANNEL_LABELS } from "../../appointmentLabels";
 import type {
@@ -12,7 +12,7 @@ import type {
 
 interface AppointmentFilterBarProps {
   filters: AppointmentListFilters;
-  doctors: BacSiQuanTriResponse[];
+  doctors: BacSiLuaChonResponse[];
   specialties: ChuyenKhoaResponse[];
 }
 

@@ -10,6 +10,8 @@ import type {
   ThuocGoiYItem,
   Icd10Item,
   LichSuSuaBenhAnResponse,
+  BanNhapKhamResponse,
+  LuuBanNhapKhamRequest,
 } from "@/types/consultation.type";
 
 export const consultationService = {
@@ -94,6 +96,37 @@ export const consultationService = {
   getLichSuSua: async (idLichHen: number) => {
     const response = await axiosClient.get<ApiResponse<LichSuSuaBenhAnResponse>>(
       `/api/medical/bac-si/toi/lich-hen/${idLichHen}/benh-an/lich-su`,
+    );
+    return response.data;
+  },
+
+  /**
+   * Bản nháp form khám (Lưu tạm) của lịch hẹn; duLieu null khi chưa lưu tạm
+   */
+  getBanNhap: async (idLichHen: number) => {
+    const response = await axiosClient.get<ApiResponse<BanNhapKhamResponse | null>>(
+      `/api/medical/bac-si/toi/lich-hen/${idLichHen}/ban-nhap`,
+    );
+    return response.data;
+  },
+
+  /**
+   * Lưu tạm form khám lên máy chủ (thêm hoặc ghi đè bản nháp của lịch hẹn)
+   */
+  luuBanNhap: async (idLichHen: number, data: LuuBanNhapKhamRequest) => {
+    const response = await axiosClient.put<ApiResponse<BanNhapKhamResponse>>(
+      `/api/medical/bac-si/toi/lich-hen/${idLichHen}/ban-nhap`,
+      data,
+    );
+    return response.data;
+  },
+
+  /**
+   * Bỏ bản nháp form khám của lịch hẹn (không có bản nháp vẫn thành công)
+   */
+  xoaBanNhap: async (idLichHen: number) => {
+    const response = await axiosClient.delete<ApiResponse<void>>(
+      `/api/medical/bac-si/toi/lich-hen/${idLichHen}/ban-nhap`,
     );
     return response.data;
   },
