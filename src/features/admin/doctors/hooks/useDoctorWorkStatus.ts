@@ -12,6 +12,7 @@ export function useDoctorWorkStatus() {
   const refresh = async () => {
     await Promise.all([
       client.invalidateQueries({ queryKey: ["catalog", "admin-doctors-all"] }),
+      client.invalidateQueries({ queryKey: ["catalog", "admin-doctors"] }),
       client.invalidateQueries({ queryKey: ["catalog", "admin-doctor-detail"] }),
     ]);
   };

@@ -10,9 +10,8 @@ import {
 } from "lucide-react";
 import { VisitRecordPrintButton } from "@/shared/components/print/visit-record/VisitRecordPrintButton";
 import { useDoctorVisitPrintData } from "../hooks/useDoctorVisitPrintData";
-import { useExamDraft } from "../hooks/useExamDraft";
+import { useExamDraft, useExamDraftAutosave } from "../hooks/useExamDraft";
 import { snapshotFromHoSo, useClinicalExamState } from "../hooks/useClinicalExamState";
-import { formatDraftTime } from "../examDraft.utils";
 import { ExamDraftBanner } from "./ExamDraftBanner";
 import { ExamActionBar } from "./ExamActionBar";
 import { VitalSignsFields } from "./VitalSignsFields";
@@ -30,6 +29,7 @@ import type {
   GhiKetQuaKhamRequest,
   DongThuocChiTiet,
   ThuocGoiYItem,
+  BanNhapKhamResponse,
 } from "@/types/consultation.type";
 
 interface ClinicalExamFormProps {
@@ -41,6 +41,10 @@ interface ClinicalExamFormProps {
   onOpenHistory: (idLichHen: number) => void;
   isSaving?: boolean;
   onSaveSuccess?: () => void;
+  /** Saved draft loaded by the page before the form mounts; null when there is none. */
+  serverDraft: BanNhapKhamResponse | null;
+  /** The draft could not be loaded: autosave pauses so the stored draft is not overwritten. */
+  loadFailed: boolean;
 }
 
 export function ClinicalExamForm({
@@ -49,6 +53,8 @@ export function ClinicalExamForm({
   onOpenHistory,
   isSaving = false,
   onSaveSuccess,
+  serverDraft,
+  loadFailed,
 }: ClinicalExamFormProps) {
   const { lang } = useLanguage();
   const { lichHen, hoSoBenhNhan, ketQua } = hoSoKham;
@@ -63,15 +69,23 @@ export function ClinicalExamForm({
   // Ghi mới kết quả khám cần đủ giấy tờ tuỳ thân (backend chặn cùng quy tắc)
   const thieuDinhDanh = !isEdit && (hoSoKham.dinhDanhConThieu?.length ?? 0) > 0;
 
-  // Bản nháp cục bộ (localStorage) — đọc một lần trước khi khởi tạo state form
+  const canWrite = canRecord && !isLocked;
+  // Bản nháp trên máy chủ — trang tải trước khi mở form, form đọc một lần khi khởi tạo state
   const draft = useExamDraft({
     appointmentId: lichHen.id,
     ketQuaPhienBan: ketQua?.phienBan,
-    enabled: canRecord && !isLocked,
+    enabled: canWrite,
+    serverDraft,
   });
 
   // Form states (dữ liệu nháp bao phủ)
   const form = useClinicalExamState(hoSoKham, draft.initialSnapshot);
+  // Tự lưu tạm 30 giây sau lần sửa cuối; dừng khi bản nháp lệch phiên bản hoặc không tải được
+  const autosave = useExamDraftAutosave({
+    snapshot: form.snapshot,
+    save: draft.save,
+    active: canWrite && draft.status !== "stale" && !loadFailed,
+  });
   const {
     lyDoKham, setLyDoKham,
     khamLamSang, setKhamLamSang,
@@ -127,26 +141,9 @@ export function ClinicalExamForm({
     return list;
   }, [prescriptionRows, prescriptionFilter, prescriptionSort, lang]);
 
-  // Lưu tạm: ghi toàn bộ state form vào localStorage của trình duyệt
-  const handleSaveDraft = () => {
-    if (draft.save(form.snapshot)) {
-      const time = formatDraftTime(new Date().toISOString(), lang);
-      notifyAuth(
-        "info",
-        lang === "vi" ? "Lưu tạm thành công" : "Draft saved",
-        lang === "vi"
-          ? `Đã lưu tạm dữ liệu ca khám vào máy lúc ${time}.`
-          : `Consultation draft saved on this device at ${time}.`,
-      );
-    } else {
-      notifyAuth(
-        "error",
-        lang === "vi" ? "Không thể lưu tạm" : "Draft not saved",
-        lang === "vi"
-          ? "Trình duyệt không cho phép lưu dữ liệu (hết dung lượng hoặc chế độ riêng tư)."
-          : "The browser refused to store the draft (storage full or private mode).",
-      );
-    }
+  // Lưu tạm: ghi toàn bộ state form lên máy chủ (thông báo nằm trong useExamDraft)
+  const handleSaveDraft = async () => {
+    if (await draft.save(form.snapshot)) autosave.rebase(form.snapshot);
   };
 
   const handleRestoreDraft = () => {
@@ -154,9 +151,11 @@ export function ClinicalExamForm({
     if (data) form.applySnapshot(data);
   };
 
-  const handleDiscardDraft = () => {
-    draft.discard();
-    form.applySnapshot(snapshotFromHoSo(hoSoKham));
+  const handleDiscardDraft = async () => {
+    if (!(await draft.discard())) return;
+    const saved = snapshotFromHoSo(hoSoKham);
+    form.applySnapshot(saved);
+    autosave.rebase(saved);
   };
 
   // Queries for autocomplete
@@ -369,7 +368,8 @@ export function ClinicalExamForm({
       phienBan: isEdit ? (ketQua?.phienBan ?? 1) : undefined,
     };
 
-    // Lưu thất bại sẽ ném lỗi trước dòng clear(), nên bản nháp được giữ lại
+    // Lưu thất bại sẽ ném lỗi trước dòng clear(), nên bản nháp được giữ lại (máy chủ xoá nó khi lưu thành công)
+    autosave.cancel();
     await onSaveExamResult(payload, isEdit);
     draft.clear();
     onSaveSuccess?.();
@@ -973,6 +973,7 @@ export function ClinicalExamForm({
         printData={printData}
         isPrintDataLoading={isPrintDataLoading}
         draftSavedAt={draft.savedAt}
+        isSavingDraft={draft.isSaving}
         onSaveDraft={handleSaveDraft}
       />
     </div>

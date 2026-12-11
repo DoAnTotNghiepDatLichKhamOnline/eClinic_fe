@@ -13,7 +13,10 @@ export function useCreateDoctor() {
       const created = result.duLieu;
       // The response is the whole profile: "Add photos" opens it without another fetch.
       if (created) client.setQueryData(adminDoctorDetailKey(created.id), result);
-      await client.invalidateQueries({ queryKey: ["catalog", "admin-doctors-all"] });
+      await Promise.all([
+        client.invalidateQueries({ queryKey: ["catalog", "admin-doctors-all"] }),
+        client.invalidateQueries({ queryKey: ["catalog", "admin-doctors"] }),
+      ]);
       return result;
     },
   };

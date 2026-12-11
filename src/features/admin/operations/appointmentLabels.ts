@@ -122,6 +122,7 @@ export const EVENT_LABELS: Record<SuKienLichHen, BilingualLabel> = {
   CA_BI_HUY: { vi: "Ca khám bị hủy", en: "Shift cancelled" },
   DOI_BAC_SI: { vi: "Đổi bác sĩ", en: "Doctor changed" },
   CA_THAY_DOI: { vi: "Ca khám thay đổi", en: "Shift changed" },
+  CA_KHOI_PHUC: { vi: "Ca khám được khôi phục", en: "Shift restored" },
   CAP_LAI_LIEN_KET: { vi: "Cấp lại liên kết", en: "Link reissued" },
 };
 

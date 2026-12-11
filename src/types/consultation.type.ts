@@ -269,6 +269,8 @@ export interface LichHenTrongNgayItem {
   trangThaiHangDoi: TrangThaiHangDoi | null;
   /** Lúc được đưa lại hàng đợi sau khi vắng mặt (xếp sau cùng); null nếu không. */
   xepLaiLuc: string | null;
+  /** Ca khám đã hủy, bệnh nhân phải đổi lịch: không khám được, không nằm trong hàng đợi. */
+  canDoiLich: boolean;
   lyDoKham: string;
   benhNhan: {
     id?: number;
@@ -300,4 +302,44 @@ export interface LichSuSuaBenhAnResponse {
   phienBanHienTai: number;
   ngayGhiNhan: string;
   cacLanSua: LichSuSuaItem[];
+}
+
+/** Sinh hiệu dạng chuỗi, đúng như ô nhập trên form khám. */
+export interface ExamVitals {
+  mach: string;
+  nhietDo: string;
+  huyetApTamThu: string;
+  huyetApTamTruong: string;
+  nhipTho: string;
+  canNang: string;
+  chieuCao: string;
+}
+
+/** Toàn bộ dữ liệu form khám mà bản nháp lưu và khôi phục. */
+export interface ExamFormSnapshot {
+  lyDoKham: string;
+  khamLamSang: string;
+  chanDoan: string;
+  chanDoanKemTheo: string;
+  ghiChu: string;
+  ngayTaiKhamDeXuat: string;
+  lyDoSua: string;
+  vitals: ExamVitals;
+  icdKeyword: string;
+  selectedIcd: Icd10Item | null;
+  prescriptionRows: DongThuocChiTiet[];
+}
+
+/** Bản nháp form khám lưu trên máy chủ (GET/PUT .../lich-hen/{id}/ban-nhap). */
+export interface BanNhapKhamResponse {
+  /** `ketQua.phienBan` lúc lưu; null khi chưa có kết quả khám. */
+  phienBanNen: number | null;
+  /** JSON form khám; null khi chưa lưu tạm. */
+  duLieu: unknown;
+  ngayCapNhat: string;
+}
+
+export interface LuuBanNhapKhamRequest {
+  phienBanNen: number | null;
+  duLieu: { v: 1; data: ExamFormSnapshot };
 }

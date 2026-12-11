@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
 import { doctorService } from "@/services/catalog";
 import type { BacSiQuanTriResponse } from "@/types/catalog.type";
 
@@ -14,13 +14,14 @@ const PAGE_SIZE = 100;
 /**
  * Every doctor matching the filters, fetched page by page (100 a page) so the directory can
  * sort and page on the client. The key `["catalog","admin-doctors-all", …]` is what the profile,
- * add and work-status hooks invalidate.
+ * add and work-status hooks invalidate. Shared by `useAdminDoctorList` and the admin prefetch.
  */
-export function useAdminDoctorList(
-  { tuKhoa = "", idChuyenKhoa = "", trangThai = "" }: AdminDoctorListFilters,
-  enabled: boolean,
-) {
-  return useQuery({
+export const adminDoctorListQueryOptions = ({
+  tuKhoa = "",
+  idChuyenKhoa = "",
+  trangThai = "",
+}: AdminDoctorListFilters) =>
+  queryOptions({
     queryKey: ["catalog", "admin-doctors-all", tuKhoa, idChuyenKhoa, trangThai],
     queryFn: async (): Promise<BacSiQuanTriResponse[]> => {
       const fetchPage = (trang: number) =>
@@ -44,6 +45,13 @@ export function useAdminDoctorList(
         [...(first.noiDung ?? [])],
       );
     },
+  });
+
+/** The directory list; keeps the previous rows while a new filter loads. */
+export function useAdminDoctorList(filters: AdminDoctorListFilters, enabled: boolean) {
+  return useQuery({
+    ...adminDoctorListQueryOptions(filters),
     enabled,
+    placeholderData: keepPreviousData,
   });
 }

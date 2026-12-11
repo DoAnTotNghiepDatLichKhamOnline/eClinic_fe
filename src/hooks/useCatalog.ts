@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { queryOptions, useQuery } from '@tanstack/react-query';
 import {
   specialtyService,
   doctorService,
@@ -13,14 +13,18 @@ import type {
 
 export type { GetChuyenKhoaParams, GetBacSiParams, GetPhongKhamParams };
 
+/** Key + fn of the specialty list, shared by `useDanhSachChuyenKhoa` and the admin prefetch. */
+export const chuyenKhoaListQueryOptions = (params?: GetChuyenKhoaParams) =>
+  queryOptions({
+    queryKey: ['catalog', 'chuyen-khoa', params],
+    queryFn: () => specialtyService.getDanhSachChuyenKhoa(params),
+  });
+
 /**
  * Hook lấy danh sách chuyên khoa (hỗ trợ tìm kiếm, phân trang)
  */
 export function useDanhSachChuyenKhoa(params?: GetChuyenKhoaParams) {
-  const query = useQuery({
-    queryKey: ['catalog', 'chuyen-khoa', params],
-    queryFn: () => specialtyService.getDanhSachChuyenKhoa(params),
-  });
+  const query = useQuery(chuyenKhoaListQueryOptions(params));
 
   return {
     ...query,

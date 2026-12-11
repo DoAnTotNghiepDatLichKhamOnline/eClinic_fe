@@ -11,7 +11,7 @@ interface ExamDraftBannerProps {
   onDiscard: () => void;
 }
 
-/** Inline notice above the exam form when a local draft was restored or is stale. */
+/** Inline notice above the exam form when a saved draft was restored or is stale. */
 export function ExamDraftBanner({ status, savedAt, onRestore, onDiscard }: ExamDraftBannerProps) {
   const { lang } = useLanguage();
   if (status === "none" || !savedAt) return null;

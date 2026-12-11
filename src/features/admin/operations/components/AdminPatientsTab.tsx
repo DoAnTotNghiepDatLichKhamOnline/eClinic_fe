@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSearchParams } from "react-router-dom";
 import { ArrowUpDown, ArrowUp, ArrowDown } from "lucide-react";
 import { adminBookingService as bookingService } from "@/services/booking";
@@ -13,6 +13,10 @@ import { formatFullDate } from "@/utils/dateFormatting";
 import { RejectLinkDialog } from "./RejectLinkDialog";
 import { VISIT_FILTER_PARAMS } from "../visitRoutes";
 import type { PendingVerificationItem } from "../operations.types";
+import {
+  adminPatientsAllQueryOptions,
+  adminPatientVerificationQueryOptions,
+} from "../../adminSectionQueries";
 import styles from "../../AdminDashboardPage.module.css";
 
 export function AdminPatientsTab() {
@@ -82,40 +86,10 @@ export function AdminPatientsTab() {
 
   const PAGE_SIZE = 20;
 
+  // A new search keeps the old rows (dimmed) instead of blanking the table
   const patientsQuery = useQuery({
-    queryKey: ["booking", "admin-patients", "all", urlSearch],
-    queryFn: async () => {
-      const firstRes = await bookingService.getHoSoBenhNhanQuanTri({
-        tuKhoa: urlSearch || undefined,
-        trang: 0,
-        kichThuoc: 100,
-      });
-      const firstPageData = firstRes.duLieu;
-      if (!firstPageData) return [];
-
-      let allPatients = [...(firstPageData.noiDung ?? [])];
-      const totalPages = firstPageData.tongSoTrang ?? 1;
-
-      if (totalPages > 1) {
-        const remainingPromises = [];
-        for (let p = 1; p < totalPages; p++) {
-          remainingPromises.push(
-            bookingService.getHoSoBenhNhanQuanTri({
-              tuKhoa: urlSearch || undefined,
-              trang: p,
-              kichThuoc: 100,
-            }),
-          );
-        }
-        const remainingResults = await Promise.all(remainingPromises);
-        for (const res of remainingResults) {
-          if (res.duLieu?.noiDung) {
-            allPatients = allPatients.concat(res.duLieu.noiDung);
-          }
-        }
-      }
-      return allPatients;
-    },
+    ...adminPatientsAllQueryOptions(urlSearch),
+    placeholderData: keepPreviousData,
   });
 
   type PatientSortField = "id" | "hoTen" | "ngaySinh" | "soDienThoai";
@@ -173,11 +147,7 @@ export function AdminPatientsTab() {
     return sortedPatients.slice(start, start + PAGE_SIZE);
   }, [sortedPatients, patientPage]);
 
-  const verificationQuery = useQuery({
-    queryKey: ["booking", "admin-patient-verification"],
-    queryFn: () =>
-      bookingService.getHoSoChoXacMinhQuanTri({ trang: 0, kichThuoc: 100 }),
-  });
+  const verificationQuery = useQuery(adminPatientVerificationQueryOptions());
 
   const showFailure = (cause: unknown) => {
     const errorMsg =
@@ -298,7 +268,9 @@ export function AdminPatientsTab() {
           }
         />
       </div>
-      <div className={styles.tableScroll}>
+      <div
+        className={`${styles.tableScroll} transition-opacity ${patientsQuery.isPlaceholderData ? "opacity-60" : ""}`}
+      >
         <table className={styles.adminTable}>
           <thead>
             <tr>

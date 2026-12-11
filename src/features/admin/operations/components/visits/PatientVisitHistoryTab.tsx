@@ -2,12 +2,13 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
 import { ChevronRight, RotateCcw } from "lucide-react";
 import { adminBookingService } from "@/services/booking";
-import { doctorService, specialtyService } from "@/services/catalog";
+import { specialtyService } from "@/services/catalog";
 import { useLanguage } from "@/shared/context/LanguageContext";
 import { Pagination } from "@/shared/components/ui/Pagination";
 import { DateField } from "@/shared/components/ui/DateField";
 import { formatFullDate } from "@/utils/dateFormatting";
 import { usePatientVisitFilters } from "../../hooks/usePatientVisitFilters";
+import { useAdminDoctorOptions } from "../../hooks/useAdminCatalogOptions";
 import { visitDetailPath, type VisitNavState } from "../../visitRoutes";
 import { timeOf } from "../../appointmentLabels";
 import { EditedPill } from "./EditedPill";
@@ -28,11 +29,7 @@ export function PatientVisitHistoryTab({ patientId }: { patientId: number }) {
     filters;
 
   // Same keys as the Appointments tab, so the catalog lists come from cache.
-  const doctorsQuery = useQuery({
-    queryKey: ["catalog", "admin-doctors"],
-    queryFn: () =>
-      doctorService.getDanhSachBacSiQuanTri({ trang: 0, kichThuoc: 100 }),
-  });
+  const doctorsQuery = useAdminDoctorOptions();
   const specialtiesQuery = useQuery({
     queryKey: ["catalog", "all-specialties-dropdown"],
     queryFn: () =>
@@ -47,7 +44,7 @@ export function PatientVisitHistoryTab({ patientId }: { patientId: number }) {
     placeholderData: keepPreviousData,
   });
 
-  const doctors = doctorsQuery.data?.duLieu?.noiDung ?? [];
+  const doctors = doctorsQuery.data?.duLieu ?? [];
   const specialties = specialtiesQuery.data?.duLieu?.noiDung ?? [];
   const visibleDoctors = specialtyId
     ? doctors.filter((doctor) => doctor.idChuyenKhoa === specialtyId)

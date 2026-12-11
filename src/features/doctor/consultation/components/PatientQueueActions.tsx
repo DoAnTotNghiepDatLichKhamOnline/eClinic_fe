@@ -46,6 +46,15 @@ export function PatientQueueActions({
       action(patient);
     };
 
+  // Ca khám đã hủy: không khám, không thao tác hàng đợi (bệnh nhân phải đổi lịch)
+  if (patient.canDoiLich) {
+    return (
+      <span className="text-[11px] font-medium text-slate-400">
+        {vi ? "Ca đã hủy" : "Session cancelled"}
+      </span>
+    );
+  }
+
   return (
     <div className="flex flex-wrap justify-center gap-1">
       <button

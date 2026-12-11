@@ -41,6 +41,7 @@ export type SuKienLichHen =
   | "CA_BI_HUY"
   | "DOI_BAC_SI"
   | "CA_THAY_DOI"
+  | "CA_KHOI_PHUC"
   | "CAP_LAI_LIEN_KET";
 export type LoaiNguoiThucHien = "KHACH" | "TAI_KHOAN" | "BAC_SI" | "QUAN_TRI_VIEN";
 export type TrangThaiLichLamViec = "HOAT_DONG" | "DANG_HOAT_DONG" | "DA_HUY";

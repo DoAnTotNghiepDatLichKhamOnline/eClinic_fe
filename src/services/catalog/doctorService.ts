@@ -5,6 +5,7 @@ import type {
   BacSiChiTietResponse,
   GetBacSiParams,
   BacSiQuanTriResponse,
+  BacSiLuaChonResponse,
   HoSoBacSiQuanTriResponse,
   ThemBacSiRequest,
   SuaBacSiRequest,
@@ -14,6 +15,7 @@ import type {
   SapXepAnhBacSiRequest,
   NgungCongTacRequest,
   AnhHuongNgungCongTacResponse,
+  KetQuaCongTacLaiResponse,
   KetQuaNgungCongTacResponse,
   GetBacSiQuanTriParams,
   LoaiAnhBacSi,
@@ -43,6 +45,14 @@ export const doctorService = {
     const res = await axiosClient.get<ApiResponse<PageResponse<BacSiQuanTriResponse>>>(
       "/api/catalog/quan-tri/bac-si",
       { params },
+    );
+    return res.data;
+  },
+
+  /** Every doctor (inactive included) by name, light fields for dropdowns, unpaged */
+  getLuaChonBacSiQuanTri: async () => {
+    const res = await axiosClient.get<ApiResponse<BacSiLuaChonResponse[]>>(
+      "/api/catalog/quan-tri/bac-si/lua-chon",
     );
     return res.data;
   },
@@ -79,7 +89,7 @@ export const doctorService = {
   },
 
   congTacLaiBacSi: async (id: number) => {
-    const res = await axiosClient.post<ApiResponse<HoSoBacSiQuanTriResponse>>(
+    const res = await axiosClient.post<ApiResponse<KetQuaCongTacLaiResponse>>(
       `/api/catalog/quan-tri/bac-si/${id}/cong-tac-lai`,
     );
     return res.data;
