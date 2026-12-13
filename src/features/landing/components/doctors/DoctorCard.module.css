@@ -1,14 +1,183 @@
-.card { display: grid; grid-template-columns: 210px 1fr; min-height: 290px; background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
-.photoWrap { background: #eef3ef; min-height: 290px; }
-.photo { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
-.content { padding: 28px 30px 24px; display: flex; flex-direction: column; }
-.nameRow { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
-.nameRow h3 { font-size: 25px; color: var(--navy); letter-spacing: -.02em; }
-.badge { flex: 0 0 auto; padding: 7px 10px; border: 1px solid #c5d8cf; border-radius: 8px; color: var(--navy); font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; }
-.role { margin-top: 8px; font-size: 17px; line-height: 1.45; color: #344a41; text-transform: uppercase; }
-.meta { margin-top: 20px; display: grid; gap: 8px; color: #4f6159; font-size: 14px; line-height: 1.5; }
-.meta p { margin: 0; }
-.meta strong { color: var(--ink); }
-.profileButton { margin-top: auto; align-self: flex-start; padding: 10px 0; color: var(--navy); font-size: 14px; font-weight: 800; text-transform: uppercase; border-bottom: 2px solid var(--teal); }
-@media (max-width: 700px) { .card { grid-template-columns: 120px 1fr; min-height: 240px; } .photoWrap { min-height: 240px; } .content { padding: 20px; } .nameRow { flex-direction: column; gap: 8px; } .nameRow h3 { font-size: 21px; } .role { font-size: 14px; } .meta { font-size: 13px; margin-top: 14px; } }
-@media (max-width: 460px) { .card { grid-template-columns: 1fr; } .photoWrap { height: 250px; min-height: 0; } }
+.card {
+  display: grid;
+  grid-template-columns: 210px 1fr;
+  min-height: 290px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.card:hover {
+  transform: translateY(-6px);
+  box-shadow:
+    0 24px 48px rgba(15, 30, 25, 0.12),
+    0 8px 16px rgba(15, 30, 25, 0.08);
+}
+
+.photoWrap {
+  background: #eef3ef;
+  min-height: 290px;
+}
+.photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center top;
+}
+.content {
+  padding: 24px 26px 20px;
+  display: flex;
+  flex-direction: column;
+}
+.nameRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--navy);
+  line-height: 1.3;
+}
+.badge {
+  flex: 0 0 auto;
+  padding: 5px 9px;
+  border: 1px solid #c5d8cf;
+  border-radius: 6px;
+  background: #f4f8f5;
+  color: var(--teal, #1a7a67);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.role {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #556c61;
+}
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 10px;
+}
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #4f6159;
+  font-size: 12px;
+  font-weight: 500;
+}
+.metaIcon {
+  color: var(--teal, #1a7a67);
+}
+.ratingBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 12px;
+  background: #fff8e6;
+  color: #b45309;
+  font-size: 12px;
+  font-weight: 600;
+}
+.starIcon {
+  color: #f59e0b;
+}
+.reviewCount {
+  color: #78716c;
+  font-weight: 400;
+  font-size: 11px;
+}
+.shortIntro {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: #5d6e66;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cardFooter {
+  margin-top: auto;
+  padding-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid #edf2ee;
+}
+.profileButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 700;
+  transition: color 0.15s ease;
+}
+.card:hover .profileButton {
+  color: var(--teal, #1a7a67);
+}
+.bookButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+.bookButton:hover {
+  background: var(--teal, #1a7a67);
+}
+@media (max-width: 700px) {
+  .card {
+    grid-template-columns: 120px 1fr;
+    min-height: 240px;
+  }
+  .photoWrap {
+    min-height: 240px;
+  }
+  .content {
+    padding: 20px;
+  }
+  .nameRow {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .nameRow h3 {
+    font-size: 21px;
+  }
+  .role {
+    font-size: 14px;
+  }
+  .meta {
+    font-size: 13px;
+    margin-top: 14px;
+  }
+}
+@media (max-width: 460px) {
+  .card {
+    grid-template-columns: 1fr;
+  }
+  .photoWrap {
+    height: 250px;
+    min-height: 0;
+  }
+}

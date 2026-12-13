@@ -1,0 +1,1142 @@
+.workspace {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  min-width: 0;
+}
+
+.pageHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 2px;
+}
+
+.pageHeading h1 {
+  margin: 0 0 6px;
+  color: var(--navy);
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 800;
+}
+
+.pageHeading p,
+.panelHeading p {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.segmented {
+  display: inline-flex;
+  flex: 0 0 auto;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #fff;
+}
+
+.segmented button {
+  min-height: 32px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ink-soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.segmented .selected {
+  background: #e4f3ee;
+  color: #12634d;
+}
+
+.calendar {
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.calendarToolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.calendarToolbar h2 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.calendarNavigation {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.calendarNavigation button {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #fff;
+  color: #3e5048;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.calendarNavigation button:hover {
+  background: #f0f7f5;
+}
+
+.calendarGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(92px, 1fr));
+  overflow-x: auto;
+}
+
+.calendarDay {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.calendarDayCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-height: 166px;
+  padding: 12px 9px;
+  border: 0;
+  border-right: 1px solid #e8eeea;
+  border-bottom: 1px solid #e8eeea;
+  background: #fff;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.calendarDayCell:hover {
+  background: #f8fbf9;
+}
+
+.calendarDayName {
+  color: var(--ink-soft);
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.calendarDate {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--navy);
+  font-size: 12px;
+}
+
+.calendarToday .calendarDate {
+  background: #176c54;
+  color: #fff;
+}
+
+.calendarShift {
+  display: grid;
+  gap: 5px;
+  width: 100%;
+  padding: 8px 7px;
+  border-left: 3px solid #247a62;
+  border-radius: 4px;
+  background: #e8f5ef;
+  color: #176c54;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.calendarShift svg {
+  display: none;
+}
+
+.calendarShift small {
+  color: #62736b;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.calendarOff {
+  color: #8a9690;
+  font-size: 10px;
+}
+
+.panel {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.panelHeading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.panelHeading h2,
+.profileHeading h2 {
+  margin: 0 0 4px;
+  color: var(--navy);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 13px;
+}
+
+.formGrid label {
+  display: grid;
+  gap: 6px;
+  color: #374740;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.formGrid input,
+.formGrid textarea {
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 10px;
+  border: 1px solid #cdd7d2;
+  border-radius: 5px;
+  background: #fff;
+  color: #17231f;
+  font: inherit;
+  font-size: 13px;
+}
+
+.formGrid textarea {
+  min-height: 82px;
+  resize: vertical;
+}
+
+.formGrid input:focus,
+.formGrid textarea:focus {
+  border-color: #228263;
+  outline: 2px solid rgba(34, 130, 99, 0.18);
+}
+
+.fullWidth {
+  grid-column: 1 / -1;
+}
+
+.primaryButton,
+.secondaryButton,
+.textButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: fit-content;
+  min-height: 38px;
+  padding: 8px 12px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 750;
+  cursor: pointer;
+}
+
+.primaryButton {
+  background: #176c54;
+  color: #fff;
+}
+
+.primaryButton:hover {
+  background: #105b45;
+}
+
+.secondaryButton {
+  border-color: #cfd9d4;
+  background: #fff;
+  color: #33443d;
+}
+
+.secondaryButton:hover {
+  background: #f4f8f6;
+}
+
+.textButton {
+  padding-inline: 4px;
+  background: transparent;
+  color: #176c54;
+}
+
+.requestList {
+  display: grid;
+  gap: 8px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.requestList h3 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 13px;
+}
+
+.requestList p {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.requestList svg {
+  flex: 0 0 auto;
+}
+
+.shiftRequestsColumn {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.transferredPanel {
+  border-top: 3px solid var(--navy);
+}
+
+.requestPanelHeader,
+.requestPanelTitle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.requestPanelHeader {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.requestPanelTitle {
+  min-width: 0;
+  color: var(--navy);
+}
+
+.requestPanelTitle h2 {
+  margin: 0;
+}
+
+.requestPanelTitle svg {
+  flex: 0 0 auto;
+}
+
+.requestCount {
+  color: var(--ink-soft);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.requestItem {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.requestItemContent {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.requestItemHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--navy);
+  font-size: 13px;
+}
+
+.requestDetails {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.requestDetails span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.requestReason,
+.requestNote {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.requestNote {
+  margin-top: 5px;
+}
+
+.requestActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.requestActions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.acceptButton {
+  background: #176c54;
+  color: var(--surface);
+}
+
+.acceptButton:hover {
+  background: #105b45;
+}
+
+.requestState,
+.requestStateError {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.requestStateError {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.requestStateError button {
+  margin-left: auto;
+}
+
+.requestHistoryHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.requestHistoryHeader h2 {
+  margin: 0;
+}
+
+.requestHistoryHeader span {
+  color: var(--ink-soft);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.requestStatusFilter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.requestStatusFilter label {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.requestStatusSelect {
+  min-width: 190px;
+  padding: 7px 34px 7px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.requestStatusSelect:focus-visible,
+.shiftSelectionCard:focus-within,
+.requestActions button:focus-visible,
+.requestPagination button:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.requestHistoryTableWrapper {
+  width: 100%;
+  overflow-x: hidden;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.requestHistoryTable {
+  width: 100%;
+  min-width: 0;
+  border-collapse: collapse;
+  background: #fff;
+  font-size: 12px;
+}
+
+.requestHistoryTable th,
+.requestHistoryTable td {
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 9px 8px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.requestHistoryTable th:last-child,
+.requestHistoryTable td:last-child {
+  border-right: 0;
+}
+
+.requestHistoryTable tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.requestHistoryTable th {
+  background: #f8fafc;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.requestRecipient {
+  display: block;
+  margin-top: 3px;
+  color: #0369a1;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.requestDateSent {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 10px;
+}
+
+.requestShiftInfo {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.requestShiftInfo strong {
+  color: var(--navy);
+}
+
+.requestShiftInfo span,
+.requestShiftInfo small {
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.requestNoAction {
+  color: var(--ink-soft);
+}
+
+.requestPagination {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.requestPagination button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.requestPagination button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.requestPaginationLabel {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.selectedShiftSummary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.selectedShiftSummary > div {
+  display: grid;
+  gap: 3px;
+}
+
+.selectedShiftSummary strong {
+  color: var(--navy);
+  font-size: 12px;
+}
+
+.selectedShiftSummary span {
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.shiftBookingCount {
+  flex: 0 0 auto;
+  color: var(--navy);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.shiftSelectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+  color: var(--navy);
+  font-size: 12px;
+}
+
+.shiftSelectionHeader span {
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.shiftSelectionList {
+  display: grid;
+  max-height: 260px;
+  gap: 8px;
+  overflow-y: auto;
+  padding: 2px;
+}
+
+.shiftSelectionCard {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.shiftSelectionCardSelected {
+  border-color: var(--navy);
+  background: var(--teal-soft);
+}
+
+.shiftSelectionCard input {
+  accent-color: var(--navy);
+}
+
+.shiftSelectionDetails {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.shiftSelectionDetails strong {
+  color: var(--navy);
+  font-size: 12px;
+}
+
+.formLabel {
+  display: block;
+  margin-bottom: 6px;
+  font-weight: 600;
+}
+
+.status {
+  flex: 0 0 auto;
+  padding: 5px 8px;
+  border-radius: 12px;
+  background: #eef2f0;
+  color: #4a5952;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.status_cho_duyet {
+  background: #fef3c7;
+  color: #b45309;
+}
+
+.status_da_duyet {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.status_tu_choi {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.status_da_rut {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.status_dong_nghiep_tu_choi {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.status_cho_dong_y {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.profileHeading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.profileAvatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 54px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: #e4f3ee;
+  color: #176c54;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.profileHeading h2 {
+  margin-bottom: 3px;
+}
+
+.profileHeading span:last-child {
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.profileGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+  margin: 0;
+}
+
+.profileGrid > div {
+  padding: 14px 0;
+  border-bottom: 1px solid #edf0ef;
+}
+
+.profileGrid dt {
+  margin-bottom: 5px;
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+.profileGrid dd {
+  margin: 0;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.readOnlyNote {
+  margin: 14px 0 0;
+  color: var(--ink-soft);
+  font-size: 11px;
+}
+
+@media (max-width: 640px) {
+  .pageHeading {
+    flex-direction: column;
+  }
+
+  .pageHeading h1 {
+    font-size: 22px;
+  }
+
+  .calendarToolbar {
+    align-items: flex-start;
+    flex-direction: column-reverse;
+  }
+
+  .calendarGrid:not(.calendarDay) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .calendarDayCell {
+    min-height: 135px;
+  }
+
+  /* Week view as an agenda: day name and date on the left, the shifts on the right. */
+  .calendarGrid:not(.calendarDay) .calendarDayCell {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr);
+    column-gap: 12px;
+    row-gap: 2px;
+    align-items: start;
+    min-height: 0;
+    border-right: 0;
+  }
+
+  .calendarGrid:not(.calendarDay) .calendarDayName {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .calendarGrid:not(.calendarDay) .calendarDate {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .calendarGrid:not(.calendarDay) .calendarDayCell > :nth-child(3) {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .panelHeading {
+    flex-wrap: wrap;
+  }
+
+  .formGrid,
+  .profileGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .panel {
+    padding: 15px;
+  }
+
+}
+
+/* ================== CALENDAR SHIFT ACCENT & DRAWER ================== */
+.calendarShiftsWrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+}
+
+.calendarShiftCard {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  text-align: left;
+  border: 1px solid rgba(0, 0, 0, 0.06);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  position: relative;
+}
+
+.calendarShiftCard:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.08);
+}
+
+.calendarShiftMorning {
+  border-left: 4px solid #0d9488 !important;
+  background: #f0fdfa !important;
+  color: #134e4a !important;
+}
+
+.calendarShiftAfternoon {
+  border-left: 4px solid #f59e0b !important;
+  background: #fffbeb !important;
+  color: #78350f !important;
+}
+
+/* Ca đã hủy (bác sĩ ngừng công tác, quản trị viên hủy...): xám, giờ gạch ngang, không có số lượt */
+.calendarShiftCancelled {
+  border-left: 4px solid #94a3b8 !important;
+  background: #f1f5f9 !important;
+  color: #64748b !important;
+  opacity: 0.8;
+}
+
+.calendarShiftCancelled .calendarShiftTime {
+  text-decoration: line-through;
+}
+
+.calendarShiftTime {
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.calendarShiftRoom {
+  font-size: 10px;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.shiftProgressBar {
+  width: 100%;
+  height: 4px;
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 2px;
+  overflow: hidden;
+  margin-top: 3px;
+}
+
+.shiftProgressFill {
+  height: 100%;
+  background: currentColor;
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+.weekSummaryBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #0f766e;
+  background: #f0fdfa;
+  border: 1px solid #ccfbf1;
+  padding: 4px 12px;
+  border-radius: 9999px;
+}
+
+/* ================== SHIFT REQUESTS 2-COLUMN LAYOUT ================== */
+.shiftRequests2Col {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 18px;
+  align-items: start;
+}
+
+@media (max-width: 1120px) {
+  .shiftRequests2Col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stickyFormWrapper {
+  position: sticky;
+  top: 16px;
+  min-width: 0;
+}
+
+.stickyFormWrapper .panel {
+  padding: 16px;
+  overflow: hidden;
+}
+
+.stickyFormWrapper h2,
+.stickyFormWrapper h3 {
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.stickyFormWrapper select,
+.stickyFormWrapper input,
+.stickyFormWrapper textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 640px) {
+  .shiftRequestsColumn {
+    gap: 14px;
+  }
+
+  .stickyFormWrapper {
+    position: static;
+  }
+
+  .requestHistoryTableWrapper {
+    overflow-x: auto;
+  }
+
+  .requestHistoryTable {
+    min-width: 640px;
+  }
+
+  .requestItem {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .requestActions {
+    width: 100%;
+  }
+
+  .requestActions button {
+    flex: 1 1 120px;
+  }
+
+  .requestPanelHeader,
+  .requestHistoryHeader {
+    align-items: flex-start;
+  }
+
+  .requestStatusFilter {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .requestStatusSelect {
+    width: 100%;
+  }
+
+  .requestDetails {
+    display: grid;
+  }
+
+  .requestPagination {
+    justify-content: space-between;
+  }
+
+  .selectedShiftSummary {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+/* ================== DRAWER ================== */
+.drawerBackdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.4);
+  backdrop-filter: blur(2px);
+  z-index: 1000;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.drawerContent {
+  width: 100%;
+  max-width: 440px;
+  height: 100%;
+  background: #ffffff;
+  box-shadow: -4px 0 24px rgba(0, 0, 0, 0.15);
+  display: flex;
+  flex-direction: column;
+}
+
+.drawerHeader {
+  padding: 16px 20px;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.drawerTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: #0f172a;
+  margin: 0;
+}
+
+.drawerCloseBtn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: #64748b;
+  padding: 6px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.drawerCloseBtn:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.drawerBody {
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.drawerFooter {
+  padding: 14px 20px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  gap: 10px;
+  background: #f8fafc;
+}

@@ -1,0 +1,41 @@
+/* A5 appointment slip: 148mm x 210mm, one page. Keep vertical margins small. */
+.slip {
+  width: 148mm;
+  padding: 8mm 10mm;
+}
+
+.slip-stt {
+  width: 42mm;
+  margin: 0 auto 2.5mm;
+  padding: 1.5mm 0;
+  border: 0.75pt solid #000;
+  text-align: center;
+}
+
+.slip-stt-label {
+  font-size: 9pt;
+  text-transform: uppercase;
+}
+
+.slip-stt-value {
+  font-size: 28pt;
+  font-weight: bold;
+  line-height: 1.1;
+}
+
+.slip-qr {
+  margin: 2.5mm 0 0;
+  text-align: center;
+}
+
+.slip-qr-img {
+  display: block;
+  width: 38mm;
+  height: 38mm;
+  margin: 0 auto 1mm;
+  image-rendering: pixelated;
+}
+
+.slip-note {
+  margin: 0 0 1mm;
+}

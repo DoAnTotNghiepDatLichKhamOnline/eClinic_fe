@@ -1,0 +1,93 @@
+/*
+ * A5 prescription (TT 26/2025 Form I). The @page margin pads the page, so the
+ * template has no width and no padding of its own. Plain block layout only.
+ */
+.rx {
+  font-family: var(--print-font-serif);
+  font-size: 11pt;
+}
+
+.rx p {
+  margin: 0;
+}
+
+.rx-head td {
+  vertical-align: top;
+  padding: 0;
+}
+
+.rx-head-codes {
+  width: 45%;
+  text-align: right;
+}
+
+.rx-patient th {
+  width: 30%;
+}
+
+.rx-name {
+  text-transform: uppercase;
+}
+
+.rx-block {
+  margin-top: 2.5mm;
+}
+
+.rx-drugs {
+  margin: 1mm 0 0;
+  padding-left: 5mm;
+}
+
+.rx-drug {
+  margin: 0 0 1.5mm;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.rx-drug-line td {
+  padding: 0;
+  vertical-align: top;
+}
+
+.rx-qty {
+  width: 30%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.rx-use {
+  font-size: 10pt;
+  font-style: italic;
+}
+
+.rx-text {
+  white-space: pre-line;
+}
+
+.rx-foot {
+  margin-top: 4mm;
+}
+
+.rx-foot td {
+  vertical-align: top;
+  padding: 0;
+}
+
+.rx-sign {
+  width: 45%;
+  text-align: center;
+}
+
+.rx-sign-space {
+  height: 16mm;
+}
+
+.rx-dots {
+  display: inline-block;
+  width: 40mm;
+  border-bottom: 1pt dotted #000;
+}
+
+.rx-stamp {
+  margin-top: 3mm;
+}

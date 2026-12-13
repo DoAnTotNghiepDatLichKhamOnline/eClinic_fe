@@ -1,0 +1,190 @@
+/* Ép kích thước modal vừa vặn */
+.modalCustom {
+  max-width: 440px !important;
+  width: 90% !important;
+  padding: 0 !important;
+  border-radius: 20px !important;
+  overflow: hidden;
+}
+
+.dialogContainer {
+  padding: 28px;
+  background: #ffffff;
+  border-radius: 20px;
+  box-shadow:
+    0 20px 25px -5px rgba(0, 0, 0, 0.1),
+    0 8px 10px -6px rgba(0, 0, 0, 0.1);
+}
+
+/* Thân dialog */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.headerRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.iconWrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.iconWrap.danger {
+  background-color: #fee4e2;
+  color: #d92d20;
+}
+
+.iconWrap.primary {
+  background-color: #e0f2fe;
+  color: #0284c7;
+}
+
+.iconWrap.logout {
+  background-color: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+}
+
+.title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.35;
+}
+
+.message {
+  margin: 0;
+  font-size: 14px;
+  color: #475569;
+  line-height: 1.55;
+  padding-left: 58px;
+}
+
+.error {
+  margin: 0 0 0 58px;
+  padding: 8px 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d92d20;
+  background-color: #fee4e2;
+  border-radius: 8px;
+}
+
+/* Khu vực nút bấm */
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.btnCancel {
+  padding: 10px 20px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #475569;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  cursor: pointer;
+  text-transform: none;
+  min-height: 40px;
+  transition: all 0.15s ease;
+}
+
+.btnCancel:hover {
+  background-color: #f8fafc;
+  border-color: #cbd5e1;
+  color: #1e293b;
+}
+
+.btnConfirm {
+  padding: 10px 22px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 12px;
+  border: none;
+  cursor: pointer;
+  text-transform: none;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.15s ease;
+}
+
+.btn_danger {
+  background-color: #d92d20;
+  color: #ffffff;
+}
+
+.btn_danger:hover {
+  background-color: #b42318;
+  box-shadow: 0 4px 8px rgba(217, 45, 32, 0.2);
+}
+
+.btn_primary {
+  background-color: #0284c7;
+  color: #ffffff;
+}
+
+.btn_primary:hover {
+  background-color: #0369a1;
+}
+
+.btn_logout {
+  background-color: #0f766e;
+  color: #ffffff;
+}
+
+.btn_logout:hover {
+  background-color: #115e59;
+  box-shadow: 0 4px 10px rgba(15, 118, 110, 0.25);
+}
+
+/* Điện thoại: bottom sheet như Modal, nút xếp dọc (Xác nhận ở trên).
+   Đặt cuối file để thắng các rule desktop cùng độ ưu tiên. */
+@media (max-width: 640px) {
+  .modalCustom {
+    width: 100% !important;
+    border-radius: 20px 20px 0 0 !important;
+  }
+
+  .dialogContainer {
+    padding: 4px 0 0;
+    box-shadow: none;
+  }
+
+  .message {
+    padding-left: 0;
+  }
+
+  .error {
+    margin-left: 0;
+  }
+
+  .actions {
+    flex-direction: column-reverse;
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  .btnCancel,
+  .btnConfirm {
+    width: 100%;
+    min-height: 44px;
+  }
+}

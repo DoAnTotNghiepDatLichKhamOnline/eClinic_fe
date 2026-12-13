@@ -1,98 +1,118 @@
-import { useEffect, useState } from 'react'
-import { Container } from '@/components/layout/Container'
-import { IconLogo } from '@/components/icons'
-import { Button } from '@/components/ui/Button'
-import { useLanguage } from '@/context/LanguageContext'
-import { cx } from '@/utils/cx'
-import { headerContent, navLinks } from './header.data'
-import { LanguageToggle } from './LanguageToggle'
-import styles from './Header.module.css'
-
-const utilityLinks = [
-  { href: '#specialties', en: 'CHUYÊN KHOA CỦA CHÚNG TÔI', vi: 'CHUYÊN KHOA CỦA CHÚNG TÔI' },
-  { href: '#doctors', en: 'TÌM BÁC SĨ', vi: 'TÌM BÁC SĨ' },
-  { href: '#portal', en: 'DỊCH VỤ HỖ TRỢ BỆNH NHÂN', vi: 'DỊCH VỤ HỖ TRỢ BỆNH NHÂN' },
-  { href: '#centers', en: 'CHỌN ĐỊA ĐIỂM', vi: 'CHỌN ĐỊA ĐIỂM' },
-]
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Menu, X } from "lucide-react";
+import { Container } from "@/shared/components/layout/Container";
+import { IconLogo } from "@/shared/components/icons";
+import { Button } from "@/shared/components/ui/Button";
+import { useLanguage } from "@/shared/context/LanguageContext";
+import { useAuth } from "@/shared/context/AuthContext";
+import { UserProfile } from "@/shared/components/ui/UserProfile";
+import { PatientNotificationCenter } from "@/features/patient/components/PatientNotificationCenter";
+import { cx } from "@/utils/cx";
+import { navLinks } from "./header.data";
+import { LanguageToggle } from "./LanguageToggle";
+import { HeaderSearchBar } from "./HeaderSearchBar";
+import styles from "./Header.module.css";
 
 export function Header() {
-  const { lang, t } = useLanguage()
-  const [menuOpen, setMenuOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
+  const { lang, t } = useLanguage();
+  const { user } = useAuth();
+  const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8)
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const filteredNavLinks = navLinks.filter((link) => {
+    if (link.href === "/my-appointments" && user?.role === "patient") {
+      return false;
+    }
+    return true;
+  });
 
   return (
-    <>
-      <div className={styles.utilityBar}>
-        <Container className={styles.utilityRow}>
-          <span className={styles.utilityLabel}>{lang === 'vi' ? 'Chọn dịch vụ:' : 'Choose service:'}</span>
-          <div className={styles.utilityLinks}>
-            {utilityLinks.map((link) => (
-              <a key={link.href} href={link.href}>
-                <span className={styles.utilityDot} />
-                {lang === 'vi' ? link.vi : link.en}
-              </a>
-            ))}
-          </div>
-        </Container>
-      </div>
+    <header className={cx(styles.header, scrolled && styles.scrolled)}>
+      <Container className={styles.row}>
+        <Link to="/home" className={styles.brand} aria-label="eClinic">
+          <IconLogo className={styles.brandMark} />
+          <span className={styles.brandName}>
+            e<em>Clinic</em>
+          </span>
+        </Link>
 
-      <header className={cx(styles.header, scrolled && styles.scrolled)}>
-        <Container className={styles.row}>
-          <a href="#top" className={styles.brand} aria-label="Meridian Health">
-            <IconLogo className={styles.brandMark} />
-            <span className={styles.brandName}>
-              Meridian<em>Health</em>
-            </span>
-          </a>
+        <nav
+          id="primary-nav"
+          className={cx(styles.nav, menuOpen && styles.navOpen)}
+          aria-label="Primary"
+        >
+          {filteredNavLinks.map((link) => (
+            <Link
+              key={link.href}
+              to={link.href}
+              data-tour={
+                link.href === "/my-appointments"
+                  ? "home-my-appointments"
+                  : undefined
+              }
+              onClick={() => setMenuOpen(false)}
+            >
+              {t(link.label)}
+            </Link>
+          ))}
 
-          <nav
-            id="primary-nav"
-            className={cx(styles.nav, menuOpen && styles.navOpen)}
-            aria-label="Primary"
-          >
-            {navLinks.map((link) => (
-              <a key={link.href} href={link.href} onClick={() => setMenuOpen(false)}>
-                {t(link.label)}
-              </a>
-            ))}
-          </nav>
-
-          <div className={styles.actions}>
-            <button type="button" className={styles.searchBtn} aria-label="Search">⌕</button>
-            <LanguageToggle />
-
+          {!user && (
             <Button
-              variant="accent"
+              variant="ghostDark"
               size="sm"
-              className={styles.bookBtn}
+              className={styles.mobileLoginBtn}
               onClick={() => {
-                window.location.hash = '#book'
+                setMenuOpen(false);
+                navigate("/entry");
               }}
             >
-              {t(headerContent.bookAppointment)}
+              {lang === "vi" ? "Đăng nhập" : "Login"}
             </Button>
+          )}
+        </nav>
 
-            <button
-              type="button"
-              className={styles.menuToggle}
-              aria-expanded={menuOpen}
-              aria-controls="primary-nav"
-              aria-label="Open menu"
-              onClick={() => setMenuOpen((v) => !v)}
-            >
-              <span />
-              <span />
-              <span />
-            </button>
+        <div className={styles.actions}>
+          <div className={styles.searchWrap}>
+            <HeaderSearchBar />
           </div>
-        </Container>
-      </header>
-    </>
-  )
+          <LanguageToggle />
+
+          {user?.role === "patient" && <PatientNotificationCenter />}
+
+          {user ? (
+            <UserProfile className={styles.profile} />
+          ) : (
+            <Button
+              variant="ghostDark"
+              size="sm"
+              className={styles.loginBtn}
+              onClick={() => navigate("/entry")}
+            >
+              {lang === "vi" ? "Đăng nhập" : "Login"}
+            </Button>
+          )}
+
+          <button
+            type="button"
+            className={styles.menuToggle}
+            data-tour="home-menu-toggle"
+            aria-expanded={menuOpen}
+            aria-controls="primary-nav"
+            aria-label="Open menu"
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            {menuOpen ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          </button>
+        </div>
+      </Container>
+    </header>
+  );
 }

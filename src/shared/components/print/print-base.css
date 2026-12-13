@@ -1,0 +1,104 @@
+/*
+ * Base styles for print templates. Loaded as a string (?inline) into the
+ * react-to-print iframe through pageStyle; the app's global CSS never reaches it.
+ * Plain block layout only: no flex, grid or position, sizes in mm and pt.
+ */
+:root {
+  --print-font-sans: Arial, "Helvetica Neue", Helvetica, "Liberation Sans", "Noto Sans", sans-serif;
+  --print-font-serif: "Times New Roman", Times, "Liberation Serif", "Noto Serif", serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  color: #000;
+}
+
+body {
+  font-family: var(--print-font-sans);
+  font-size: 10.5pt;
+  line-height: 1.35;
+}
+
+table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+tr,
+img,
+.pd-keep {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.pd-doc {
+  margin: 0;
+}
+
+.pd-header {
+  margin: 0 0 2mm;
+}
+
+.pd-clinic-name {
+  margin: 0;
+  font-size: 12pt;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.pd-clinic-meta {
+  margin: 0.5mm 0 0;
+  font-size: 9pt;
+}
+
+.pd-title {
+  margin: 3mm 0 2.5mm;
+  text-align: center;
+  font-size: 14pt;
+  font-weight: bold;
+  text-transform: uppercase;
+}
+
+.pd-kv {
+  width: 100%;
+}
+
+.pd-kv th,
+.pd-kv td {
+  padding: 3pt 0;
+  text-align: left;
+  vertical-align: top;
+}
+
+.pd-kv th {
+  width: 32%;
+  padding-right: 3pt;
+  font-weight: normal;
+  color: #444;
+}
+
+.pd-mono {
+  font-family: "Courier New", Courier, monospace;
+}
+
+.pd-muted {
+  color: #444;
+}
+
+.pd-small {
+  font-size: 8.5pt;
+}
+
+.pd-rule {
+  height: 0;
+  margin: 2mm 0;
+  border: 0;
+  border-top: 0.5pt solid #000;
+}

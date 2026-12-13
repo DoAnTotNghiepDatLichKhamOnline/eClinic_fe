@@ -1,0 +1,106 @@
+/*
+ * A4 exam record. The @page margin pads every page, so the template has no
+ * width and no padding of its own. Plain block layout only.
+ */
+.rec {
+  font-family: var(--print-font-sans);
+  font-size: 10pt;
+}
+
+.rec p {
+  margin: 0 0 1mm;
+}
+
+.rec-visit + .rec-visit {
+  break-before: page;
+  page-break-before: always;
+}
+
+.rec-codes {
+  margin: -1.5mm 0 2.5mm;
+  text-align: center;
+}
+
+.rec-section {
+  margin-top: 3mm;
+}
+
+.rec-section h2 {
+  margin: 0 0 1mm;
+  font-size: 11pt;
+  border-bottom: 0.5pt solid #000;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.rec-info th,
+.rec-info td {
+  padding: 2pt;
+  text-align: left;
+  vertical-align: top;
+}
+
+.rec-info th {
+  width: 15%;
+  font-weight: normal;
+  color: #444;
+}
+
+.rec-info td {
+  width: 35%;
+}
+
+.rec-rx th,
+.rec-rx td,
+.rec-vitals th,
+.rec-vitals td {
+  border: 0.5pt solid #000;
+  padding: 2pt 3pt;
+  font-size: 9.5pt;
+  text-align: left;
+  vertical-align: top;
+}
+
+.rec-rx th,
+.rec-vitals th {
+  font-weight: bold;
+}
+
+.rec-rx thead {
+  display: table-header-group;
+}
+
+.rec-empty {
+  font-style: italic;
+  color: #444;
+}
+
+.rec-text {
+  white-space: pre-line;
+}
+
+.rec-edited {
+  margin-top: 3mm;
+}
+
+.rec-sign {
+  margin-top: 4mm;
+}
+
+.rec-sign td {
+  padding: 0;
+  vertical-align: top;
+}
+
+.rec-sign-cell {
+  width: 45%;
+  text-align: center;
+}
+
+.rec-sign-space {
+  height: 16mm;
+}
+
+.rec-stamp {
+  margin-top: 3mm;
+}
